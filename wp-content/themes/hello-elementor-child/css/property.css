@@ -764,8 +764,30 @@ body.has-open-dialog{
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
+  }
+
+  /* A wrapping column with 100% flex-basis can create sideways columns. */
+  .filters-enhanced .property-filter-dialog__body > .filter-row{
+    flex-direction: column;
+    flex-wrap: nowrap;
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  .filters-enhanced .property-filter-dialog__body > .filter-row > .filter-group{
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .filters-enhanced .property-filter-dialog__body .filter-pill{
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .filters-enhanced #property-filter-form > .filter-row--footer{
