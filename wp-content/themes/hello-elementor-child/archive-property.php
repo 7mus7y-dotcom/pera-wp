@@ -759,6 +759,7 @@ if ( ! $is_filtered_search && ( $qo instanceof WP_Term ) && ! is_wp_error( $qo )
                           <input type="hidden" name="archive_term_id" value="<?php echo esc_attr( (int) $taxonomy_context['term_id'] ); ?>">
                         <?php endif; ?>
 
+                        <div class="property-filter-dialog__body">
                         <div class="filter-row">
                             <!-- PRICE RANGE (V2, based on v2_price_usd_min) -->
                             <div class="filter-group">
@@ -983,6 +984,8 @@ if ( ! $is_filtered_search && ( $qo instanceof WP_Term ) && ! is_wp_error( $qo )
 
                     </div><!-- /.filter-row -->
 
+
+                        </div><!-- /.property-filter-dialog__body -->
 
                         <!-- KEYWORD + ACTIONS -->
                         <div class="filter-row filter-row--footer">
