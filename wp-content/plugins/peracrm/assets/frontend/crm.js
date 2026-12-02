@@ -173,7 +173,7 @@
     resultsEl.textContent = '';
 
     if (!results.length) {
-      renderStatus('No clients found.');
+      renderStatus('No clients or notes found.');
       return;
     }
 
@@ -196,6 +196,10 @@
       title.className = 'peracrm-header-search__result-title';
       title.textContent = item && item.title ? String(item.title) : 'Untitled client';
       button.appendChild(title);
+
+      if (item && item.note_excerpt) {
+        appendText(button, 'peracrm-header-search__result-note', item.note_excerpt);
+      }
 
       var meta = document.createElement('span');
       meta.className = 'peracrm-header-search__result-meta';

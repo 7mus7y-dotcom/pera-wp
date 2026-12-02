@@ -60,14 +60,14 @@ $header_search_term = isset($_GET['crm_client_search'])
 
     <?php if ($show_header_search) : ?>
     <form class="peracrm-header-search" data-peracrm-header-search role="search" action="<?php echo esc_url(home_url('/crm/clients/')); ?>" method="get" autocomplete="off">
-      <label class="screen-reader-text" for="peracrm-header-client-search-input"><?php esc_html_e('Search CRM clients', 'peracrm'); ?></label>
+      <label class="screen-reader-text" for="peracrm-header-client-search-input"><?php esc_html_e('Search CRM clients and notes', 'peracrm'); ?></label>
       <input
         id="peracrm-header-client-search-input"
         class="crm-search-control peracrm-header-search__input"
         type="search"
         name="crm_client_search"
         value="<?php echo esc_attr($header_search_term); ?>"
-        placeholder="<?php esc_attr_e('Search CRM clients', 'peracrm'); ?>"
+        placeholder="<?php esc_attr_e('Search CRM clients and notes', 'peracrm'); ?>"
         autocomplete="off"
         data-peracrm-header-search-input
         aria-controls="peracrm-header-search-results"
