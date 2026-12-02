@@ -1689,6 +1689,10 @@ body.crm-route .crm-page--client-view .crm-portfolio-actions .peracrm-linked-pro
   gap: 12px;
 }
 
+.crm-page--performance .crm-performance-subsection[aria-labelledby="crm-performance-progress-title"] > .crm-performance-grid + .crm-performance-grid {
+  margin-top: 12px;
+}
+
 .crm-page--performance .crm-performance-card {
   border: 1px solid var(--border, #e8ecf2);
   border-radius: 12px;
