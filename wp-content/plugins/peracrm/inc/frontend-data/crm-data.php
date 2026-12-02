@@ -2176,6 +2176,9 @@ if ( ! function_exists( 'pera_crm_resolve_performance_range' ) ) {
 			$range_key = '30d';
 		}
 
+		if ( 'custom' === $range_key && ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/D', $from ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/D', $to ) ) ) {
+			$range_key = '30d';
+		}
 		if ( 'custom' === $range_key ) {
 			$start = DateTimeImmutable::createFromFormat( '!Y-m-d', $from, wp_timezone() );
 			$end   = DateTimeImmutable::createFromFormat( '!Y-m-d', $to, wp_timezone() );
