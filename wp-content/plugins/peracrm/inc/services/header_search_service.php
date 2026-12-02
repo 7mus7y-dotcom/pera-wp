@@ -80,12 +80,189 @@ if (!function_exists('peracrm_header_search_label_from_key')) {
     }
 }
 
+if (!function_exists('peracrm_header_search_note_matching_client_ids')) {
+    /**
+     * Return accessible CRM clients with an internal note matching the search term.
+     *
+     * @return int[]
+     */
+    function peracrm_header_search_note_matching_client_ids(string $term, ?int $limit = null): array
+    {
+        global $wpdb;
+
+        $term = trim(wp_strip_all_tags($term));
+        if (strlen($term) < 2 || !function_exists('peracrm_notes_table_exists')) {
+            return [];
+        }
+
+        $scoped_ids = peracrm_header_search_scope_client_ids();
+        if (is_array($scoped_ids) && empty($scoped_ids)) {
+            return [];
+        }
+
+        $statuses = ['publish', 'private', 'draft', 'pending', 'future'];
+        $status_placeholders = implode(',', array_fill(0, count($statuses), '%s'));
+        $params = $statuses;
+        $params[] = '%' . $wpdb->esc_like($term) . '%';
+        $visibility_sql = '';
+        if (peracrm_notes_table_exists() && function_exists('peracrm_notes_table_has_visibility_column') && peracrm_notes_table_has_visibility_column()) {
+            $visibility_sql = ' AND n.visibility = %s';
+            $params[] = 'internal';
+        }
+
+        $scope_sql = '';
+        if (is_array($scoped_ids)) {
+            $scope_sql = ' AND p.ID IN (' . implode(',', array_fill(0, count($scoped_ids), '%d')) . ')';
+            $params = array_merge($params, $scoped_ids);
+        }
+
+        $limit_sql = '';
+        if (null !== $limit) {
+            $limit_sql = ' LIMIT %d';
+            $params[] = max(1, absint($limit));
+        }
+
+        if (peracrm_notes_table_exists()) {
+            $table = peracrm_table('crm_notes');
+            $sql = "
+                SELECT n.client_id
+                FROM {$table} n
+                INNER JOIN {$wpdb->posts} p ON p.ID = n.client_id
+                WHERE p.post_type = 'crm_client'
+                    AND p.post_status IN ({$status_placeholders})
+                    AND n.note_body LIKE %s
+                    {$visibility_sql}
+                    {$scope_sql}
+                GROUP BY n.client_id
+                ORDER BY MAX(n.created_at) DESC, MAX(n.id) DESC
+                {$limit_sql}
+            ";
+
+            $note_ids = (array) $wpdb->get_col($wpdb->prepare($sql, $params));
+            return array_values(array_unique(array_filter(array_map('absint', $note_ids))));
+        }
+
+        $meta_params = $statuses;
+        $meta_params[] = '_peracrm_notes_fallback';
+        $meta_params[] = '%' . $wpdb->esc_like($term) . '%';
+        $meta_scope_sql = '';
+        if (is_array($scoped_ids)) {
+            $meta_scope_sql = ' AND p.ID IN (' . implode(',', array_fill(0, count($scoped_ids), '%d')) . ')';
+            $meta_params = array_merge($meta_params, $scoped_ids);
+        }
+        $candidate_sql = "
+            SELECT DISTINCT p.ID
+            FROM {$wpdb->posts} p
+            INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID
+            WHERE p.post_type = 'crm_client'
+                AND p.post_status IN ({$status_placeholders})
+                AND pm.meta_key = %s
+                AND pm.meta_value LIKE %s
+                {$meta_scope_sql}
+            ORDER BY p.post_modified DESC, p.ID DESC
+        ";
+        $candidate_results = (array) $wpdb->get_col($wpdb->prepare($candidate_sql, $meta_params));
+        $candidate_ids = array_values(array_filter(array_map('absint', $candidate_results)));
+        $matched = [];
+        foreach ($candidate_ids as $client_id) {
+            foreach ((array) peracrm_notes_fallback_get($client_id) as $note) {
+                $body = (string) ($note['note_body'] ?? '');
+                if ('' !== $body && false !== stripos($body, $term)) {
+                    $matched[] = [
+                        'client_id' => (int) $client_id,
+                        'created_at' => (string) ($note['created_at'] ?? ''),
+                    ];
+                    break;
+                }
+            }
+        }
+
+        usort($matched, static function ($left, $right) {
+            $date_order = strcmp((string) ($right['created_at'] ?? ''), (string) ($left['created_at'] ?? ''));
+            return 0 !== $date_order ? $date_order : ((int) $right['client_id'] <=> (int) $left['client_id']);
+        });
+
+        $ids = array_values(array_unique(array_map(static function ($row) {
+            return (int) $row['client_id'];
+        }, $matched)));
+
+        return null === $limit ? $ids : array_slice($ids, 0, max(1, absint($limit)));
+    }
+}
+
+if (!function_exists('peracrm_header_search_note_previews')) {
+    /**
+     * Return the newest matching internal-note preview for each supplied client.
+     *
+     * @param int[] $client_ids
+     * @return array<int,string>
+     */
+    function peracrm_header_search_note_previews(string $term, array $client_ids): array
+    {
+        global $wpdb;
+
+        $term = trim(wp_strip_all_tags($term));
+        $client_ids = array_values(array_unique(array_filter(array_map('absint', $client_ids))));
+        if (strlen($term) < 2 || empty($client_ids) || !function_exists('peracrm_notes_table_exists')) {
+            return [];
+        }
+
+        $previews = [];
+        if (peracrm_notes_table_exists()) {
+            $table = peracrm_table('crm_notes');
+            $id_placeholders = implode(',', array_fill(0, count($client_ids), '%d'));
+            $params = $client_ids;
+            $params[] = '%' . $wpdb->esc_like($term) . '%';
+            $visibility_sql = '';
+            if (function_exists('peracrm_notes_table_has_visibility_column') && peracrm_notes_table_has_visibility_column()) {
+                $visibility_sql = ' AND visibility = %s';
+                $params[] = 'internal';
+            }
+            $sql = "
+                SELECT n.client_id, n.note_body
+                FROM {$table} n
+                INNER JOIN (
+                    SELECT client_id, MAX(id) AS note_id
+                    FROM {$table}
+                    WHERE client_id IN ({$id_placeholders})
+                        AND note_body LIKE %s
+                        {$visibility_sql}
+                    GROUP BY client_id
+                ) latest ON latest.note_id = n.id
+            ";
+            $rows = (array) $wpdb->get_results($wpdb->prepare($sql, $params), ARRAY_A);
+            foreach ($rows as $row) {
+                $previews[(int) $row['client_id']] = (string) $row['note_body'];
+            }
+        } else {
+            foreach ($client_ids as $client_id) {
+                foreach ((array) peracrm_notes_fallback_get($client_id) as $note) {
+                    $body = (string) ($note['note_body'] ?? '');
+                    if ('' !== $body && false !== stripos($body, $term)) {
+                        $previews[$client_id] = $body;
+                        break;
+                    }
+                }
+            }
+        }
+
+        foreach ($previews as $client_id => $body) {
+            $body = trim((string) preg_replace('/\\s+/u', ' ', wp_strip_all_tags((string) $body)));
+            $previews[$client_id] = function_exists('wp_html_excerpt')
+                ? wp_html_excerpt($body, 220, '…')
+                : substr($body, 0, 220);
+        }
+
+        return $previews;
+    }
+}
+
 if (!function_exists('peracrm_header_search_matching_ids')) {
     /**
      * Return accessible matching record IDs in the canonical search order.
      *
-     * This is deliberately shared by the AJAX preview and the full results page,
-     * so matching fields, statuses, effective-user scope and ordering cannot drift.
+     * Note matches are ranked first, followed by the existing client-field matches.
+     * This is shared by the AJAX preview and full results page so access scopes stay consistent.
      *
      * @return int[]
      */
@@ -147,13 +324,17 @@ if (!function_exists('peracrm_header_search_matching_ids')) {
             {$limit_sql}
         ";
 
-        return array_values(array_filter(array_map('absint', (array) $wpdb->get_col($wpdb->prepare($sql, $params))))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
+        $client_ids = array_values(array_filter(array_map('absint', (array) $wpdb->get_col($wpdb->prepare($sql, $params))))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
+        $note_ids = peracrm_header_search_note_matching_client_ids($term, $limit);
+        $ids = array_values(array_unique(array_merge($note_ids, $client_ids)));
+
+        return null === $limit ? $ids : array_slice($ids, 0, max(1, absint($limit)));
     }
 }
 
 if (!function_exists('peracrm_header_search_results')) {
     /**
-     * @return array<int,array{id:int,title:string,url:string,type_label:string,stage_label:string,email:string,phone:string}>
+     * @return array<int,array{id:int,title:string,url:string,type_label:string,stage_label:string,email:string,phone:string,note_excerpt:string}>
      */
     function peracrm_header_search_results(string $term, int $limit = 8): array
     {
@@ -171,6 +352,7 @@ if (!function_exists('peracrm_header_search_results')) {
         $type_options = function_exists('peracrm_client_type_options') ? (array) peracrm_client_type_options() : [];
         $stage_options = function_exists('pera_crm_get_pipeline_stages') ? (array) pera_crm_get_pipeline_stages() : [];
         $party_map = function_exists('peracrm_party_get_status_by_ids') ? (array) peracrm_party_get_status_by_ids($ids) : [];
+        $note_previews = peracrm_header_search_note_previews($term, $ids);
         $results = [];
 
         foreach ($ids as $id) {
@@ -202,6 +384,7 @@ if (!function_exists('peracrm_header_search_results')) {
                 'stage_label' => peracrm_header_search_label_from_key($stage_key, $stage_options),
                 'email' => peracrm_header_search_first_meta_value($id, ['_peracrm_email', 'crm_primary_email', 'primary_email']),
                 'phone' => peracrm_header_search_first_meta_value($id, ['_peracrm_phone', 'crm_phone', 'crm_primary_phone', 'primary_phone', 'phone']),
+                'note_excerpt' => isset($note_previews[$id]) ? (string) $note_previews[$id] : '',
             ];
         }
 
