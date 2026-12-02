@@ -1787,9 +1787,27 @@ body.crm-route .crm-page--client-view .crm-portfolio-actions .peracrm-linked-pro
 }
 
 .crm-page--performance .crm-performance-subsection--sources .crm-table {
-  width: max-content;
+  width: 100%;
+  table-layout: fixed;
   min-width: 560px;
   max-width: none;
+}
+
+.crm-page--performance .crm-performance-subsection--sources .crm-table thead th,
+.crm-page--performance .crm-performance-subsection--sources .crm-table tbody td {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.crm-page--performance .crm-performance-subsection--sources .crm-table thead th:first-child {
+  width: 36%;
+}
+
+.crm-page--performance .crm-performance-subsection--sources .crm-table thead th:first-child,
+.crm-page--performance .crm-performance-subsection--sources .crm-table tbody td:first-child:not([colspan]) {
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .crm-page--performance .crm-performance-subsection--stage-distribution .crm-table-wrap.crm-table-wrap--primitive {
@@ -4506,7 +4524,8 @@ body.crm-route #site-header.peracrm-shell-header .crm-side-nav__toggle--header:f
   }
 
   .crm-page--performance .crm-performance-subsection--sources .crm-table {
-    width: max-content;
+    width: 100%;
+    table-layout: fixed;
     min-width: 520px;
     max-width: none;
   }
@@ -10007,4 +10026,9 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-shell-date-pill .crm-p
   margin-right: 7px;
   font-size: 11px;
   white-space: nowrap;
+}
+
+/* Keep source names readable in the horizontally scrolling mobile table. */
+.crm-page--performance .crm-performance-subsection--sources .crm-table tbody td:first-child:not([colspan]) {
+  white-space: normal;
 }
