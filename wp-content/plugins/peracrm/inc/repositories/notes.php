@@ -33,10 +33,12 @@ function peracrm_note_add($client_id, $advisor_user_id, $note_body, $activity_ty
         if ($activity_type !== '' && !in_array($activity_type, $allowed, true)) {
             return 0;
         }
-        $property_ids = $activity_type === 'options_sent' ? peracrm_notes_validate_properties($property_ids) : [];
-        if ($activity_type === 'options_sent' && !$property_ids) {
-            return 0;
-        }
+        $property_ids = $activity_type === 'options_sent'
+            ? peracrm_notes_validate_properties(array_merge(
+                is_array($property_ids) ? $property_ids : [],
+                peracrm_notes_property_ids_from_text($note_body)
+            ))
+            : [];
         $id = peracrm_notes_insert($client_id, $advisor_user_id, $note_body, 'internal');
         if ($id && peracrm_notes_table_exists() && $activity_type) {
             update_post_meta((int)$client_id, '_peracrm_note_extra_' . (int)$id, [
@@ -57,6 +59,27 @@ function peracrm_note_add($client_id, $advisor_user_id, $note_body, $activity_ty
     return function_exists('peracrm_with_target_blog')
         ? (int) peracrm_with_target_blog($add_note)
         : (int) $add_note();
+}
+
+function peracrm_notes_property_ids_from_text($note_body)
+{
+    preg_match_all('~\bhttps?://[^\s<>"\']+~i', $note_body, $matches);
+    $ids = [];
+    foreach (array_unique($matches[0]) as $match) {
+        $url = rtrim($match, '.,;:!?)]}');
+        $parts = wp_parse_url($url);
+        $host = strtolower($parts['host'] ?? '');
+        if (!in_array($host, ['peraproperty.com', 'www.peraproperty.com'], true)
+            || isset($parts['user']) || isset($parts['port'])) {
+            continue;
+        }
+
+        $id = url_to_postid($url);
+        if ($id) {
+            $ids[] = $id;
+        }
+    }
+    return $ids;
 }
 
 function peracrm_notes_validate_properties($ids)

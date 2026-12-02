@@ -6,7 +6,9 @@ on:
       - 'wp-content/plugins/peracrm/inc/frontend-data/crm-client-view.php'
       - 'wp-content/plugins/peracrm/inc/admin/actions.php'
       - 'wp-content/plugins/peracrm/inc/repositories/notes.php'
+      - 'wp-content/plugins/peracrm/assets/frontend/crm.js'
       - 'wp-content/plugins/peracrm/tests/advisor-note-general-type-test.js'
+      - 'wp-content/plugins/peracrm/tests/crm-option-sent-auto-link-test.php'
       - '.github/workflows/crm-advisor-note-general-tests.yml'
   workflow_dispatch:
 permissions:
@@ -31,3 +33,5 @@ jobs:
           php -l wp-content/plugins/peracrm/inc/repositories/notes.php
       - name: General category regression
         run: node wp-content/plugins/peracrm/tests/advisor-note-general-type-test.js
+      - name: Options sent auto-link regression
+        run: php wp-content/plugins/peracrm/tests/crm-option-sent-auto-link-test.php
