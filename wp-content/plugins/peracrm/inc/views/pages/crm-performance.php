@@ -33,6 +33,48 @@ if ( 'custom' === $selected_range ) {
 	$range_args['date_to'] = $custom_to;
 }
 
+$attention_defs = array(
+	'no_activity' => __( 'No Activity Yet', 'peracrm' ),
+	'no_reminder' => __( 'No Reminder Set', 'peracrm' ),
+	'untouched'   => __( 'Untouched (3+ days)', 'peracrm' ),
+	'overdue'     => __( 'Overdue Reminders', 'peracrm' ),
+);
+
+$card_defs = array(
+	'new_leads'     => __( 'Leads', 'peracrm' ),
+	'qualified'     => __( 'Qualified', 'peracrm' ),
+	'junk'          => __( 'Junk Leads', 'peracrm' ),
+	'viewings'      => __( 'Viewings', 'peracrm' ),
+	'deals_created' => __( 'Deals Created', 'peracrm' ),
+);
+
+$progress_count_defs = array(
+        'leads'         => __( 'Leads', 'peracrm' ),
+        'qualified'     => __( 'Qualified', 'peracrm' ),
+        'viewings'      => __( 'Viewings', 'peracrm' ),
+        'deals_created' => __( 'Deals Created', 'peracrm' ),
+);
+
+$progress_rate_defs = array(
+        'qualified_rate' => __( 'Qualified Rate', 'peracrm' ),
+        'viewing_rate'   => __( 'Viewing Rate', 'peracrm' ),
+        'deal_rate'      => __( 'Deal Rate', 'peracrm' ),
+);
+
+$metric_labels = $card_defs + $attention_defs + $progress_count_defs + $progress_rate_defs;
+$metric_aliases = array(
+	'leads'          => 'new_leads',
+	'qualified_rate' => 'qualified',
+	'viewing_rate'   => 'viewings',
+	'deal_rate'      => 'deals_created',
+);
+$metric_key = isset( $_GET['metric'] ) && is_string( $_GET['metric'] ) ? sanitize_key( wp_unslash( $_GET['metric'] ) ) : '';
+$metric_key = isset( $metric_labels[ $metric_key ] ) ? $metric_key : '';
+$metric = $metric_aliases[ $metric_key ] ?? $metric_key;
+if ( '' !== $metric ) {
+	$range_args['metric'] = $metric;
+}
+
 $summary = function_exists( 'pera_crm_get_performance_summary' )
 	? pera_crm_get_performance_summary( $range_args )
 	: array(
@@ -82,34 +124,6 @@ $stage_distribution_total = max( 0, (int) ( $progress['leads'] ?? 0 ) );
 $response_speed = is_array( $summary['response_speed'] ?? null ) ? $summary['response_speed'] : array();
 $response_speed_basis = is_array( $response_speed['basis'] ?? null ) ? $response_speed['basis'] : array();
 
-$attention_defs = array(
-	'no_activity' => __( 'No Activity Yet', 'peracrm' ),
-	'no_reminder' => __( 'No Reminder Set', 'peracrm' ),
-	'untouched'   => __( 'Untouched (3+ days)', 'peracrm' ),
-	'overdue'     => __( 'Overdue Reminders', 'peracrm' ),
-);
-
-$card_defs = array(
-	'new_leads'     => __( 'Leads', 'peracrm' ),
-	'qualified'     => __( 'Qualified', 'peracrm' ),
-	'junk'          => __( 'Junk Leads', 'peracrm' ),
-	'viewings'      => __( 'Viewings', 'peracrm' ),
-	'deals_created' => __( 'Deals Created', 'peracrm' ),
-);
-
-$progress_count_defs = array(
-        'leads'         => __( 'Leads', 'peracrm' ),
-        'qualified'     => __( 'Qualified', 'peracrm' ),
-        'viewings'      => __( 'Viewings', 'peracrm' ),
-        'deals_created' => __( 'Deals Created', 'peracrm' ),
-);
-
-$progress_rate_defs = array(
-        'qualified_rate' => __( 'Qualified Rate', 'peracrm' ),
-        'viewing_rate'   => __( 'Viewing Rate', 'peracrm' ),
-        'deal_rate'      => __( 'Deal Rate', 'peracrm' ),
-);
-
 $format_percent = static function ( float $ratio ): string {
         $percent       = max( 0, $ratio ) * 100;
         $rounded       = round( $percent, 1 );
@@ -117,6 +131,17 @@ $format_percent = static function ( float $ratio ): string {
         $number_string = number_format_i18n( $rounded, $decimals );
         return $number_string . '%';
 };
+
+$performance_url = add_query_arg( 'range', (string) ( $summary['range']['key'] ?? $selected_range ), home_url( '/crm/performance/' ) );
+if ( 'custom' === ( $summary['range']['key'] ?? '' ) ) {
+	$performance_url = add_query_arg(
+		array(
+			'date_from' => substr( (string) $summary['range']['date_from'], 0, 10 ),
+			'date_to'   => substr( (string) $summary['range']['date_to'], 0, 10 ),
+		),
+		$performance_url
+	);
+}
 
 $format_compact_duration = static function ( int $seconds ): string {
 	$seconds = max( 0, $seconds );
@@ -211,6 +236,9 @@ peracrm_frontend_render_shell_header();
   <section class="content-panel content-panel--overlap-hero">
     <div class="content-panel-box border-dm crm-layout">
       <div class="crm-layout__main">
+        <?php if ( '' !== $metric ) : ?>
+          <?php require __DIR__ . '/../partials/crm-performance-results.php'; ?>
+        <?php else : ?>
         <section class="crm-panel-surface crm-section crm-performance-summary" aria-labelledby="crm-performance-summary-title">
           <header class="crm-section__header">
             <div class="crm-section__heading-group">
@@ -245,10 +273,12 @@ peracrm_frontend_render_shell_header();
             <div class="crm-performance-cards" role="list" aria-label="<?php esc_attr_e( 'Performance cards', 'peracrm' ); ?>">
               <?php foreach ( $card_defs as $key => $label ) : ?>
                 <?php $value = isset( $cards[ $key ] ) ? max( 0, (int) $cards[ $key ] ) : 0; ?>
-                <article class="crm-performance-card" role="listitem">
-                  <p class="crm-performance-card__value"><?php echo esc_html( number_format_i18n( $value ) ); ?></p>
-                  <p class="crm-performance-card__label"><?php echo esc_html( $label ); ?></p>
-                </article>
+                <div role="listitem">
+                  <a class="crm-performance-card crm-performance-card--link" href="<?php echo esc_url( add_query_arg( 'metric', $key, $performance_url ) ); ?>">
+                    <p class="crm-performance-card__value"><?php echo esc_html( number_format_i18n( $value ) ); ?></p>
+                    <p class="crm-performance-card__label"><?php echo esc_html( $label ); ?></p>
+                  </a>
+                </div>
               <?php endforeach; ?>
             </div>
             <section class="crm-subpanel crm-performance-subsection" aria-labelledby="crm-performance-attention-title">
@@ -256,10 +286,12 @@ peracrm_frontend_render_shell_header();
               <div class="crm-performance-cards crm-performance-grid" role="list" aria-label="<?php esc_attr_e( 'Attention needed cards', 'peracrm' ); ?>">
                 <?php foreach ( $attention_defs as $key => $label ) : ?>
                   <?php $value = isset( $attention[ $key ] ) ? max( 0, (int) $attention[ $key ] ) : 0; ?>
-                  <article class="crm-performance-card" role="listitem">
-                    <p class="crm-performance-card__value"><?php echo esc_html( number_format_i18n( $value ) ); ?></p>
-                    <p class="crm-performance-card__label"><?php echo esc_html( $label ); ?></p>
-                  </article>
+                  <div role="listitem">
+                    <a class="crm-performance-card crm-performance-card--link" href="<?php echo esc_url( add_query_arg( 'metric', $key, $performance_url ) ); ?>">
+                      <p class="crm-performance-card__value"><?php echo esc_html( number_format_i18n( $value ) ); ?></p>
+                      <p class="crm-performance-card__label"><?php echo esc_html( $label ); ?></p>
+                    </a>
+                  </div>
                 <?php endforeach; ?>
               </div>
             </section>
@@ -268,19 +300,23 @@ peracrm_frontend_render_shell_header();
               <div class="crm-performance-cards crm-performance-grid" role="list" aria-label="<?php esc_attr_e( 'Cohort progress count cards', 'peracrm' ); ?>">
                 <?php foreach ( $progress_count_defs as $key => $label ) : ?>
                   <?php $value = isset( $progress[ $key ] ) ? max( 0, (int) $progress[ $key ] ) : 0; ?>
-                  <article class="crm-performance-card" role="listitem">
-                    <p class="crm-performance-card__value"><?php echo esc_html( number_format_i18n( $value ) ); ?></p>
-                    <p class="crm-performance-card__label"><?php echo esc_html( $label ); ?></p>
-                  </article>
+                  <div role="listitem">
+                    <a class="crm-performance-card crm-performance-card--link" href="<?php echo esc_url( add_query_arg( 'metric', $key, $performance_url ) ); ?>">
+                      <p class="crm-performance-card__value"><?php echo esc_html( number_format_i18n( $value ) ); ?></p>
+                      <p class="crm-performance-card__label"><?php echo esc_html( $label ); ?></p>
+                    </a>
+                  </div>
                 <?php endforeach; ?>
               </div>
               <div class="crm-performance-cards crm-performance-grid" role="list" aria-label="<?php esc_attr_e( 'Cohort progress rate cards', 'peracrm' ); ?>">
                 <?php foreach ( $progress_rate_defs as $key => $label ) : ?>
                   <?php $value = isset( $progress[ $key ] ) ? (float) $progress[ $key ] : 0.0; ?>
-                  <article class="crm-performance-card" role="listitem">
-                    <p class="crm-performance-card__value"><?php echo esc_html( $format_percent( $value ) ); ?></p>
-                    <p class="crm-performance-card__label"><?php echo esc_html( $label ); ?></p>
-                  </article>
+                  <div role="listitem">
+                    <a class="crm-performance-card crm-performance-card--link" href="<?php echo esc_url( add_query_arg( 'metric', $key, $performance_url ) ); ?>">
+                      <p class="crm-performance-card__value"><?php echo esc_html( $format_percent( $value ) ); ?></p>
+                      <p class="crm-performance-card__label"><?php echo esc_html( $label ); ?></p>
+                    </a>
+                  </div>
                 <?php endforeach; ?>
               </div>
             </section>
@@ -410,6 +446,7 @@ peracrm_frontend_render_shell_header();
             </section>
           </div>
         </section>
+        <?php endif; ?>
       </div>
       <?php if ( function_exists( 'peracrm_frontend_render_partial' ) ) { peracrm_frontend_render_partial( 'crm-side-nav', array( 'active_view' => 'performance' ) ); } ?>
     </div>
