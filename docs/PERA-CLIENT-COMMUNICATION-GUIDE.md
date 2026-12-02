@@ -2,7 +2,7 @@
 
 **Purpose:** An operational guide for maintaining accurate, consistent and natural Pera Property client communication across email and WhatsApp. This repository version contains reusable business guidance only; identifiable client records must be maintained in a private system.
 
-**Last updated:** 2 October 2026
+**Last updated:** 3 December 2026
 
 ## How to use this file
 
@@ -77,7 +77,31 @@ For time-sensitive legal, tax, immigration, financing, pricing or regulatory mat
 - Citizenship eligibility is a legal feature, not proof of fair value or resale liquidity.
 - Many qualifying opportunities are new builds because valuation and eligibility can be more straightforward than with ordinary resale property.
 - Resale properties that genuinely satisfy citizenship requirements may exist, but they are relatively uncommon and require careful legal and valuation checks.
+- The statutory property-investment baseline is **USD 400,000**. For practical shortlisting, approximately **USD 420,000–450,000** normally provides a safer commercial buffer; this is not a different legal threshold.
+- The title-deed declaration, documented payments, DAB/foreign-exchange records and the property-specific TTB assessment must support the transaction.
+- Never state that a valuation of USD 320,000 automatically supports a USD 400,000 application, or that a 25% valuation uplift is guaranteed. The TTB gives the property-specific assessment; no public rule located to date supports presenting the alleged tolerance as an automatic entitlement.
 - Never guarantee eligibility, valuation acceptance or citizenship approval.
+
+#### Developer-led and resale routes
+
+Explain these as two different risk-and-value propositions:
+
+- **Developer-led purchase:** Usually offers greater procedural certainty because title, payment, declared value, DAB, expertise and citizenship documentation have been prepared for repeated sales. Many transaction costs may be absorbed by the developer. The buyer may pay a premium of up to approximately **15–20%** over comparable resale stock for that convenience and certainty. Pera is normally paid by the developer or seller, so no separate buyer consultancy fee applies to a standard developer purchase.
+- **Resale purchase:** Often offers substantially better market value but transfers more cost, administration and risk to the buyer. Pera can preliminarily check the seller, ownership history, previous foreign ownership or citizenship use, title, declared value, payment route and apparent market value. The expertise report and resulting TTB are normally available only after the buyer selects a specific property. Describe this as a **calculated buyer risk**, not a risk Pera can eliminate.
+- Pera's specialist resale buyer-representation fee is normally **3% plus VAT**. It does not apply where the seller is a developer and pays Pera's commission.
+- A reputable developer route with advance diligence and firm price negotiation is normally the lowest-risk route, but it is still not a guarantee of citizenship approval.
+
+#### Types of provider and Pera's role
+
+Clients commonly encounter:
+
+1. Immigration consultancies that charge a large upfront fee and outsource property and legal work locally.
+2. International property agencies that arrange the property purchase but leave the buyer to appoint and coordinate a lawyer.
+3. Law firms that handle legal and application work but may not source, price, negotiate or manage the property.
+
+Pera Property is an Istanbul-based property consultancy operating since 2016. Pera manages the property transaction through title-deed transfer, then works with a dedicated but independent lawyer under a separate engagement for the three-year restriction, Certificate of Conformity, residence-permit procedure and citizenship application. Once lodged, the applicant can track the application through the official government system.
+
+Do not use an unqualified superlative such as “the oldest consultancy” unless current evidence and company approval support the exact wording.
 
 ### Client recommendations
 
@@ -145,6 +169,101 @@ For time-sensitive legal, tax, immigration, financing, pricing or regulatory mat
 - The POA used for a transaction may authorise Pera and the appointed lawyer to handle purchase, renting, utility registration and citizenship legal work where applicable. The actual wording and granted powers must be checked for the individual mandate.
 - Transaction taxes, title-deed charges, valuation, translation, notary, apostille/legalisation, DASK, legal fees, banking costs and VAT where applicable must be priced for the specific property and buyer. Use indicative figures only and verify them before issue.
 
+### CBI responsibilities, costs and process
+
+The following are advisor-training benchmarks as at **3 December 2026**. Reconfirm time-sensitive fees, legal rules and government procedures before issuing a binding quotation.
+
+#### Pera Property normally handles
+
+- Requirements analysis, sourcing and focused shortlisting.
+- Market comparison and preliminary citizenship screening.
+- Seller, title and ownership-history enquiries.
+- Negotiation and reservation/sale coordination.
+- Assistance with tax number, banking, translator, notary and transaction Power of Attorney.
+- Coordination of the expertise/TTB, DAB and payment evidence.
+- Land Registry appointment and title-deed transfer coordination.
+- Handover, utilities, letting, management and eventual resale support.
+- Liaison with the independently appointed citizenship lawyer.
+
+#### The independent lawyer normally handles
+
+- Formal legal/title review and transaction advice.
+- Legal Power of Attorney and legal supervision where instructed.
+- Registration of the three-year no-sale restriction.
+- Certificate of Conformity, residence-permit and citizenship applications.
+- Application follow-up and post-approval identity-card and passport procedures.
+
+The lawyer is separately retained and provides a separate agreement and fee quotation. A typical professional fee is approximately **USD 3,500**, subject to family size, nationality and complexity.
+
+If a client has sourced properties independently, Pera can receive a list and carry out preliminary property and citizenship diligence before a tour. For legal-only work, refer the client directly to an experienced independent lawyer rather than presenting legal work as a Pera service.
+
+#### Working acquisition-cost benchmarks
+
+| Item | Working guidance |
+|---|---|
+| Minimum property investment | USD 400,000 statutory baseline; normally shortlist around USD 420,000–450,000 to provide a practical buffer |
+| Title-deed transfer tax | 4% of the registered value in total; statutory allocation is normally 2% buyer and 2% seller, but the contract and market practice may place the seller's portion on the buyer |
+| VAT | Property VAT may be 1%, 10% or 20%. A qualifying foreign buyer may be exempt on certain first-sale developer stock; verify the buyer and property individually |
+| Expertise/valuation | Approximately TRY 55,000. Commonly absorbed on a developer sale; normally a buyer cost on resale |
+| Land Registry/administration | Approximately USD 200, depending on the transaction |
+| DASK earthquake insurance | Approximately USD 150 |
+| Bank-transfer charges | Commonly absorbed by the seller on a developer transaction; commonly borne by the buyer on resale |
+| DAB/foreign-exchange loss | Commonly absorbed by a developer. On resale the buyer normally arranges it; allow roughly USD 300–400 exchange loss. Lawyer handling may cost extra |
+| Utility setup | Pera can coordinate setup under management; third-party connection charges are approximately USD 150 in total |
+| Compound maintenance | Often USD 200–250 per month at this investment level, but property-specific. Under a conventional tenancy the tenant normally pays the monthly maintenance charge |
+| Family application extras | For two adults and two minor children, allow approximately USD 1,500 in total for ordinary government charges, translation, notary, apostille/legalisation and document processing, subject to nationality and documents |
+| Optional fast-track attendance | Working figure: TRY 40,000 for the first applicant and TRY 20,000 for a second applicant where applicable. It may consolidate residence and citizenship attendance into one day instead of two; verify availability and current fees |
+| Identity cards and passports after approval | Separate post-approval cost of approximately TRY 10,000 per person; verify the current document fees |
+
+Do not state simply that health insurance is unnecessary. For the residence-permit stage it is generally required for applicants aged 18–64 unless qualifying SGK or reciprocal coverage applies. Minors and applicants aged 65 or over are generally exempt. Check the applicant's age, coverage and the current official rule.
+
+All figures may be quoted in USD or an agreed equivalent where the receiving party accepts it. Always state whether VAT is included or additional to a professional fee.
+
+#### Payment protection and due diligence
+
+- Full payment is typical, but complete the agreed diligence before the main payment is released.
+- Plan the DAB and payment-document route before transfer rather than attempting to repair it afterwards.
+- A small reservation deposit may be required. The reservation or sale agreement should make it subject to satisfactory diligence and provide for refund if the agreed checks fail.
+- Conventional stakeholder escrow is not normally used in an ordinary Turkish property sale. Contract wording, payment sequencing and control of documents therefore matter.
+- Developers generally accept diligence and refund wording more readily because much of the documentation has already been prepared. Resale transactions require more negotiation and care.
+- Never promise a refund, valuation, citizenship result or completion date unless the signed agreement and relevant official evidence support it.
+- Pera cannot control refusal caused by the applicant's personal history, security screening, criminal record, source-of-funds issues or defective personal documents.
+
+#### Travel and expected timeline
+
+- Recommend at least one trip for the property tour and notarial/Power of Attorney work.
+- A second trip is normally required for biometrics and the residence/citizenship application stages.
+- Property diligence and title transfer commonly take **3–4 weeks**, depending on the property and seller.
+- Certificate of Conformity, residence work and application preparation/lodging commonly take a further **3–4 weeks**.
+- Government processing after submission commonly takes approximately **6–9 months**. This is an estimate, not a guaranteed deadline.
+
+#### Ownership, management and eventual resale
+
+- The mandatory CBI holding period is **three years** from registration of the restriction.
+- Recommend a **five-year** investment horizon where practical because of capital-gains-tax considerations and normal transaction costs. Obtain tax advice for the owner and purchase date.
+- Annual municipal property tax at this investment level is often approximately **USD 600–700**, varying by district and municipal assessed value.
+- Initial gross rental yield is commonly around **4–4.5%**, depending on purchase price and property. TRY rents may rise with inflation, but this does not guarantee the same USD return because exchange-rate movements matter.
+- Pera's management service is free for three years for qualifying Pera investors. The normal current fee is one month's rent per year.
+- Pera's eventual seller service is normally **2% plus VAT**, including transaction and title-transfer support.
+- Commercial property can qualify, but offices and similar assets may be difficult to let, manage and deliver with vacant possession on resale. Do not recommend commercial property generically without a property-specific strategy.
+
+#### Alternative citizenship routes
+
+Pera previously supported the bank-deposit route, but demand reduced after funds had to remain in a Turkish-lira-denominated investment. Currency depreciation can materially erode the USD value. If a client remains interested, Pera may arrange suitable legal and financial introductions, but must not present itself as a regulated investment adviser. Verify the current investment rules before giving figures.
+
+#### Broad or AI-assisted quotation requests
+
+A prospect may send a long, generic request covering every possible tax, fee and investment route. Do not criticise the use of AI. Acknowledge that the request sensibly anticipates many possible costs, then explain that the final structure depends on:
+
+- Developer versus resale purchase.
+- Residential versus commercial property.
+- VAT status and any exemption.
+- Seller allocation of title tax and transaction costs.
+- Applicant nationality, family size and document requirements.
+- Whether the client appoints Pera for sourcing, management and resale support.
+
+Cover the likely costs, clearly label estimates and unknowns, and do not invent a precise all-inclusive total before a property and transaction structure are selected. End by offering a telephone or video consultation: [Book a consultancy](https://www.peraproperty.com/book-a-consultancy/).
+
 ### Owner-use management
 
 - Services may include key holding, periodic inspections, aidat and household-bill administration, DASK/property-tax reminders or payment administration, maintenance coordination with prior approval, cleaning and preparation before arrival, and support when the owner is in Istanbul.
@@ -177,10 +296,11 @@ For time-sensitive legal, tax, immigration, financing, pricing or regulatory mat
 
 ### Rental services
 
-- Let-only service: **8% + VAT**.
-- Let-and-manage service: **12% + VAT**.
-- Services may include tenant selection and approval, bilingual tenancy contracts (including Turkish-Japanese for Japanese clients), a two-month deposit, utility transfers, DASK/property-tax administration and reporting on request.
+- Current normal full-management fee: **one month's rent upfront per 12-month tenancy**. For qualifying buyers who purchase through Pera, management is free for the first three years.
+- Earlier percentage-based let-only and management terms may remain in signed legacy mandates, but must not be quoted as the current standard without confirmation.
+- Services may include rental assessment, advertising, viewings, identity/employment/income checks, Turkish-guarantor checks, bilingual tenancy contracts (including Turkish-Japanese for Japanese clients), a two-month deposit, a notarised undertaking to vacate after 12 months, utility transfers, rent monitoring, maintenance coordination, DASK/property-tax administration, reporting, renewal and checkout.
 - No repair, maintenance or third-party cost should be authorised without the owner's prior written approval.
+- Recommend conventional 12-month letting where short-term demand, licensing, building consent and operating costs make Airbnb-style use impractical.
 
 Record any client-specific variation separately. Do not assume these terms apply to another service or mandate.
 
@@ -334,8 +454,9 @@ Never delete a material correction silently. Record what changed and which posit
 
 | Date | Topic | Superseded information | Current information | Source |
 |---|---|---|---|---|
-|  |  |  |  |  |
+| 2026-12-03 | Rental management fee | General 8% let-only / 12% let-and-manage figures | Normal current full-management fee is one month's rent per 12-month tenancy; legacy signed mandates may differ | Confirmed by Mustafa |
 
 ## Update log
 
 - **2026-10-02:** Created the repository-safe communication guide from Pera's internal knowledge base. Added first-enquiry and WhatsApp guidance and excluded identifiable client records and the internal commitments register.
+- **2026-12-03:** Added the developer-versus-resale CBI model, Pera/lawyer responsibility split, working transaction-cost benchmarks, TTB and valuation cautions, payment safeguards, travel and timeline guidance, ownership/management/resale guidance, alternative-route cautions and handling of broad AI-assisted quotation requests. Updated the standard management-fee position while preserving legacy-mandate caveats.
