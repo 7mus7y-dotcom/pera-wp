@@ -2158,6 +2158,7 @@ if ( ! function_exists( 'pera_crm_get_performance_range_options' ) ) {
 			'30d'        => __( 'Last 30 days', 'peracrm' ),
 			'this_month' => __( 'This month', 'peracrm' ),
 			'last_month' => __( 'Last month', 'peracrm' ),
+			'custom'     => __( 'Custom range', 'peracrm' ),
 		);
 	}
 }
@@ -2168,14 +2169,28 @@ if ( ! function_exists( 'pera_crm_resolve_performance_range' ) ) {
 	 *
 	 * @return array{key:string,label:string,date_from:string,date_to:string}
 	 */
-	function pera_crm_resolve_performance_range( string $range_key = '30d' ): array {
+	function pera_crm_resolve_performance_range( string $range_key = '30d', string $from = '', string $to = '' ): array {
 		$options   = pera_crm_get_performance_range_options();
 		$range_key = sanitize_key( $range_key );
 		if ( ! isset( $options[ $range_key ] ) ) {
 			$range_key = '30d';
 		}
 
-		$now      = current_time( 'timestamp' );
+		if ( 'custom' === $range_key ) {
+			$start = DateTimeImmutable::createFromFormat( '!Y-m-d', $from, wp_timezone() );
+			$end   = DateTimeImmutable::createFromFormat( '!Y-m-d', $to, wp_timezone() );
+			if ( $start && $end && $start->format( 'Y-m-d' ) === $from && $end->format( 'Y-m-d' ) === $to && $start <= $end && $to <= wp_date( 'Y-m-d' ) ) {
+				return array(
+					'key' => 'custom',
+					'label' => sprintf( __( '%1$s – %2$s', 'peracrm' ), $from, $to ),
+					'date_from' => $start->format( 'Y-m-d H:i:s' ),
+					'date_to' => $end->setTime( 23, 59, 59 )->format( 'Y-m-d H:i:s' ),
+				);
+			}
+			$range_key = '30d';
+		}
+
+		$now      = time();
 		$date_to  = wp_date( 'Y-m-d H:i:s', $now, wp_timezone() );
 		$date_from = $date_to;
 
@@ -3077,8 +3092,8 @@ if ( ! function_exists( 'pera_crm_get_performance_summary' ) ) {
 			$scope_user_id = $requested_scope;
 		}
 
-		$current_range = pera_crm_resolve_performance_range( isset( $args['range_key'] ) ? (string) $args['range_key'] : '30d' );
-		if ( ! empty( $args['date_from'] ) && ! empty( $args['date_to'] ) ) {
+		$current_range = pera_crm_resolve_performance_range( isset( $args['range_key'] ) ? (string) $args['range_key'] : '30d', (string) ( $args['date_from'] ?? '' ), (string) ( $args['date_to'] ?? '' ) );
+		if ( 'custom' !== ( $args['range_key'] ?? '' ) && ! empty( $args['date_from'] ) && ! empty( $args['date_to'] ) ) {
 			$current_range['date_from'] = sanitize_text_field( (string) $args['date_from'] );
 			$current_range['date_to']   = sanitize_text_field( (string) $args['date_to'] );
 		}
