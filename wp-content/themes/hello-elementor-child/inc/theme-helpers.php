@@ -521,8 +521,7 @@ function pera_preload_fonts() {
   $base_path = get_stylesheet_directory() . '/fonts/';
   $fonts     = array(
     'Montserrat-Regular.woff2',
-    'Montserrat-Bold.woff2',
-    'Montserrat-ExtraBold.woff2',
+    // Heading weights are requested by CSS when needed.
   );
 
   foreach ( $fonts as $font ) {

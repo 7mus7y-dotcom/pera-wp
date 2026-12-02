@@ -274,6 +274,34 @@ get_header();
       </div>
 
       <div class="hero-content">
+        <?php if ( is_category() ) :
+          $category = get_queried_object();
+          $crumbs = array(
+            array( pera_ml_ui( 'Home', 'theme.template.attachment.home' ), pera_ml_url( home_url( '/' ) ) ),
+          );
+          $blog_id = (int) get_option( 'page_for_posts' );
+          if ( $blog_id && get_permalink( $blog_id ) ) {
+            $crumbs[] = array( get_the_title( $blog_id ), pera_ml_url( get_permalink( $blog_id ) ) );
+          }
+          if ( $category instanceof WP_Term ) {
+            foreach ( array_reverse( get_ancestors( $category->term_id, 'category', 'taxonomy' ) ) as $ancestor_id ) {
+              $ancestor = get_term( $ancestor_id, 'category' );
+              if ( ! ( $ancestor instanceof WP_Term ) ) continue;
+              $url = get_term_link( $ancestor );
+              if ( is_wp_error( $url ) ) continue;
+              $crumbs[] = array( function_exists( 'pera_ml_term' ) ? pera_ml_term( $ancestor ) : $ancestor->name, pera_ml_url( $url ) );
+            }
+          }
+          ?>
+          <nav class="post-breadcrumbs" aria-label="<?php echo esc_attr( pera_ml_ui( 'Breadcrumb', 'theme.template.single_post.aria_label.breadcrumb' ) ); ?>">
+            <ol class="post-breadcrumbs__list">
+              <?php foreach ( $crumbs as $crumb ) : ?>
+                <li class="post-breadcrumbs__item"><a href="<?php echo esc_url( $crumb[1] ); ?>"><?php echo esc_html( $crumb[0] ); ?></a></li>
+              <?php endforeach; ?>
+              <li class="post-breadcrumbs__item is-current"><span aria-current="page"><?php echo esc_html( $category instanceof WP_Term ? ( function_exists( 'pera_ml_term' ) ? pera_ml_term( $category ) : $category->name ) : $archive_title ); ?></span></li>
+            </ol>
+          </nav>
+        <?php endif; ?>
         <h1><?php echo esc_html( $archive_title ); ?></h1>
 
         <?php if ( $archive_subtitle !== '' ) : ?>

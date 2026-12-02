@@ -32,6 +32,23 @@ $sr_context     = isset( $args['sr_context'] ) ? (string) $args['sr_context'] : 
 $show_header    = isset( $args['show_header'] ) ? (bool) $args['show_header'] : true;
 $sr_status      = isset( $_GET['sr_status'] ) ? sanitize_key( (string) wp_unslash( $_GET['sr_status'] ) ) : '';
 
+$profile_name = '';
+$profile_email = '';
+$profile_phone = '';
+if ( is_user_logged_in() ) {
+  $user = wp_get_current_user();
+  $profile_name = trim( $user->first_name . ' ' . $user->last_name );
+  if ( '' === $profile_name ) $profile_name = $user->display_name;
+  $profile_email = $user->user_email;
+  foreach ( array( 'phone', 'mobile', 'billing_phone' ) as $key ) {
+    $candidate = get_user_meta( $user->ID, $key, true );
+    if ( is_string( $candidate ) && trim( $candidate ) !== '' ) {
+      $profile_phone = trim( $candidate );
+      break;
+    }
+  }
+}
+
 $locale = function_exists( 'determine_locale' ) ? determine_locale() : get_locale();
 $default_phone_country = '+90';
 if ( strpos( (string) $locale, 'en_GB' ) === 0 ) {
@@ -68,6 +85,22 @@ foreach ( $available_phone_countries as $country_row ) {
   }
 
   $country_lookup[ $dial_code ] = true;
+}
+
+// Only split unambiguous international profile numbers; never guess a dial code.
+if ( ! isset( $_POST['sr_phone_country'] ) && ! isset( $_POST['sr_phone_national'] ) && preg_match( '/^(?:\\+|00)[0-9\\s().-]+$/D', $profile_phone ) ) {
+  $international = preg_replace( '/[^0-9]/', '', $profile_phone );
+  if ( strpos( $profile_phone, '00' ) === 0 ) $international = substr( $international, 2 );
+  $codes = array_keys( $country_lookup );
+  usort( $codes, static function ( $a, $b ) { return strlen( $b ) <=> strlen( $a ); } );
+  foreach ( $codes as $code ) {
+    $prefix = substr( $code, 1 );
+    if ( strpos( $international, $prefix ) === 0 && strlen( $international ) > strlen( $prefix ) ) {
+      $phone_country_value = $code;
+      $phone_national_value = substr( $international, strlen( $prefix ) );
+      break;
+    }
+  }
 }
 
 if ( ! isset( $country_lookup[ $phone_country_value ] ) ) {
@@ -167,12 +200,12 @@ $consent_html = sprintf(
 
       <div class="cta-field">
         <label class="cta-label" for="sr_name"><?php echo esc_html( pera_ml_ui( 'Full name', 'theme.enquiry_form.full_name' ) ); ?></label>
-        <input type="text" id="sr_name" name="sr_name" class="cta-control" required placeholder="<?php echo esc_attr( pera_ml_ui( 'Your full name', 'theme.enquiry_form.full_name_placeholder' ) ); ?>">
+        <input type="text" id="sr_name" name="sr_name" class="cta-control" autocomplete="name" value="<?php echo esc_attr( $profile_name ); ?>" required placeholder="<?php echo esc_attr( pera_ml_ui( 'Your full name', 'theme.enquiry_form.full_name_placeholder' ) ); ?>">
       </div>
 
       <div class="cta-field">
         <label class="cta-label" for="sr_email"><?php echo esc_html( pera_ml_ui( 'Email', 'theme.enquiry_form.email' ) ); ?></label>
-        <input type="email" id="sr_email" name="sr_email" class="cta-control" required placeholder="name@example.com">
+        <input type="email" id="sr_email" name="sr_email" class="cta-control" autocomplete="email" value="<?php echo esc_attr( $profile_email ); ?>" required placeholder="name@example.com">
       </div>
 
       <div class="cta-field">
