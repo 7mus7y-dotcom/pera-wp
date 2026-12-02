@@ -8317,6 +8317,14 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result-
   white-space: nowrap;
 }
 
+body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result-note {
+  overflow: hidden;
+  color: var(--text, #0f172a);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  white-space: normal;
+}
+
 body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result-meta {
   display: flex;
   flex-wrap: wrap;
