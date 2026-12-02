@@ -766,7 +766,7 @@ peracrm_frontend_render_shell_header();
         <header class="crm-section__header">
           <div class="crm-section__heading-group">
             <h2 id="crm-tasks-table-heading" class="crm-section__title"><?php echo esc_html__( 'Open task queue', 'peracrm' ); ?></h2>
-            <p class="crm-section__description"><?php echo esc_html__( 'Scan due dates, clients, notes, ownership, and completion status in one table-first workspace.', 'peracrm' ); ?></p>
+            <p class="crm-section__description"><?php echo esc_html__( 'Scan due dates, clients, task types, ownership, and completion status in one table-first workspace.', 'peracrm' ); ?></p>
           </div>
         </header>
         <div class="crm-section__body">
@@ -776,8 +776,8 @@ peracrm_frontend_render_shell_header();
                 <tr>
                   <th aria-sort="none"><button type="button" class="crm-table-sort" data-sort="due"><?php echo esc_html__( 'Due', 'peracrm' ); ?> <span class="peracrm-sort-indicator" aria-hidden="true"></span></button></th>
                   <th aria-sort="none"><button type="button" class="crm-table-sort" data-sort="client"><?php echo esc_html__( 'Client', 'peracrm' ); ?> <span class="peracrm-sort-indicator" aria-hidden="true"></span></button></th>
-                  <th aria-sort="none"><button type="button" class="crm-table-sort" data-sort="note"><?php echo esc_html__( 'Note', 'peracrm' ); ?> <span class="peracrm-sort-indicator" aria-hidden="true"></span></button></th>
-                  <th aria-sort="none"><button type="button" class="crm-table-sort" data-sort="assigned"><?php echo esc_html__( 'Assigned advisor', 'peracrm' ); ?> <span class="peracrm-sort-indicator" aria-hidden="true"></span></button></th>
+                  <th aria-sort="none"><button type="button" class="crm-table-sort" data-sort="task-type" data-sort-type="text"><?php echo esc_html__( 'Task type', 'peracrm' ); ?> <span class="peracrm-sort-indicator" aria-hidden="true"></span></button></th>
+                  <th aria-sort="none"><button type="button" class="crm-table-sort" data-sort="assigned"><?php echo esc_html__( 'Advisor', 'peracrm' ); ?> <span class="peracrm-sort-indicator" aria-hidden="true"></span></button></th>
                   <th aria-sort="none"><button type="button" class="crm-table-sort" data-sort="status"><?php echo esc_html__( 'Status', 'peracrm' ); ?> <span class="peracrm-sort-indicator" aria-hidden="true"></span></button></th>
                   <th><?php echo esc_html__( 'Action', 'peracrm' ); ?></th>
                 </tr>
@@ -786,20 +786,23 @@ peracrm_frontend_render_shell_header();
                 <?php if ( empty( $task_rows ) ) : ?>
                 <tr class="crm-table__empty"><td colspan="6"><?php echo esc_html__( 'No open tasks found.', 'peracrm' ); ?></td></tr>
                 <?php else : ?>
+                  <?php $task_categories = peracrm_reminder_type_options(); ?>
                   <?php foreach ( $task_rows as $task ) : ?>
                   <?php
+                  $task_category = peracrm_reminder_normalize_type( $task['task_type'] ?? '' );
+                  $task_label = $task_categories[ $task_category ] ?? __( 'General follow-up', 'peracrm' );
                   $task_is_overdue = ! empty( $task['is_overdue'] );
                   $task_due_is_today = ! $task_is_overdue && ! empty( $task['due_ts'] )
                     && wp_date( 'Y-m-d', (int) $task['due_ts'] ) === wp_date( 'Y-m-d' );
                   $task_due_class = $task_is_overdue ? 'crm-chip--urgent' : ( $task_due_is_today ? 'crm-chip--due-today' : 'crm-chip--status' );
                   ?>
-                  <tr data-sort-row data-crm-reminder-row data-reminder-id="<?php echo esc_attr( (string) absint( $task['reminder_id'] ?? 0 ) ); ?>" data-row-url="<?php echo esc_url( (string) $task['client_url'] ); ?>" data-due="<?php echo esc_attr( (string) ( $task['due_ts'] ?? 0 ) ); ?>" data-client="<?php echo esc_attr( strtolower( (string) $task['client_name'] ) ); ?>" data-note="<?php echo esc_attr( strtolower( (string) $task['note'] ) ); ?>" data-assigned="<?php echo esc_attr( strtolower( (string) $task['assigned_to'] ) ); ?>" data-status="<?php echo esc_attr( strtolower( (string) $task['status_label'] ) ); ?>">
+                  <tr data-sort-row data-crm-reminder-row data-reminder-id="<?php echo esc_attr( (string) absint( $task['reminder_id'] ?? 0 ) ); ?>" data-row-url="<?php echo esc_url( (string) $task['client_url'] ); ?>" data-due="<?php echo esc_attr( (string) ( $task['due_ts'] ?? 0 ) ); ?>" data-client="<?php echo esc_attr( strtolower( (string) $task['client_name'] ) ); ?>" data-task-type="<?php echo esc_attr( strtolower( $task_label ) ); ?>" data-assigned="<?php echo esc_attr( strtolower( (string) $task['assigned_to'] ) ); ?>" data-status="<?php echo esc_attr( strtolower( (string) $task['status_label'] ) ); ?>">
                     <td>
                       <div class="crm-table__primary"><span class="crm-chip <?php echo esc_attr( $task_due_class ); ?>"><?php echo esc_html( (string) $task['due_display'] ); ?></span></div>
                       <?php if ( $task_is_overdue ) : ?><span class="crm-table__subtext"><?php echo esc_html__( 'Overdue', 'peracrm' ); ?></span><?php endif; ?>
                     </td>
                     <td class="crm-table__cell--primary"><div class="crm-table__primary"><a href="<?php echo esc_url( (string) $task['client_url'] ); ?>"><?php echo esc_html( (string) $task['client_name'] ); ?></a></div></td>
-                    <td><?php echo esc_html( '' !== (string) $task['note'] ? (string) $task['note'] : '—' ); ?></td>
+                    <td><span class="crm-chip crm-chip--neutral crm-overview-work-type"><?php echo esc_html( $task_label ); ?></span></td>
                     <td><?php echo esc_html( '' !== (string) $task['assigned_to'] ? (string) $task['assigned_to'] : '—' ); ?></td>
                     <td><span class="crm-chip <?php echo esc_attr( $task_is_overdue ? 'crm-chip--urgent' : 'crm-chip--status' ); ?>"><?php echo esc_html( (string) $task['status_label'] ); ?></span></td>
                     <td>

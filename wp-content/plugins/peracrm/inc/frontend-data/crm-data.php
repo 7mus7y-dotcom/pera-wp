@@ -2803,9 +2803,14 @@ if ( ! function_exists( 'pera_crm_build_performance_summary_for_range' ) ) {
 	 * @param array{key:string,label:string,date_from:string,date_to:string} $range
 	 * @return array<string,mixed>
 	 */
-	function pera_crm_build_performance_summary_for_range( array $range, int $scope_user_id, bool $is_employee ): array {
+	function pera_crm_build_performance_summary_for_range( array $range, int $scope_user_id, bool $is_employee, string $metric = '' ): array {
 		$candidate_party_ids = pera_crm_get_performance_assigned_party_ids( $range, $scope_user_id );
-		$cohort_ids          = $candidate_party_ids;
+		$cohort_ids          = $scope_user_id > 0 && function_exists( 'peracrm_get_client_access_scope' )
+			? array_values( array_filter( $candidate_party_ids, static function ( int $client_id ) use ( $scope_user_id ): bool {
+				return peracrm_client_get_assigned_advisor_id( $client_id ) === $scope_user_id;
+			} ) )
+			: $candidate_party_ids;
+		$metric_rows         = 'new_leads' === $metric ? $cohort_ids : array();
 		$party_map           = ! empty( $cohort_ids ) && function_exists( 'peracrm_party_get_status_by_ids' )
 			? peracrm_party_get_status_by_ids( $cohort_ids )
 			: array();
@@ -2857,15 +2862,24 @@ if ( ! function_exists( 'pera_crm_build_performance_summary_for_range' ) ) {
 
 			if ( $is_junk ) {
 				++$junk;
+				if ( 'junk' === $metric ) {
+					$metric_rows[] = $lead_id;
+				}
 				++$source_rows[ $source_key ]['junk'];
 			} else {
 				if ( 'qualified' === $stage ) {
 					++$qualified;
+					if ( 'qualified' === $metric ) {
+						$metric_rows[] = $lead_id;
+					}
 					++$source_rows[ $source_key ]['qualified'];
 				}
 
 				if ( 'viewing_arranged' === $stage ) {
 					++$viewings;
+					if ( 'viewings' === $metric ) {
+						$metric_rows[] = $lead_id;
+					}
 					++$source_rows[ $source_key ]['viewings'];
 				}
 			}
@@ -2891,6 +2905,9 @@ if ( ! function_exists( 'pera_crm_build_performance_summary_for_range' ) ) {
 			}
 			if ( ! $has_activity ) {
 				++$no_activity;
+				if ( 'no_activity' === $metric ) {
+					$metric_rows[] = $lead_id;
+				}
 			}
 
 			if ( ! isset( $reminder_by_lead[ $lead_id ] ) ) {
@@ -2921,12 +2938,21 @@ if ( ! function_exists( 'pera_crm_build_performance_summary_for_range' ) ) {
 			$lead_reminder_row = is_array( $reminder_by_lead[ $lead_id ] ?? null ) ? $reminder_by_lead[ $lead_id ] : array();
 			if ( empty( $lead_reminder_row['has_any'] ) ) {
 				++$no_reminder;
+				if ( 'no_reminder' === $metric ) {
+					$metric_rows[] = $lead_id;
+				}
 			}
 			if ( $last_activity_ts <= 0 || $last_activity_ts < $stale_ts ) {
 				++$untouched;
+				if ( 'untouched' === $metric ) {
+					$metric_rows[] = $lead_id;
+				}
 			}
 			if ( ! empty( $lead_reminder_row['has_overdue'] ) ) {
 				++$overdue;
+				if ( 'overdue' === $metric ) {
+					$metric_rows[] = $lead_id;
+				}
 			}
 		}
 
@@ -2945,8 +2971,8 @@ if ( ! function_exists( 'pera_crm_build_performance_summary_for_range' ) ) {
 
 		$deals_created = 0;
 		if ( function_exists( 'peracrm_deals_table_exists' ) && peracrm_deals_table_exists() ) {
-			$deals_created = (int) peracrm_with_target_blog(
-				static function () use ( $scope_user_id, $range ): int {
+			$deal_result = peracrm_with_target_blog(
+				static function () use ( $scope_user_id, $range, $metric ) {
 					global $wpdb;
 					$table        = peracrm_table( 'peracrm_deals' );
 					$postmeta     = $wpdb->postmeta;
@@ -2969,6 +2995,13 @@ if ( ! function_exists( 'pera_crm_build_performance_summary_for_range' ) ) {
 						$params[] = $scope_user_id;
 						$params[] = (string) $scope_user_id;
 					}
+					if ( 'deals_created' === $metric ) {
+						$query = $wpdb->prepare(
+							"SELECT d.id, d.party_id, d.created_at FROM {$table} d WHERE {$where_clause} ORDER BY d.created_at DESC, d.id DESC",
+							$params
+						);
+						return (array) $wpdb->get_results( $query, ARRAY_A );
+					}
 					$query = $wpdb->prepare(
 						"SELECT COUNT(*) FROM {$table} d WHERE {$where_clause}",
 						$params
@@ -2977,16 +3010,23 @@ if ( ! function_exists( 'pera_crm_build_performance_summary_for_range' ) ) {
 					return is_numeric( $count ) ? max( 0, (int) $count ) : 0;
 				}
 			);
+			if ( is_array( $deal_result ) ) {
+				$metric_rows   = $deal_result;
+				$deals_created = count( $deal_result );
+			} else {
+				$deals_created = (int) $deal_result;
+			}
 		}
 
 		$qualified_rate = $new_leads > 0 ? ( (float) $qualified / (float) $new_leads ) : 0.0;
 		$viewing_rate   = $new_leads > 0 ? ( (float) $viewings / (float) $new_leads ) : 0.0;
 		$deal_rate      = $new_leads > 0 ? ( (float) $deals_created / (float) $new_leads ) : 0.0;
 		$stage_distribution = pera_crm_get_stage_distribution_for_cohort( $cohort_ids, is_array( $party_map ) ? $party_map : array() );
-		$response_speed     = pera_crm_get_first_action_metrics_for_cohort( $cohort_ids );
+		$response_speed     = '' === $metric ? pera_crm_get_first_action_metrics_for_cohort( $cohort_ids ) : array();
 
 		return array(
 			'range' => $range,
+			'metric_rows' => $metric_rows,
 			'scope' => array(
 				'user_id'     => $scope_user_id,
 				'is_employee' => $is_employee,
@@ -3088,10 +3128,11 @@ if ( ! function_exists( 'pera_crm_get_performance_summary' ) ) {
 		$current_user_id = get_current_user_id();
 		$effective_user  = function_exists( 'peracrm_get_effective_crm_user_id' ) ? (int) peracrm_get_effective_crm_user_id() : $current_user_id;
 		$is_employee     = pera_crm_user_is_employee( $effective_user );
-		$scope_user_id   = $is_employee ? $effective_user : 0;
+		$is_impersonating = function_exists( 'peracrm_is_impersonating_crm_user' ) && peracrm_is_impersonating_crm_user();
+		$scope_user_id   = ( $is_employee || $is_impersonating ) ? $effective_user : 0;
 		$requested_scope = isset( $args['scope_user_id'] ) ? absint( $args['scope_user_id'] ) : null;
 
-		if ( null !== $requested_scope ) {
+		if ( null !== $requested_scope && ! $is_employee && ! $is_impersonating ) {
 			$scope_user_id = $requested_scope;
 		}
 
@@ -3099,6 +3140,10 @@ if ( ! function_exists( 'pera_crm_get_performance_summary' ) ) {
 		if ( 'custom' !== ( $args['range_key'] ?? '' ) && ! empty( $args['date_from'] ) && ! empty( $args['date_to'] ) ) {
 			$current_range['date_from'] = sanitize_text_field( (string) $args['date_from'] );
 			$current_range['date_to']   = sanitize_text_field( (string) $args['date_to'] );
+		}
+
+		if ( ! empty( $args['metric'] ) ) {
+			return pera_crm_build_performance_summary_for_range( $current_range, $scope_user_id, $is_employee, (string) $args['metric'] );
 		}
 
 		$previous_range    = pera_crm_get_previous_performance_range( $current_range );

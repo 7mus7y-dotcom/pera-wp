@@ -459,6 +459,9 @@ peracrm_frontend_render_shell_header();
           <div class="crm-client-sticky-name__meta">
             <span class="crm-chip crm-chip--status"><?php echo esc_html( $status_label ); ?></span>
             <span class="crm-chip crm-chip--neutral"><?php echo esc_html( $lead_pipeline_stage_label ); ?></span>
+            <?php if ( $show_buyer_requirements || isset( $client_type_options[ $client_type_value ] ) ) : ?>
+              <span class="crm-chip crm-chip--neutral"><?php echo esc_html( $show_buyer_requirements ? __( 'Buyer', 'peracrm' ) : $client_type_options[ $client_type_value ] ); ?></span>
+            <?php endif; ?>
           </div>
         </div>
 
