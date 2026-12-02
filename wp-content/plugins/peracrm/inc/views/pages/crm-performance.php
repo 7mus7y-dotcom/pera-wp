@@ -25,8 +25,16 @@ if ( ! isset( $range_options[ $selected_range ] ) ) {
 	$selected_range = '30d';
 }
 
+$custom_from = isset( $_GET['date_from'] ) && is_string( $_GET['date_from'] ) ? sanitize_text_field( wp_unslash( $_GET['date_from'] ) ) : '';
+$custom_to = isset( $_GET['date_to'] ) && is_string( $_GET['date_to'] ) ? sanitize_text_field( wp_unslash( $_GET['date_to'] ) ) : '';
+$range_args = array( 'range_key' => $selected_range );
+if ( 'custom' === $selected_range ) {
+	$range_args['date_from'] = $custom_from;
+	$range_args['date_to'] = $custom_to;
+}
+
 $summary = function_exists( 'pera_crm_get_performance_summary' )
-	? pera_crm_get_performance_summary( array( 'range_key' => $selected_range ) )
+	? pera_crm_get_performance_summary( $range_args )
 	: array(
 		'range' => array(
 			'key'       => $selected_range,
@@ -220,8 +228,19 @@ peracrm_frontend_render_shell_header();
                   <?php endforeach; ?>
                 </select>
               </label>
+              <label for="crm-performance-from">
+                <span><?php esc_html_e( 'From (custom range)', 'peracrm' ); ?></span>
+                <input type="date" id="crm-performance-from" class="crm-search-control" name="date_from" max="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>" value="<?php echo esc_attr( $custom_from ?: substr( (string) ( $summary['range']['date_from'] ?? '' ), 0, 10 ) ); ?>">
+              </label>
+              <label for="crm-performance-to">
+                <span><?php esc_html_e( 'To (custom range)', 'peracrm' ); ?></span>
+                <input type="date" id="crm-performance-to" class="crm-search-control" name="date_to" max="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>" value="<?php echo esc_attr( $custom_to ?: substr( (string) ( $summary['range']['date_to'] ?? '' ), 0, 10 ) ); ?>">
+              </label>
               <button type="submit" class="btn btn--solid btn--blue"><?php esc_html_e( 'Apply', 'peracrm' ); ?></button>
             </form>
+            <?php if ( 'custom' === $selected_range && 'custom' !== ( $summary['range']['key'] ?? '' ) ) : ?>
+              <p role="alert"><?php esc_html_e( 'Enter a valid start and end date, no later than today. Showing the last 30 days instead.', 'peracrm' ); ?></p>
+            <?php endif; ?>
 
             <div class="crm-performance-cards" role="list" aria-label="<?php esc_attr_e( 'Performance cards', 'peracrm' ); ?>">
               <?php foreach ( $card_defs as $key => $label ) : ?>
