@@ -360,11 +360,6 @@
 
 
 (function () {
-  var noteWraps = Array.prototype.slice.call(document.querySelectorAll('[data-crm-note-wrap]'));
-  if (!noteWraps.length) {
-    return;
-  }
-
   function closeWrap(wrap) {
     if (!wrap) {
       return;
@@ -396,14 +391,17 @@
   }
 
   function closeOthers(activeWrap) {
-    noteWraps.forEach(function (wrap) {
+    document.querySelectorAll('[data-crm-note-wrap]').forEach(function (wrap) {
       if (wrap !== activeWrap) {
         closeWrap(wrap);
       }
     });
   }
 
-  noteWraps.forEach(function (wrap) {
+  function initNoteWraps(root) {
+  root.querySelectorAll('[data-crm-note-wrap]').forEach(function (wrap) {
+    if (wrap.dataset.crmNoteBound) return;
+    wrap.dataset.crmNoteBound = '1';
     var trigger = wrap.querySelector('[data-crm-note-trigger]');
     if (!trigger) {
       return;
@@ -429,17 +427,22 @@
       }
     });
   });
+  }
+  initNoteWraps(document);
+  document.addEventListener('peracrm:panel-replaced', function (event) {
+    if (event.detail && event.detail.element) initNoteWraps(event.detail.element);
+  });
 
   document.addEventListener('click', function (event) {
     var insideWrap = event.target && event.target.closest ? event.target.closest('[data-crm-note-wrap]') : null;
     if (!insideWrap) {
-      noteWraps.forEach(closeWrap);
+      document.querySelectorAll('[data-crm-note-wrap]').forEach(closeWrap);
     }
   });
 
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') {
-      noteWraps.forEach(closeWrap);
+      document.querySelectorAll('[data-crm-note-wrap]').forEach(closeWrap);
     }
   });
 })();
@@ -587,7 +590,12 @@
       requestReminderStatus(activeUndo.reminderId, activeUndo.previousStatus || 'pending', activeUndo.nonce)
         .then(function () {
           if (activeUndo && activeUndo.rowState && activeUndo.rowState.parent && activeUndo.rowState.row) {
-            activeUndo.rowState.parent.insertBefore(activeUndo.rowState.row, activeUndo.rowState.nextSibling || null);
+            var state = activeUndo.rowState;
+            if (state.parent.isConnected) {
+              state.parent.insertBefore(state.row, state.nextSibling && state.nextSibling.parentNode === state.parent ? state.nextSibling : null);
+            } else {
+              document.dispatchEvent(new CustomEvent('peracrm:priority-refresh'));
+            }
           }
           hideToast();
         })
@@ -3329,4 +3337,62 @@ document.addEventListener('DOMContentLoaded', function () {
     trigger.setAttribute('aria-expanded', String(opening));
     if (opening) editor.querySelector('textarea').focus();
   });
+})();
+
+
+/* Progressive enhancement for overview priority filters; server remains authoritative. */
+(function () {
+  var panel = document.querySelector('.crm-page--overview .crm-overview-priority');
+  if (!panel || !window.fetch || !window.DOMParser || !window.AbortController) return;
+  var controller;
+  var sequence = 0;
+  function load(url, push, focus) {
+    if (controller) controller.abort();
+    controller = new AbortController();
+    var request = ++sequence;
+    panel.setAttribute('aria-busy', 'true');
+    fetch(url, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal })
+      .then(function (response) {
+        if (!response.ok || response.redirected) throw new Error('Unable to load priority work');
+        return response.text();
+      })
+      .then(function (html) {
+        if (request !== sequence) return;
+        var next = new DOMParser().parseFromString(html, 'text/html').querySelector('.crm-page--overview .crm-overview-priority');
+        if (!next) throw new Error('Missing priority work');
+        if (panel.querySelector('[data-crm-busy="1"]')) {
+          panel.removeAttribute('aria-busy');
+          return;
+        }
+        panel.replaceChildren.apply(panel, Array.from(next.childNodes));
+        if (push) history.pushState(null, '', url);
+        document.dispatchEvent(new CustomEvent('peracrm:panel-replaced', { detail: { element: panel } }));
+        if (focus) {
+          var selected = panel.querySelector('.crm-work-type-filter[aria-current="page"]');
+          if (selected) selected.focus({ preventScroll: true });
+        }
+      })
+      .catch(function (error) {
+        if (request === sequence && error.name !== 'AbortError') window.location.assign(url);
+      })
+      .finally(function () {
+        if (request === sequence) panel.removeAttribute('aria-busy');
+      });
+  }
+  panel.addEventListener('click', function (event) {
+    var link = event.target.closest('.crm-work-type-filter');
+    if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target === '_blank') return;
+    if (new URL(link.href).origin !== location.origin) return;
+    event.preventDefault();
+    if (panel.querySelector('[data-crm-busy="1"]')) return;
+    load(link.href, true, true);
+  });
+  panel.addEventListener('submit', function (event) {
+    if (panel.getAttribute('aria-busy') === 'true') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+  window.addEventListener('popstate', function () { load(location.href, false, false); });
+  document.addEventListener('peracrm:priority-refresh', function () { load(location.href, false, false); });
 })();
