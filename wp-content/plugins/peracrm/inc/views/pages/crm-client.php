@@ -1024,7 +1024,7 @@ peracrm_frontend_render_shell_header();
                       </select>
                     </label>
                     <div class="crm-note-property-picker" data-crm-note-picker hidden>
-                      <label for="crm-note-property-query"><?php esc_html_e( 'Search properties / projects', 'peracrm' ); ?></label>
+                      <label for="crm-note-property-query"><?php esc_html_e( 'Search properties / projects (optional)', 'peracrm' ); ?></label>
                       <input id="crm-note-property-query" type="search" data-crm-note-query autocomplete="off" placeholder="<?php echo esc_attr__( 'Start typing a property name', 'peracrm' ); ?>" />
                       <div class="crm-note-search-results" data-crm-note-results hidden></div>
                     </div>

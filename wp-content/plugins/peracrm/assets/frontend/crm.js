@@ -3231,7 +3231,6 @@ document.addEventListener('DOMContentLoaded', function () {
         var show = type.value === 'options_sent';
         picker.hidden = !show;
         selected.hidden = !show || !ids.size;
-        query.required = show && !ids.size;
         selected.querySelectorAll('input').forEach(function (input) { input.disabled = !show; });
         if (!show) results.hidden = true;
       }
@@ -3291,13 +3290,6 @@ document.addEventListener('DOMContentLoaded', function () {
       query.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') results.hidden = true;
       });
-      form.addEventListener('submit', function (event) {
-        if (type.value === 'options_sent' && !ids.size) {
-          event.preventDefault(); event.stopImmediatePropagation();
-          query.setCustomValidity('Select at least one property.'); query.reportValidity();
-        }
-      }, true);
-      query.addEventListener('input', function () { query.setCustomValidity(''); });
       toggle();
     });
   }

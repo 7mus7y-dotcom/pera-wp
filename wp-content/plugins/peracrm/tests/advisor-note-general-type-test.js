@@ -14,7 +14,7 @@ for (const [file,source] of Object.entries({ajax,admin,notes})) {
   assert.match(source, /'phone_call', 'email_sent', 'wa_sent', 'options_sent', 'general'/,
     file+' accepts General');
 }
-assert.match(notes, /\$property_ids = \$activity_type === 'options_sent' \?/,
-  'only Options sent requires property linkage');
-assert.match(notes, /if \(\$activity_type === 'options_sent' && !\$property_ids\)/);
-console.log('PASS General note category: UI, labels, AJAX/POST/repository validation and optional properties.');
+const crm = read('assets/frontend/crm.js');
+assert.match(crm, /var show = type.value === 'options_sent';\s+picker.hidden = !show;/);
+assert.doesNotMatch(crm, /query\.required = show|Select at least one property/);
+console.log('PASS General note category and optional Options sent property picker.');
