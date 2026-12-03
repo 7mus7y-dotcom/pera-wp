@@ -1510,7 +1510,7 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
     return api && typeof api.selected === 'function' &&
       typeof api.convertInputFromUsd === 'function' &&
       typeof api.convertInputToUsd === 'function' &&
-      typeof api.formatInput === 'function' ? api : null;
+      typeof api.supported === 'function' ? api : null;
   }
 
   function westernInteger(n) {
@@ -1567,7 +1567,8 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
     const code = api ? api.selected() : 'USD';
     const minUsd = canonicalMinUsd === null ? GLOBAL_MIN_PRICE : canonicalMinUsd;
     const maxUsd = canonicalMaxUsd === null ? GLOBAL_MAX_PRICE : canonicalMaxUsd;
-    const displayBoundMin = api ? api.convertInputFromUsd(GLOBAL_MIN_PRICE, code).amount : GLOBAL_MIN_PRICE;
+    const convertedBoundMin = api ? api.convertInputFromUsd(GLOBAL_MIN_PRICE, code) : null;
+    const displayBoundMin = convertedBoundMin ? convertedBoundMin.amount : GLOBAL_MIN_PRICE;
     const displayBoundMax = api ? api.convertInputFromUsd(GLOBAL_MAX_PRICE, code).amount : GLOBAL_MAX_PRICE;
     const convertedDisplayMin = api ? api.convertInputFromUsd(minUsd, code).amount : minUsd;
     const convertedDisplayMax = api ? api.convertInputFromUsd(maxUsd, code).amount : maxUsd;
@@ -1593,8 +1594,10 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
     }
     priceMinHidden.value = priceTouched && canonicalMinUsd !== null ? String(canonicalMinUsd) : '';
     priceMaxHidden.value = priceTouched && canonicalMaxUsd !== null ? String(canonicalMaxUsd) : '';
-    if (priceCurrencyCode) priceCurrencyCode.textContent = '(' + code + ')';
-    if (priceSummary) priceSummary.textContent = api ? api.formatInput(minUsd, code) + ' — ' + api.formatInput(maxUsd, code) : '$' + westernInteger(minUsd) + ' — $' + westernInteger(maxUsd);
+    const displayCurrency = convertedBoundMin ? convertedBoundMin.currency : 'USD';
+    const symbol = api ? api.supported()[displayCurrency].symbol : '$';
+    if (priceCurrencyCode) priceCurrencyCode.textContent = '(' + displayCurrency + ')';
+    if (priceSummary) priceSummary.textContent = symbol + westernInteger(displayMin) + ' — ' + symbol + westernInteger(displayMax);
   }
 
   function updateCanonicalPriceFromDisplay() {
@@ -1610,12 +1613,12 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
     renderPriceUi();
   }
 
-  function syncPriceUiDebounced() {
-    if (sliderDebounceT) clearTimeout(sliderDebounceT);
+  function handlePriceInput() {
+    updateCanonicalPriceFromDisplay();
+    clearTimeout(sliderDebounceT);
     sliderDebounceT = setTimeout(function () {
-      updateCanonicalPriceFromDisplay();
       runAjaxFilter(1, false);
-    }, 180);
+    }, 500);
   }
 
   // ---------------------------
@@ -1794,6 +1797,15 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
   }
 
   function runAjaxFilter(paged = 1, append = false) {
+    if (sliderDebounceT !== null) {
+      clearTimeout(sliderDebounceT);
+      sliderDebounceT = null;
+      if (append) {
+        // Pending prices define a new result set, so start at page one.
+        paged = 1;
+        append = false;
+      }
+    }
     if (activeController) activeController.abort();
     activeController = new AbortController();
 
@@ -1809,6 +1821,7 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
     })
     .then(r => r.json())
     .then(resp => {
+      if (sliderDebounceT !== null) return;
       setLoading(false, append);
 
       if (!resp || !resp.success || !resp.data) {
@@ -2024,28 +2037,9 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
     });
   }
 
-  // Slider listeners
-  if (priceMinRange) {
-    priceMinRange.addEventListener('input', function () {
-      syncPriceUiDebounced();
-    });
-    priceMinRange.addEventListener('change', function () {
-      if (sliderDebounceT) clearTimeout(sliderDebounceT);
-      updateCanonicalPriceFromDisplay();
-      runAjaxFilter(1, false);
-    });
-  }
-
-  if (priceMaxRange) {
-    priceMaxRange.addEventListener('input', function () {
-      syncPriceUiDebounced();
-    });
-    priceMaxRange.addEventListener('change', function () {
-      if (sliderDebounceT) clearTimeout(sliderDebounceT);
-      updateCanonicalPriceFromDisplay();
-      runAjaxFilter(1, false);
-    });
-  }
+  // Native input events cover dragging and keyboard changes.
+  if (priceMinRange) priceMinRange.addEventListener('input', handlePriceInput);
+  if (priceMaxRange) priceMaxRange.addEventListener('input', handlePriceInput);
 
   // SEO pagination links: enhance with AJAX
   document.addEventListener('click', function (e) {
