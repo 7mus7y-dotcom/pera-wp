@@ -1703,8 +1703,11 @@ body.crm-route .crm-page--client-view .crm-portfolio-actions .peracrm-linked-pro
   align-content: start;
 }
 
+.crm-page--performance .crm-performance-cards > div[role="listitem"] {
+  display: grid;
+}
+
 .crm-page--performance .crm-performance-card--link {
-  height: 100%;
   text-decoration: none;
 }
 
