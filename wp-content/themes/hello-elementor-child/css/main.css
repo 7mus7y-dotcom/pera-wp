@@ -1824,6 +1824,22 @@ button.pill:focus-visible {
   .pera-currency-selector--header .pera-currency-selector__list { inset-inline-start: auto; inset-inline-end: 0; }
 }
 
+/* Match the off-canvas menu's desktop layout breakpoint. */
+@media (width > 900px) {
+  .offcanvas-nav .header-language-switcher--mobile .header-language-switcher__title,
+  .offcanvas-nav .header-language-switcher--mobile .header-language-switcher__list li,
+  .offcanvas-nav .pera-currency-selector--offcanvas .pera-currency-selector__title {
+    text-align: left;
+  }
+
+  .offcanvas-nav .header-language-switcher--mobile .header-language-switcher__list,
+  .offcanvas-nav .pera-currency-selector--offcanvas .pera-currency-selector__list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: left;
+  }
+}
+
 /* LOGO container — no glass until scroll */
 #site-header .site-branding {
   display: flex;
