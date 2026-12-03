@@ -25,16 +25,18 @@ $favourites  = file_get_contents( $theme . '/js/favourites.js' );
 
 $price_ui = array(
 	"pera_ml_ui( 'Price range', 'theme.property_price_range.title' )",
-	"pera_ml_ui( 'Pricing', 'theme.property_price_range.resale_title' )",
-	"pera_ml_ui( 'Indicative prices by unit type. Availability may change. Contact us for specific pricing and floor plans.', 'theme.property_price_range.indicative_prices_disclaimer' )",
-	"pera_ml_ui( 'Final pricing is subject to negotiation with the seller and contract.', 'theme.property_price_range.resale_final_pricing_disclaimer' )",
-	"pera_ml_ui( 'Indicative prices by unit type. Availability may change. Contact us for specific pricing and floor plans. Final pricing subject to negotiation with the developer', 'theme.property_price_range.project_final_pricing_disclaimer' )",
+	"pera_ml_ui( 'Resale apartment pricing', 'theme.property_price_range.resale_title' )",
+	"pera_ml_ui( 'This is a resale apartment. A 2% buyer commission applies.', 'theme.property_price_range.resale_commission_disclaimer' )",
+	"pera_ml_ui( 'This project has multiple options. The buyer pays no commission. Pera Property receives a commission from the seller.', 'theme.property_price_range.project_commission_disclaimer' )",
 );
 foreach ( $price_ui as $call ) {
 	expect_property_ml( false !== strpos( $units, $call ), 'price copy uses its semantic Pera ML identity' );
 }
 expect_property_ml( false !== strpos( $units, 'esc_html( $pricing_title )' ), 'translated price title retains safe output' );
-expect_property_ml( false !== strpos( $units, 'esc_html( $pricing_subtitle )' ), 'translated price disclaimer retains safe output' );
+expect_property_ml( false !== strpos( $units, 'esc_html( $pricing_disclaimer )' ), 'translated price disclaimer retains safe output' );
+$price_note = strpos( $units, 'class="property-price-range__note p-sm"' );
+expect_property_ml( false !== $price_note && strpos( $units, 'esc_html( $pricing_disclaimer )' ) > $price_note, 'commission disclaimer appears in the note below the table' );
+expect_property_ml( false === strpos( $units, '$pricing_subtitle' ), 'pricing header has no introduction' );
 
 expect_property_ml( false !== strpos( $enquiry, "pera_ml_ui( 'I agree for Pera Property to contact me regarding this enquiry and to process my personal data in accordance with the %s.', 'theme.enquiry_form.consent_with_privacy_policy' )" ), 'consent is a complete translated format' );
 expect_property_ml( false !== strpos( $enquiry, "pera_ml_ui( 'Privacy Policy', 'theme.enquiry_form.privacy_policy' )" ), 'privacy label uses Pera ML' );
