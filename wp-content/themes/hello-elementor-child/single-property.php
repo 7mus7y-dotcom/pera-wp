@@ -986,7 +986,7 @@ $has_further_reading = ! empty( $post_ids );
                           <span class="fact-value">
                             <span class="fact-pills fact-pills--row">
                               <?php foreach ( $key_other_beds as $beds_int ) : ?>
-                                <span class="pill pill--outline"><?php echo esc_html( (int) $beds_int ); ?></span>
+                                <a class="pill pill--outline" href="<?php echo esc_url( add_query_arg( 'unit_key', $beds_int, pera_ml_url( get_permalink( $property_id ) ) ) ); ?>"><?php echo esc_html( $beds_int ); ?></a>
                               <?php endforeach; ?>
                             </span>
                           </span>
