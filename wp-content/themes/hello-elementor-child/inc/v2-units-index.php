@@ -989,28 +989,21 @@ if ( ! function_exists( 'pera_v2_render_units_price_table' ) ) {
       return;
     }
 
-    /**
-     * NOTE:
-     * $is_project is defined in the page prep block.
-     * Make it visible here. If not set for any reason, default to false.
-     */
-    $is_project = isset( $GLOBALS['is_project'] ) ? (bool) $GLOBALS['is_project'] : ( isset( $is_project ) ? (bool) $is_project : false );
-
-    // ACF custom text under the table
-    $custom_text = function_exists( 'get_field' ) ? (string) get_field( 'v2_custom_text', $post_id ) : '';
-    $custom_text = trim( $custom_text );
-
-    $pricing_title    = pera_ml_ui( 'Price range', 'theme.property_price_range.title' );
-    $pricing_subtitle = pera_ml_ui( 'Indicative prices by unit type. Availability may change. Contact us for specific pricing and floor plans.', 'theme.property_price_range.indicative_prices_disclaimer' );
-
     $has_resales = has_term( 'resales', 'special', $post_id );
-    $has_project = has_term( 'project', 'special', $post_id );
+    $has_project = ! $has_resales && has_term( 'project', 'special', $post_id );
+
+    // ACF custom text under the table.
+    $custom_text = function_exists( 'get_field' ) ? trim( (string) get_field( 'v2_custom_text', $post_id ) ) : '';
+
+    $pricing_title = $has_resales
+      ? pera_ml_ui( 'Resale apartment pricing', 'theme.property_price_range.resale_apartment_title' )
+      : pera_ml_ui( 'Price range', 'theme.property_price_range.title' );
+    $pricing_disclaimer = '';
 
     if ( $has_resales ) {
-      $pricing_title    = pera_ml_ui( 'Pricing', 'theme.property_price_range.resale_title' );
-      $pricing_subtitle = pera_ml_ui( 'Final pricing is subject to negotiation with the seller and contract.', 'theme.property_price_range.resale_final_pricing_disclaimer' );
+      $pricing_disclaimer = pera_ml_ui( 'This is a resale apartment. A 2% buyer commission applies.', 'theme.property_price_range.resale_commission_disclaimer' );
     } elseif ( $has_project ) {
-      $pricing_subtitle = pera_ml_ui( 'Indicative prices by unit type. Availability may change. Contact us for specific pricing and floor plans. Final pricing subject to negotiation with the developer', 'theme.property_price_range.project_final_pricing_disclaimer' );
+      $pricing_disclaimer = pera_ml_ui( 'This project has multiple options. The buyer pays no commission. Pera Property receives a commission from the seller.', 'theme.property_price_range.project_commission_disclaimer' );
     }
 
     ?>
@@ -1022,7 +1015,6 @@ if ( ! function_exists( 'pera_v2_render_units_price_table' ) ) {
 
         <header class="section-header p-sm">
           <h2><?php echo esc_html( $pricing_title ); ?></h2>
-          <p><?php echo esc_html( $pricing_subtitle ); ?></p>
         </header>
 
         
@@ -1065,7 +1057,7 @@ if ( ! function_exists( 'pera_v2_render_units_price_table' ) ) {
             </table>
           </div>
 
-          <?php if ( $custom_text || $is_project ) : ?>
+          <?php if ( $custom_text || $pricing_disclaimer ) : ?>
               <?php
                 // Get + sanitize ACF text. No wpautop to avoid <p> injection.
                 $custom_text_raw = $custom_text ? (string) $custom_text : '';
@@ -1097,7 +1089,6 @@ if ( ! function_exists( 'pera_v2_render_units_price_table' ) ) {
                   $closing_txt .= ' ' . pera_ml_ui( 'As this price range is more than a month old, please contact us for latest prices.', 'theme.inc.v2-units-index.as_this_price_range_is_more_than_a_month_old_please_contact_us_for_lat' );
                 }
             
-                $project_txt = pera_ml_ui( 'This is a project with multiple options. Please contact us for specific pricing, images, and floor plans.', 'theme.inc.v2-units-index.this_is_a_project_with_multiple_options_please_contact_us_for_specific' );
               ?>
             
               <div class="property-price-range__note p-sm">
@@ -1112,8 +1103,8 @@ if ( ! function_exists( 'pera_v2_render_units_price_table' ) ) {
             
                     $parts[] = esc_html( $closing_txt );
             
-                    if ( $is_project ) {
-                      $parts[] = esc_html( $project_txt );
+                    if ( $pricing_disclaimer ) {
+                      $parts[] = esc_html( $pricing_disclaimer );
                     }
             
                     // Join into one paragraph; use <br> to avoid extra <p> spacing.
