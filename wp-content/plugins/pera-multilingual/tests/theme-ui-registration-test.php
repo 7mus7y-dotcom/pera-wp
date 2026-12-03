@@ -25,7 +25,7 @@ foreach ( $directories as $directory ) {
 		foreach ( $lines as $number => $line ) {
 			if ( false === strpos( $line, 'pera_ml_ui(' ) ) continue;
 			$calls += substr_count( $line, 'pera_ml_ui(' );
-			if ( ! preg_match( "/pera_ml_ui\(.*?,\s*'theme\.[a-z0-9_.-]+'\s*\)/", $line ) ) $failures[] = $path . ':' . ( $number + 1 );
+			if ( ! preg_match( "/pera_ml_ui\(.*?,\s*'theme\.[a-z0-9_.-]+'\s*[),]/", $line ) ) $failures[] = $path . ':' . ( $number + 1 );
 		}
 	}
 }
@@ -35,7 +35,7 @@ foreach ( $template_files as $relative_path ) {
 	if ( ! is_file( $path ) ) continue;
 	$source = file_get_contents( $path );
 	$template_calls = substr_count( $source, 'pera_ml_ui(' );
-	preg_match_all( "/pera_ml_ui\s*\(\s*'(?:\\\\.|[^'])*'\s*,\s*'theme\.template\.[a-z0-9_.-]+'\s*\)/s", $source, $matches );
+	preg_match_all( "/pera_ml_ui\s*\(\s*'(?:\\\\.|[^'])*'\s*,\s*'theme\.template\.[a-z0-9_.-]+'\s*[),]/s", $source, $matches );
 	$calls += $template_calls;
 	if ( $template_calls !== count( $matches[0] ) ) {
 		$failures[] = $path . ': template call without an explicit theme.template key';
