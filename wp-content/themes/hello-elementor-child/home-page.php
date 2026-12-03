@@ -682,36 +682,38 @@ get_template_part( 'parts/home-editorial-posts' );
             strategy through to title deed. Prefer a structured, free strategy session first?', 'theme.template.home_page.pera_property_is_a_consultancy_led_real_estate_agency_focused_exclusivel' ) ); ?>
             <a href="<?php echo esc_url( pera_ml_url( home_url( '/book-a-consultancy/' ) ) ); ?>"><?php echo esc_html( pera_ml_ui( 'Book a consultancy', 'theme.template.home_page.book_a_consultancy' ) ); ?></a> <?php echo esc_html( pera_ml_ui( 'to validate your plan before viewing properties.', 'theme.template.home_page.to_validate_your_plan_before_viewing_properties' ) ); ?>
           </p>
+        </div>
 
-          <p>
-            <em>
+        <figure class="homepage-director-quote">
+          <blockquote class="homepage-director-quote__bubble">
+            <p>
               <?php echo esc_html( pera_ml_ui( 'Our impartial, whole-of-market approach ensures each client reaches the optimal outcome
               based on their goals — not sales pressure.', 'theme.template.home_page.our_impartial_whole_of_market_approach_ensures_each_client_reaches_the_o' ) ); ?>
-            </em>
-          </p>
-        </div>
+            </p>
+          </blockquote>
 
-        <div class="signoff-card">
-          <div class="signoff-avatar">
-            <?php
-              echo wp_get_attachment_image(
-                55492,
-                'thumbnail',
-                false,
-                array(
-                  'class'   => 'signoff-avatar-img',
-                  'loading' => 'lazy',
-                  'alt'     => 'D Koray Dillioglu',
-                )
-              );
-            ?>
-          </div>
+          <figcaption class="signoff-card">
+            <div class="signoff-avatar">
+              <?php
+                echo wp_get_attachment_image(
+                  55492,
+                  'thumbnail',
+                  false,
+                  array(
+                    'class'   => 'signoff-avatar-img',
+                    'loading' => 'lazy',
+                    'alt'     => 'D Koray Dillioglu',
+                  )
+                );
+              ?>
+            </div>
 
-          <div class="signoff-text">
-            <p class="signoff-name">D Koray Dillioglu</p>
-            <p><?php echo esc_html( pera_ml_ui( '– Director @ Pera Property', 'theme.template.home_page.director_pera_property' ) ); ?></p>
-          </div>
-        </div>
+            <div class="signoff-text">
+              <p class="signoff-name">D Koray Dillioglu</p>
+              <p><?php echo esc_html( pera_ml_ui( '– Director @ Pera Property', 'theme.template.home_page.director_pera_property' ) ); ?></p>
+            </div>
+          </figcaption>
+        </figure>
 
       </div>
 

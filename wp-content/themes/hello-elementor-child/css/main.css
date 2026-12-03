@@ -3768,6 +3768,39 @@ text-decoration:underline;
    SIGNOFF CARD (director / consultant)
    ------------------------------------------------------- */
 
+.homepage-director-quote {
+  margin: 16px 0 0;
+}
+
+.homepage-director-quote__bubble {
+  position: relative;
+  margin: 0;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.homepage-director-quote__bubble::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(100% - 1px);
+  inset-inline-start: 37px;
+  width: 20px;
+  height: 12px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.homepage-director-quote__bubble p {
+  margin: 0;
+  font-style: italic;
+}
+
+.homepage-director-quote .signoff-card {
+  margin-top: 16px;
+}
+
 .signoff-card {
   margin-top: 24px;
   display: flex;
