@@ -1001,7 +1001,7 @@ if ( ! function_exists( 'pera_v2_render_units_price_table' ) ) {
     $pricing_disclaimer = '';
 
     if ( $has_resales ) {
-      $pricing_disclaimer = pera_ml_ui( 'This is a resale apartment. A 2% buyer commission applies.', 'theme.property_price_range.resale_commission_disclaimer' );
+      $pricing_disclaimer = pera_ml_ui( 'This is a resale apartment. The standard buyer commission is 2%. If the property qualifies for citizenship by investment and you use Pera Property’s CBI compliance services, the buyer commission is 3% plus VAT.', 'theme.property_price_range.resale_buyer_commission_disclaimer' );
     } elseif ( $has_project ) {
       $pricing_disclaimer = pera_ml_ui( 'This project has multiple options. The buyer pays no commission. Pera Property receives a commission from the seller.', 'theme.property_price_range.project_commission_disclaimer' );
     }
