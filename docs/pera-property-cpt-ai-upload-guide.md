@@ -1,6 +1,6 @@
 # Pera Property CPT AI Upload Guide
 
-Last reviewed against `main`: 2 October 2026.
+Last reviewed against `main`: 3 December 2026.
 
 Current code authorities:
 
@@ -38,6 +38,10 @@ The AI must inspect supplied source material, prepare accurate content, populate
 10. Record contradictions and missing information rather than silently resolving them.
 11. Make every preflight check before the first mutation. A command that fails after partial writes is not a safe importer.
 12. Preserve the existing post status when updating an approved published listing. Do not demote or republish it as a side effect.
+13. For a fresh upload, use a stable internal import key and check both that key and relevant existing project-name records before creating the draft. Do not reinterpret “fresh upload” as permission to refresh an unrelated draft.
+14. Resolve required taxonomy terms before creating or updating a post. Validate the live term’s taxonomy, slug and exact intended meaning; do not validate against a guessed plural label.
+15. If any write or post-write validation fails while creating a new draft, remove the incomplete draft and report that nothing usable was created.
+16. Prices belong only in the official V2 or Latest Offers pricing structures. Do not place prices in the title, excerpt, narrative fields, highlights, district analysis, FAQs or SEO copy.
 
 ## Published-post backup and rollback
 
@@ -100,6 +104,16 @@ Marketing copy in a developer brochure is not independent evidence. Ignore devel
 
 Do not make absolute safety claims. Prefer `advanced seismic protection`, `seismically engineered` or a precise description of the installed system. Never describe any building as earthquake-proof.
 
+Use this source priority when facts conflict:
+
+1. Current user-confirmed facts
+2. Current availability or price list
+3. Current official project material
+4. Older brochures and presentations
+5. Public third-party sources
+
+Do not silently convert a relative statement such as “eight months to delivery” into a definitive completion date. Calculate and label a provisional calendar month from the conversation date, disclose the assumption to the user, and store it only after approval or when the user has expressly instructed the upload to proceed on that basis. If an official source gives a conflicting month, flag the conflict rather than choosing whichever is more convenient.
+
 ## Writing standards
 
 ### Titles
@@ -134,6 +148,7 @@ Plain-text conventions:
 - `property_highlights_text`: one concise highlight per line, no bullets. Keep the list short and do not repeat features already shown in the Facilities section.
 - `property_faq_text`: `Question?|Answer.` with a blank line between entries. Include no more than five FAQs.
 - `estimated_rental_yield`: short value only, and only when defensible
+- Prices and price ranges: never repeat them in public prose or SEO. Keep them in V2 or the approved Latest Offers fields so future discounts require one pricing update rather than editorial rewrites.
 
 Do not copy typographical or spacing errors from legacy examples.
 
@@ -209,6 +224,17 @@ Create one row per bedroom type. Each row may contain:
 - Maximum USD price
 
 Use the current availability/price list, not brochure launch prices. Round sensibly when the user permits it, but do not distort the range.
+
+If the user instructs pricing to be derived from a rate per square metre:
+
+- Use the explicitly approved area basis, normally the sale/gross area rather than net area.
+- Record the confirmed rate and calculation basis in the command output.
+- Calculate each bedroom row from the minimum and maximum verified gross areas for that type.
+- Do not mix net, net-plus-balcony and sale/gross measurements.
+- Treat the result as derived pricing, not a developer price list.
+- Keep the derived prices out of narrative and SEO fields.
+- Preserve exact calculations unless the user has authorised sensible rounding.
+- Flag unusual outlier plans before allowing them to widen the public range.
 
 If room types contain half-room labels such as `3.5+1`, do not invent a decimal bedroom value. Merge or round them into an integer bedroom row only after the user confirms the grouping rule.
 
@@ -307,6 +333,8 @@ Only select advantages supported by the property facts.
 ## Taxonomies
 
 Never create a new term merely because a neighbourhood name appears in the source. First list all existing terms and understand the taxonomy purpose.
+
+Resolve terms from the live site before the first mutation. A safe importer should verify the taxonomy together with the exact slug or approved name, then use the resolved term ID. Hard-coded IDs may be used only when the live term is also checked. For example, the required Special term is `Project` with slug `project`, not “Projects”. If a broad region term cannot be resolved confidently, omit it and report the omission rather than inventing or creating a replacement.
 
 ### Property type
 
@@ -470,22 +498,31 @@ Before handoff, verify:
 24. For a published property, translation was filtered by both `object_type=property` and its exact `object_id`
 25. For a new draft, translation is explicitly deferred until after human publication
 26. A new post remains a draft; an approved existing post retains its original status
+27. A fresh upload passed duplicate checks using its import key and relevant internal project-name records
+28. Any relative delivery statement is clearly labelled provisional and its calendar-date assumption is documented
+29. Any price derived from a per-square-metre rate uses one verified area basis and prints the formula basis
+30. No price appears outside V2 or an approved Latest Offers pricing structure
+31. Every resolved taxonomy term was checked against its live taxonomy and intended slug/name
+32. A failed new import removed its incomplete draft rather than leaving partial data
 
 ## Recommended execution pattern
 
 1. Read-only audit of the target post and relevant ACF definitions
-2. Present a field mapping and list missing facts
-3. Obtain explicit approval before modifying any published post
-4. Snapshot every value an approved published-post command may change
-5. Complete all preflight validation before the first write
-6. Write simple narrative fields
-7. Write structured ACF fields using field keys
-8. Assign existing taxonomy term IDs
-9. Write `v2_units` and run reindexing
-10. Assign media attachment IDs
-11. Run automated validation and the applicable project-name audit
-12. For an existing published property, preview and process translations using both object-type and object-ID filters
-13. For a new draft, record translation as a post-publication task instead of running it
-14. Provide a concise visual-review checklist; do not publish a new draft
+2. Check for duplicates using the proposed import key, internal project name and any supplied post ID
+3. Present a field mapping and list missing facts
+4. Obtain explicit approval before modifying any published post
+5. Snapshot every value an approved published-post command may change
+6. Resolve and validate required taxonomy terms before the first mutation
+7. Complete every other preflight check before the first write
+8. Write simple narrative fields
+9. Write structured ACF fields using field keys
+10. Assign validated existing taxonomy term IDs
+11. Write `v2_units` and run reindexing
+12. Assign media attachment IDs
+13. Run automated validation and the applicable project-name audit
+14. Remove a newly created draft if any required write or validation fails
+15. For an existing published property, preview and process translations using both object-type and object-ID filters
+16. For a new draft, record translation as a post-publication task instead of running it
+17. Provide a concise visual-review checklist; do not publish a new draft
 
 All importer commands should be idempotent: rerunning them should replace intended values rather than duplicate rows, galleries or taxonomy terms.
