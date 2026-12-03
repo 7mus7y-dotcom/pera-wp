@@ -564,22 +564,20 @@ peracrm_frontend_render_shell_header();
                         </select>
                       </div>
                       <div class="crm-field crm-field--half">
-                        <div class="crm-client-email-field-heading">
-                          <label for="peracrm-profile-email"><?php esc_html_e( 'Email', 'peracrm' ); ?></label>
-                          <?php
-                          $saved_client_email = sanitize_email( (string) ( $profile['email'] ?? '' ) );
-                          if ( is_email( $saved_client_email ) ) :
-                            $gmail_query = '{from:' . $saved_client_email . ' to:' . $saved_client_email . '}';
-                            $gmail_url   = 'https://mail.google.com/mail/u/0/#search/' . rawurlencode( $gmail_query );
-                            $gmail_compose_url = 'https://mail.google.com/mail/u/0/?view=cm&fs=1&to=' . rawurlencode( $saved_client_email );
-                          ?>
-                          <span>
-                            <a class="crm-client-email-gmail-link" href="<?php echo esc_url( $gmail_url ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr( sprintf( __( 'Find emails to or from %s in Gmail', 'peracrm' ), $saved_client_email ) ); ?>"><?php esc_html_e( 'View in Gmail', 'peracrm' ); ?></a>
-                            <a class="crm-client-email-gmail-link" href="<?php echo esc_url( $gmail_compose_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Compose in Gmail', 'peracrm' ); ?></a>
-                          </span>
-                          <?php endif; ?>
-                        </div>
+                        <label for="peracrm-profile-email"><?php esc_html_e( 'Email', 'peracrm' ); ?></label>
                         <input id="peracrm-profile-email" type="email" name="peracrm_email" value="<?php echo esc_attr( (string) ( $profile['email'] ?? '' ) ); ?>" />
+                        <?php
+                        $saved_client_email = sanitize_email( (string) ( $profile['email'] ?? '' ) );
+                        if ( is_email( $saved_client_email ) ) :
+                          $gmail_query = '{from:' . $saved_client_email . ' to:' . $saved_client_email . '}';
+                          $gmail_url   = 'https://mail.google.com/mail/u/0/#search/' . rawurlencode( $gmail_query );
+                          $gmail_compose_url = 'https://mail.google.com/mail/u/0/?view=cm&fs=1&to=' . rawurlencode( $saved_client_email );
+                        ?>
+                        <div class="crm-client-email-actions">
+                          <a class="pill pill--outline" href="<?php echo esc_url( $gmail_url ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr( sprintf( __( 'Find emails to or from %s in Gmail', 'peracrm' ), $saved_client_email ) ); ?>"><?php esc_html_e( 'View', 'peracrm' ); ?></a>
+                          <a class="pill pill--outline" href="<?php echo esc_url( $gmail_compose_url ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Compose in Gmail', 'peracrm' ); ?>"><?php esc_html_e( 'Compose', 'peracrm' ); ?></a>
+                        </div>
+                        <?php endif; ?>
                       </div>
                       <div class="crm-phone-field crm-field crm-field--inline">
                         <label class="crm-field__label"><?php esc_html_e( 'Mobile / WhatsApp', 'peracrm' ); ?></label>
