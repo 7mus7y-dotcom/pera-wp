@@ -41,6 +41,9 @@ final class Pera_ML_Geo_Redirect {
 		if ( ! self::enabled() || ! $this->eligible() || headers_sent() ) return;
 		$this->cache_headers();
 
+		// Direct links to staged languages remain usable even when geo negotiation is active.
+		if ( $this->router->is_translated() && ! $this->language( $this->router->current_language() ) ) return;
+
 		$audience = $this->audience();
 		if ( 'bot' === $audience ) return;
 		$selection = isset( $_GET[ self::SELECTION ] ) ? wp_unslash( $_GET[ self::SELECTION ] ) : '';

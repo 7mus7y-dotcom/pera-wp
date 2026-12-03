@@ -124,6 +124,15 @@ if ( ! $active ) {
 	foreach ( array( 'HK' => 'zh', 'TW' => 'zh', 'MO' => 'zh', 'AT' => 'de', 'BY' => 'ru', 'SA' => 'ar', 'AE' => 'ar', 'QA' => 'ar', 'KW' => 'ar', 'BH' => 'ar', 'OM' => 'ar' ) as $country => $language ) {
 		list( $geo ) = request( '/about/', $country ); expect( "https://example.test/$language/about/", $geo->destination(), "mapping $country" );
 	}
+	list( $geo, $router ) = request( '/tr/developer-sales-office/', 'TR' );
+	expect( 'tr', $router->current_language(), 'staged Turkish route resolves in Turkish' );
+	expect( '', $geo->destination(), 'Turkey geo fallback preserves a direct Turkish link' );
+	list( $geo ) = request( '/tr/join-our-team/', 'CN', 'en' );
+	expect( '', $geo->destination(), 'staged Turkish route takes precedence over stored preference and country' );
+	list( $geo ) = request( '/fr/about/', 'DE' );
+	expect( '', $geo->destination(), 'staged French route takes precedence over country' );
+	list( $geo ) = request( '/developer-sales-office/', 'TR' );
+	expect( '', $geo->destination(), 'Turkey still defaults to English on an unprefixed route' );
 	list( $geo ) = request( '/about/', 'CN', 'en' ); expect( '', $geo->destination(), 'returning English preference beats China' );
 	list( $geo ) = request( '/ar/about/', 'CN', 'de' ); expect( 'https://example.test/de/about/', $geo->destination(), 'returning preference beats both URL and country' );
 	list( $geo ) = request( '/about/?pera_ml_select=en', 'CN', 'zh' );
