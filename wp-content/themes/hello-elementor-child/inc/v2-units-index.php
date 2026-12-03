@@ -996,7 +996,7 @@ if ( ! function_exists( 'pera_v2_render_units_price_table' ) ) {
     $custom_text = function_exists( 'get_field' ) ? trim( (string) get_field( 'v2_custom_text', $post_id ) ) : '';
 
     $pricing_title = $has_resales
-      ? pera_ml_ui( 'Resale apartment pricing', 'theme.property_price_range.resale_title' )
+      ? pera_ml_ui( 'Resale apartment pricing', 'theme.property_price_range.resale_apartment_title' )
       : pera_ml_ui( 'Price range', 'theme.property_price_range.title' );
     $pricing_disclaimer = '';
 

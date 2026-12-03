@@ -25,7 +25,7 @@ $favourites  = file_get_contents( $theme . '/js/favourites.js' );
 
 $price_ui = array(
 	"pera_ml_ui( 'Price range', 'theme.property_price_range.title' )",
-	"pera_ml_ui( 'Resale apartment pricing', 'theme.property_price_range.resale_title' )",
+	"pera_ml_ui( 'Resale apartment pricing', 'theme.property_price_range.resale_apartment_title' )",
 	"pera_ml_ui( 'This is a resale apartment. A 2% buyer commission applies.', 'theme.property_price_range.resale_commission_disclaimer' )",
 	"pera_ml_ui( 'This project has multiple options. The buyer pays no commission. Pera Property receives a commission from the seller.', 'theme.property_price_range.project_commission_disclaimer' )",
 );
