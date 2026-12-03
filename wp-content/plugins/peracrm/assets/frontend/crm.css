@@ -9318,35 +9318,16 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__status 
 }
 
 
-/* Client email: unobtrusive Gmail shortcut beside the saved email field label. */
-.crm-page--client-view .crm-client-email-field-heading {
+.crm-page--client-view .crm-client-email-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 4px 10px;
+  gap: 4px;
+  margin-top: 4px;
 }
-.crm-page--client-view .crm-client-email-field-heading label {
-  margin: 0;
-}
-.crm-page--client-view .crm-client-email-gmail-link {
-  font-size: 0.78rem;
-  line-height: 1.4;
-  font-weight: 600;
-  color: var(--brand, #043673);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.crm-page--client-view .crm-client-email-gmail-link:focus-visible {
+.crm-page--client-view .crm-client-email-actions a:focus-visible {
   outline: 2px solid currentColor;
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
-@media (prefers-color-scheme: dark) {
-  .crm-page--client-view .crm-client-email-gmail-link {
-    color: var(--crm-link, #a8c9ff);
-  }
-}
-
 
 /* Property instruction forms can sit inside a half-width desktop client
    column. Prevent the shared two-column form's intrinsic input widths from
