@@ -1769,7 +1769,7 @@ if ( ! empty( $yt_video ) ) {
         <div class="hero-content section--center">
           <?php
             $owner_cta_project_name = trim( wp_strip_all_tags( $project_name ) );
-            if ( '' !== $owner_cta_project_name ) {
+            if ( $is_resale && '' !== $owner_cta_project_name ) {
               $owner_cta_heading = sprintf(
                 pera_ml_ui( 'Own a property in %s?', 'theme.template.single_property.owner_cta_project_heading' ),
                 $owner_cta_project_name
