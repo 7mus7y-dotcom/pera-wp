@@ -91,7 +91,7 @@ function pera_ml_homepage_faq( $post_id, array $rows, $language = null ) { retur
 /** Translate a controlled property label without provider traffic. */
 function pera_ml_vocab( $value, $language = null ) { $plugin = Pera_ML_Plugin::instance(); return $plugin->vocabulary()->translate( $value, $language ? $language : $plugin->router()->current_language() ); }
 /** Read stored visitor-facing copy, falling back to its canonical English source. */
-function pera_ml_ui( $source, $key = '', $language = null ) { return Pera_ML_Plugin::instance()->ui()->get( $source, $key, $language ); }
+function pera_ml_ui( $source, $key = '', $language = null, array $fallbacks = array() ) { return Pera_ML_Plugin::instance()->ui()->get( $source, $key, $language, $fallbacks ); }
 /** Explicitly import a reviewed UI translation. This never invokes a provider. */
 function pera_ml_store_ui_translation( $key, $source, $language, $translation, $provider = 'manual' ) { return Pera_ML_Plugin::instance()->ui()->store( $key, $source, $language, $translation, $provider ); }
 /** Explicitly generate one UI translation; call only from administrative/offline workflows. */
