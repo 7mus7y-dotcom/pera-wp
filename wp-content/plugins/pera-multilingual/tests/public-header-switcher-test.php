@@ -30,6 +30,7 @@ final class Public_Switcher_Test_Registry {
 			'zh' => array( 'native_name' => '中文', 'compact_name' => '中文', 'hreflang' => 'zh-CN' ),
 			'ar' => array( 'native_name' => 'العربية', 'compact_name' => 'AR', 'hreflang' => 'ar' ),
 			'de' => array( 'native_name' => 'Deutsch', 'compact_name' => 'DE', 'hreflang' => 'de-DE' ),
+			'fr' => array( 'native_name' => 'Français', 'compact_name' => 'FR', 'hreflang' => 'fr' ),
 			'ru' => array( 'native_name' => 'Русский', 'compact_name' => 'RU', 'hreflang' => 'ru' ),
 			'tr' => array( 'native_name' => 'Türkçe', 'compact_name' => 'TR', 'hreflang' => 'tr-TR' ),
 		);
@@ -45,7 +46,7 @@ final class Public_Switcher_Test_Registry {
 final class Public_Switcher_Test_Router {
 	public function current_language() { return 'zh'; }
 	public function url_for_language( $url, $code ) {
-		$path = preg_replace( '#^/(?:zh|ar|de|ru|tr)(?=/|$)#', '', (string) parse_url( $url, PHP_URL_PATH ) );
+		$path = preg_replace( '#^/(?:zh|ar|de|ru|tr|fr)(?=/|$)#', '', (string) parse_url( $url, PHP_URL_PATH ) );
 		return 'https://example.test/' . ( 'en' === $code ? '' : $code . '/' ) . ltrim( $path, '/' );
 	}
 }
@@ -83,8 +84,9 @@ foreach ( array( 'logged-out visitor', 'logged-in normal visitor', 'administrato
 		pera_render_header_language_switcher( $context );
 		$html = ob_get_clean();
 		public_switcher_expect( false !== strpos( $html, 'header-language-switcher--' . $context ), "{$visitor}: {$context} switcher renders" );
-		public_switcher_expect( 4 + (int) $public_russian + (int) $public_turkish === substr_count( $html, '<a' ), "{$visitor}: public language list respects launch gates" );
+		public_switcher_expect( 5 + (int) $public_russian + (int) $public_turkish === substr_count( $html, '<a' ), "{$visitor}: public language list respects launch gates" );
 		public_switcher_expect( false !== strpos( $html, 'href="https://example.test/de/current-property/"' ), "{$visitor}: links use the route-preserving router" );
+		public_switcher_expect( false !== strpos( $html, 'href="https://example.test/fr/current-property/"' ) && false !== strpos( $html, '>Français</a>' ), "{$visitor}: French is visible on both switchers" );
 		$russian_visible = false !== strpos( $html, 'href="https://example.test/ru/current-property/"' ) && false !== strpos( $html, '>Русский</a>' );
 		public_switcher_expect( $public_russian === $russian_visible, "{$visitor}: Russian selector visibility respects the launch gate" );
 		$turkish_visible = false !== strpos( $html, 'href="https://example.test/tr/current-property/"' ) && false !== strpos( $html, '>Türkçe</a>' );

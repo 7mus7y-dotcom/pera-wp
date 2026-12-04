@@ -130,7 +130,7 @@ if ( ! $active ) {
 	list( $geo ) = request( '/tr/join-our-team/', 'CN', 'en' );
 	expect( '', $geo->destination(), 'staged Turkish route takes precedence over stored preference and country' );
 	list( $geo ) = request( '/fr/about/', 'DE' );
-	expect( '', $geo->destination(), 'staged French route takes precedence over country' );
+	expect( 'https://example.test/de/about/', $geo->destination(), 'public French route participates in country negotiation' );
 	list( $geo ) = request( '/developer-sales-office/', 'TR' );
 	expect( '', $geo->destination(), 'Turkey still defaults to English on an unprefixed route' );
 	list( $geo ) = request( '/about/', 'CN', 'en' ); expect( '', $geo->destination(), 'returning English preference beats China' );
