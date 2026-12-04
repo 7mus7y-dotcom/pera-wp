@@ -10,6 +10,7 @@ require_once get_stylesheet_directory() . '/inc/modules/template-routing.php';
 require_once get_stylesheet_directory() . '/inc/modules/enqueue-assets.php';
 require_once get_stylesheet_directory() . '/inc/modules/analytics.php';
 require_once get_stylesheet_directory() . '/inc/modules/performance.php';
+require_once get_stylesheet_directory() . '/inc/modules/asia-partners.php';
 require_once get_stylesheet_directory() . '/inc/modules/luxury-property-preview.php';
 require_once get_stylesheet_directory() . '/inc/modules/theme-setup.php';
 require_once get_stylesheet_directory() . '/inc/modules/login.php';

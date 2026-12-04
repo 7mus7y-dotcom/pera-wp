@@ -242,6 +242,22 @@ $consent_html = sprintf(
         </div>
       </div>
 
+      <?php if ( 'asia-partner' === $context ) : ?>
+        <div class="cta-field">
+          <label class="cta-label" for="sr_partner_firm"><?php echo esc_html( pera_ml_ui( 'Firm', 'theme.asia_partners.form.firm', null, array( 'zh' => '机构名称' ) ) ); ?></label>
+          <input type="text" id="sr_partner_firm" name="sr_partner_firm" class="cta-control" autocomplete="organization" maxlength="160" required>
+        </div>
+        <div class="cta-field">
+          <label class="cta-label" for="sr_partner_market"><?php echo esc_html( pera_ml_ui( 'Your market', 'theme.asia_partners.form.market', null, array( 'zh' => '所在市场' ) ) ); ?></label>
+          <select id="sr_partner_market" name="sr_partner_market" class="cta-control" required>
+            <option value=""><?php echo esc_html( pera_ml_ui( 'Select a market', 'theme.asia_partners.form.select_market', null, array( 'zh' => '请选择市场' ) ) ); ?></option>
+            <option value="CN"><?php echo esc_html( pera_ml_ui( 'Mainland China', 'theme.asia_partners.form.cn', null, array( 'zh' => '中国大陆' ) ) ); ?></option>
+            <option value="HK"><?php echo esc_html( pera_ml_ui( 'Hong Kong', 'theme.asia_partners.form.hk', null, array( 'zh' => '香港' ) ) ); ?></option>
+            <option value="SG"><?php echo esc_html( pera_ml_ui( 'Singapore', 'theme.asia_partners.form.sg', null, array( 'zh' => '新加坡' ) ) ); ?></option>
+          </select>
+        </div>
+      <?php endif; ?>
+
       <?php if ( $context === 'rent' ) : ?>
 
         <div class="cta-field">
@@ -302,6 +318,12 @@ $consent_html = sprintf(
         <div class="cta-field">
           <label class="cta-label" for="sr_message"><?php echo esc_html( pera_ml_ui( 'Message (optional)', 'theme.enquiry_form.message_optional' ) ); ?></label>
           <textarea id="sr_message" name="sr_message" rows="4" class="cta-control" placeholder="<?php echo esc_attr( pera_ml_ui( 'Anything else we should know?', 'theme.enquiry_form.message_optional_placeholder' ) ); ?>"></textarea>
+        </div>
+
+      <?php elseif ( 'asia-partner' === $context ) : ?>
+        <div class="cta-field">
+          <label class="cta-label" for="sr_message"><?php echo esc_html( pera_ml_ui( 'What are you looking for?', 'theme.asia_partners.form.brief', null, array( 'zh' => '您希望如何合作？' ) ) ); ?></label>
+          <textarea id="sr_message" name="sr_message" rows="4" class="cta-control" required></textarea>
         </div>
 
       <?php else : ?>

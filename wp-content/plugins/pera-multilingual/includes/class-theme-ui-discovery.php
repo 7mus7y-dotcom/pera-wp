@@ -15,7 +15,7 @@ final class Pera_ML_Theme_UI_Discovery {
 		foreach ( array(
 			'404.php', 'archive.php', 'archive-property.php', 'archive/single-property-v2.php',
 			'attachment.php', 'footer.php', 'header.php', 'home-page.php', 'home.php',
-			'page-about-new.php', 'page-book-a-consultancy.php', 'page-citizenship.php',
+			'page-about-new.php', 'page-asia-partners.php', 'page-book-a-consultancy.php', 'page-citizenship.php',
 			'page-citizenship-properties.php', 'page-contact.php', 'page-favourites.php',
 			'page-client-forgot-password.php', 'page-client-login.php', 'page-client-portal.php',
 			'page-developer-sales-office.php',

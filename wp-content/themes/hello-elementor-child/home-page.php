@@ -162,6 +162,8 @@ if ( function_exists( 'get_field' ) ) {
     </div>
   </section>
 
+  <?php get_template_part( 'parts/asia-partner-home' ); ?>
+
   <section class="section section-soft" aria-labelledby="home-buyer-routes-title">
     <div class="container">
 
