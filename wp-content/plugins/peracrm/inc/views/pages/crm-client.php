@@ -852,11 +852,13 @@ peracrm_frontend_render_shell_header();
                         $submitted_at = '' !== $submitted_at ? mysql2date( 'd/m/Y H:i', $submitted_at ) : '';
                         $page_url = esc_url( (string) ( $payload['page_url'] ?? '' ) );
                         $is_citizenship = function_exists( 'pera_crm_client_view_is_citizenship_enquiry' ) && pera_crm_client_view_is_citizenship_enquiry( $payload );
-                         $detail_html = $is_citizenship
-                           ? pera_crm_client_view_render_citizenship_summary( $payload )
-                           : ( function_exists( 'pera_crm_client_view_render_enquiry_details' )
-                          ? pera_crm_client_view_render_enquiry_details( $payload, function_exists( 'pera_crm_client_view_has_full_timeline_details_access' ) && pera_crm_client_view_has_full_timeline_details_access() )
-                          : '';
+                        if ( $is_citizenship ) {
+                          $detail_html = pera_crm_client_view_render_citizenship_summary( $payload );
+                        } else {
+                          $detail_html = function_exists( 'pera_crm_client_view_render_enquiry_details' )
+                            ? pera_crm_client_view_render_enquiry_details( $payload, function_exists( 'pera_crm_client_view_has_full_timeline_details_access' ) && pera_crm_client_view_has_full_timeline_details_access() )
+                            : '';
+                        }
                       ?>
                         <div class="crm-enquiries-submissions__item">
                           <div class="crm-enquiries-submissions__header">
