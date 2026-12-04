@@ -161,6 +161,60 @@ if ( ! function_exists( 'pera_crm_client_view_has_full_timeline_details_access' 
 	}
 }
 
+if ( ! function_exists( 'pera_crm_client_view_is_citizenship_enquiry' ) ) {
+	function pera_crm_client_view_is_citizenship_enquiry( array $payload ): bool {
+		return 'citizenship' === ( $payload['form_context'] ?? '' )
+			|| 'citizenship_enquiry' === ( $payload['form'] ?? '' )
+			|| 'theme_citizenship_form' === ( $payload['source'] ?? '' );
+	}
+}
+
+if ( ! function_exists( 'pera_crm_client_view_render_citizenship_summary' ) ) {
+	function pera_crm_client_view_render_citizenship_summary( array $payload ): string {
+		$raw = is_array( $payload['raw_fields'] ?? null ) ? $payload['raw_fields'] : array();
+		$value = static function ( $input ): string {
+			return is_scalar( $input ) ? trim( (string) $input ) : '';
+		};
+		$type = $value( $raw['enquiry_type'] ?? $payload['enquiry_type'] ?? '' );
+		$types = array(
+			'general' => __( 'General enquiry', 'peracrm' ),
+			'citizenship-only' => __( 'Citizenship only', 'peracrm' ),
+			'citizenship-property' => __( 'Citizenship & property investment', 'peracrm' ),
+			'consultation' => __( 'Video consultation requested', 'peracrm' ),
+		);
+		$family = $value( $raw['family'] ?? $payload['family'] ?? '' );
+		$contact = $payload['preferred_contact'] ?? $payload['contact_method'] ?? $raw['contact_method'] ?? '';
+		$methods = is_array( $contact ) ? $contact : explode( ',', $value( $contact ) );
+		$labels = array( 'phone' => __( 'Phone', 'peracrm' ), 'email' => __( 'Email', 'peracrm' ), 'whatsapp' => __( 'WhatsApp', 'peracrm' ) );
+		$contacts = array();
+		foreach ( $methods as $method ) {
+			$method = $value( $method );
+			if ( '' !== $method ) {
+				$contacts[] = $labels[ strtolower( $method ) ] ?? $method;
+			}
+		}
+		$message = $value( $payload['message'] ?? $raw['message'] ?? '' );
+		$fields = array(
+			array( __( 'Type of enquiry', 'peracrm' ), $types[ $type ] ?? $type, ' crm-citizenship-summary__wide' ),
+			array( __( 'Family / applicants', 'peracrm' ), $family, '' ),
+			array( __( 'Preferred contact', 'peracrm' ), implode( ', ', array_unique( $contacts ) ), '' ),
+		);
+		$html = '';
+		foreach ( $fields as $field ) {
+			if ( '' !== $field[1] ) {
+				$html .= '<div class="crm-citizenship-summary__field' . $field[2] . '"><dt>' . esc_html( $field[0] ) . '</dt><dd>' . esc_html( $field[1] ) . '</dd></div>';
+			}
+		}
+		if ( '' !== $html ) {
+			$html = '<dl class="crm-citizenship-summary__fields">' . $html . '</dl>';
+		}
+		if ( '' !== $message ) {
+			$html .= '<div class="crm-citizenship-summary__message"><strong>' . esc_html__( 'Client message', 'peracrm' ) . '</strong><p>' . esc_html( $message ) . '</p></div>';
+		}
+		return '' === $html ? '' : '<div class="crm-citizenship-summary">' . $html . '</div>';
+	}
+}
+
 if ( ! function_exists( 'pera_crm_client_view_render_enquiry_details' ) ) {
 	function pera_crm_client_view_render_enquiry_details( array $payload, bool $full_access = false ): string {
 		if ( $full_access && function_exists( 'peracrm_timeline_render_enquiry_details' ) ) {
