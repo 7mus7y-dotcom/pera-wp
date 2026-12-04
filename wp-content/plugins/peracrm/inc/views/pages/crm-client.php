@@ -572,10 +572,14 @@ peracrm_frontend_render_shell_header();
                           $gmail_query = '{from:' . $saved_client_email . ' to:' . $saved_client_email . '}';
                           $gmail_url   = 'https://mail.google.com/mail/u/0/#search/' . rawurlencode( $gmail_query );
                           $gmail_compose_url = 'https://mail.google.com/mail/?view=cm&fs=1&tf=1&to=' . rawurlencode( $saved_client_email );
+                          $compose_is_mobile = wp_is_mobile();
+                          if ( $compose_is_mobile ) {
+                            $gmail_compose_url = 'mailto:' . $saved_client_email;
+                          }
                         ?>
                         <div class="crm-client-email-actions">
                           <a class="pill pill--outline" href="<?php echo esc_url( $gmail_url ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr( sprintf( __( 'Find emails to or from %s in Gmail', 'peracrm' ), $saved_client_email ) ); ?>"><?php esc_html_e( 'View', 'peracrm' ); ?></a>
-                          <a class="pill pill--outline" href="<?php echo esc_url( $gmail_compose_url ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Compose in Gmail', 'peracrm' ); ?>"><?php esc_html_e( 'Compose', 'peracrm' ); ?></a>
+                          <a class="pill pill--outline" href="<?php echo esc_url( $gmail_compose_url ); ?>"<?php if ( ! $compose_is_mobile ) : ?> target="_blank" rel="noopener noreferrer"<?php endif; ?> aria-label="<?php echo esc_attr( $compose_is_mobile ? __( 'Compose email', 'peracrm' ) : __( 'Compose in Gmail', 'peracrm' ) ); ?>"><?php esc_html_e( 'Compose', 'peracrm' ); ?></a>
                         </div>
                         <?php endif; ?>
                       </div>
