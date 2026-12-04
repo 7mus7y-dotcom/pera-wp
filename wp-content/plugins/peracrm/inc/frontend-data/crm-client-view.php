@@ -215,6 +215,78 @@ if ( ! function_exists( 'pera_crm_client_view_render_citizenship_summary' ) ) {
 	}
 }
 
+if ( ! function_exists( 'pera_crm_client_view_render_other_enquiry_summary' ) ) {
+	function pera_crm_client_view_render_other_enquiry_summary( array $payload ): ?string {
+		$raw = is_array( $payload['raw_fields'] ?? null ) ? $payload['raw_fields'] : array();
+		$get = static function ( $key ) use ( $raw, $payload ): string {
+			$v = $raw[$key] ?? $payload[$key] ?? '';
+			return is_scalar( $v ) ? trim( (string) $v ) : '';
+		};
+		$context = $get('form_context');
+		$form = $get('form');
+		$intent = $get('sr_intent');
+		$fields = array();
+		$message = $get('message');
+		$message_label = __( 'Client message', 'peracrm' );
+		$property = false;
+		if ( 'consultancy' === $context ) {
+			$fields = array(
+				__( 'Consultation type', 'peracrm' ) => $get('sr_consultancy_type'),
+				__( 'Preferred language', 'peracrm' ) => $get('sr_language'),
+				__( 'Investment interest', 'peracrm' ) => $get('sr_interest'),
+				__( 'Budget range', 'peracrm' ) => $get('sr_budget_range'),
+				__( 'Timeline', 'peracrm' ) => $get('sr_timeline'),
+				__( 'Preferred areas', 'peracrm' ) => $get('sr_area_preference'),
+			);
+			if ( '' !== $get('sr_notes') ) {
+				$message = $get('sr_notes');
+				$message_label = __( 'Consultation notes', 'peracrm' );
+			}
+		} elseif ( 'favourites' === $context || 'favourites_enquiry' === $form ) {
+			$ids = is_array( $payload['property_ids'] ?? null ) ? $payload['property_ids'] : preg_split('/[,\\s]+/', $get('fav_post_ids'));
+			$count = count( array_unique( array_filter( array_map( 'absint', $ids ) ) ) );
+			$fields[ __( 'Shortlisted properties', 'peracrm' ) ] = $count ? (string) $count : '';
+			$message = '' !== $message ? $message : $get('fav_message');
+		} elseif ( in_array( $context, array('property','property_enquiry'), true ) || $get('sr_property_id') || ! empty($payload['property_id']) ) {
+			$property = true;
+			$fields[ __( 'Property', 'peracrm' ) ] = $get('sr_property_title');
+			$message = '' !== $message ? $message : $get('sr_message');
+		} elseif ( in_array( $context, array('sell','sell-page','rent','rent-page'), true ) || in_array( $intent, array('sell','rent','short-term'), true ) ) {
+			$is_sell = 'sell' === $intent || ( '' === $intent && in_array($context,array('sell','sell-page'),true) );
+			$fields = array(
+				__( 'Service requested', 'peracrm' ) => $is_sell ? __( 'Sell property', 'peracrm' ) : ( 'short-term' === $intent ? __( 'Short-term rental', 'peracrm' ) : __( 'Long-term rental', 'peracrm' ) ),
+				__( 'Location', 'peracrm' ) => $get('sr_location'),
+				$is_sell ? __( 'Target sale price', 'peracrm' ) : __( 'Target monthly rent', 'peracrm' ) => $get('sr_expectations'),
+				__( 'Property details', 'peracrm' ) => $get('sr_details'),
+			);
+			$message = '' !== $message ? $message : $get('sr_message');
+		} elseif ( '' !== $get('sr_partner_firm') || '' !== $get('sr_partner_market') ) {
+			$markets = array('CN'=>__('Mainland China','peracrm'),'HK'=>__('Hong Kong','peracrm'),'SG'=>__('Singapore','peracrm'));
+			$market = $get('sr_partner_market');
+			$fields = array( __('Partner firm','peracrm') => $get('sr_partner_firm'), __('Market','peracrm') => $markets[$market] ?? $market );
+			$message = '' !== $message ? $message : $get('sr_message');
+		} elseif ( 'sr_enquiry' === $form || 'theme_sr_form' === $get('source') ) {
+			$message = '' !== $message ? $message : $get('sr_message');
+		} else {
+			return null;
+		}
+		$html = '';
+		foreach ( $fields as $label => $value ) {
+			if ( '' === $value ) { continue; }
+			$display = esc_html($value);
+			if ( $property && __( 'Property', 'peracrm' ) === $label && '' !== esc_url($get('sr_property_url')) ) {
+				$display = '<a href="' . esc_url($get('sr_property_url')) . '" target="_blank" rel="noopener noreferrer">' . $display . '</a>';
+			}
+			$html .= '<div class="crm-citizenship-summary__field"><dt>' . esc_html($label) . '</dt><dd>' . $display . '</dd></div>';
+		}
+		if ( '' !== $html ) { $html = '<dl class="crm-citizenship-summary__fields">' . $html . '</dl>'; }
+		if ( '' !== $message ) {
+			$html .= '<div class="crm-citizenship-summary__message"><strong>' . esc_html($message_label) . '</strong><p>' . esc_html($message) . '</p></div>';
+		}
+		return '' === $html ? '' : '<div class="crm-citizenship-summary">' . $html . '</div>';
+	}
+}
+
 if ( ! function_exists( 'pera_crm_client_view_render_enquiry_details' ) ) {
 	function pera_crm_client_view_render_enquiry_details( array $payload, bool $full_access = false ): string {
 		if ( $full_access && function_exists( 'peracrm_timeline_render_enquiry_details' ) ) {
