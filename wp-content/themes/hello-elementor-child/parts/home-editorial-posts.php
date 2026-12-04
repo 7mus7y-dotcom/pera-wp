@@ -23,16 +23,13 @@ if ( ! $posts_page_url ) {
   $posts_page_url = pera_ml_url( home_url( '/blog/' ) );
 }
 
-$investment_category = get_category_by_slug( 'investment-advice' );
-$regional_category   = get_category_by_slug( 'regional-guides' );
-
-$investment_url = ( $investment_category && ! is_wp_error( $investment_category ) )
-  ? get_category_link( $investment_category->term_id )
-  : pera_ml_url( home_url( '/category/investment-advice/' ) );
-
-$regional_url = ( $regional_category && ! is_wp_error( $regional_category ) )
-  ? get_category_link( $regional_category->term_id )
-  : pera_ml_url( home_url( '/category/regional-guides/' ) );
+$guide_links = array(
+  array( 'regional-guides', 'icon-map', pera_ml_ui( 'Regional guides', 'theme.home_editorial.regional_guides_label' ), pera_ml_ui( 'Discover Istanbul’s neighbourhoods', 'theme.home_editorial.regional_guides_desc' ) ),
+  array( 'investment-advice', 'icon-valuation', pera_ml_ui( 'Investment advice', 'theme.home_editorial.investment_advice_label' ), pera_ml_ui( 'Market trends, returns and opportunities', 'theme.home_editorial.investment_advice_desc' ) ),
+  array( 'buyer-guides', 'icon-home', pera_ml_ui( 'Buyer guides', 'theme.home_editorial.buyer_guides_label' ), pera_ml_ui( 'From property search to title deed', 'theme.home_editorial.buyer_guides_desc' ) ),
+  array( 'citizenship', 'icon-shield-check', pera_ml_ui( 'Turkish citizenship', 'theme.home_editorial.citizenship_label' ), pera_ml_ui( 'Citizenship through property investment', 'theme.home_editorial.citizenship_desc' ) ),
+  array( 'seller-guides', 'icon-key-ready', pera_ml_ui( 'Seller guides', 'theme.home_editorial.seller_guides_label' ), pera_ml_ui( 'Selling your property in Türkiye', 'theme.home_editorial.seller_guides_desc' ) ),
+);
 ?>
 
 <section class="section home-editorial-posts" aria-label="<?php echo esc_attr( pera_ml_ui( 'Latest Istanbul property insights', 'theme.home_editorial.section_label' ) ); ?>">
@@ -71,16 +68,37 @@ $regional_url = ( $regional_category && ! is_wp_error( $regional_category ) )
         wp_reset_postdata();
         ?>
 
-        <article class="slider-card post-card post-card--cta home-editorial-posts__cta" aria-label="<?php echo esc_attr( pera_ml_ui( 'More editorial content links', 'theme.home_editorial.more_links_label' ) ); ?>">
+        <article class="slider-card post-card pera-card-shell home-editorial-posts__hub">
+          <header class="home-editorial-posts__hub-header">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg#icon-notes' ); ?>"></use></svg>
+            <h3 class="post-card-title"><?php echo esc_html( pera_ml_ui( 'Explore our property guides', 'theme.home_editorial.hub_heading' ) ); ?></h3>
+            <p><?php echo esc_html( pera_ml_ui( 'Expert knowledge for every stage of your Istanbul property journey.', 'theme.home_editorial.hub_intro' ) ); ?></p>
+          </header>
           <div class="post-card-body">
-            <h3 class="post-card-title"><?php echo esc_html( pera_ml_ui( 'Want to see more?', 'theme.home_editorial.more_heading' ) ); ?></h3>
-            <p class="post-card-excerpt"><?php echo esc_html( pera_ml_ui( 'Explore more guides, insights, and market articles.', 'theme.home_editorial.more_intro' ) ); ?></p>
-
-            <div class="home-editorial-posts__cta-actions">
-              <a class="btn btn--solid btn--blue" href="<?php echo esc_url( $posts_page_url ); ?>"><?php echo esc_html( pera_ml_ui( 'See all blog posts', 'theme.home_editorial.all_posts' ) ); ?></a>
-              <a class="btn btn--ghost btn--blue" href="<?php echo esc_url( $investment_url ); ?>"><?php echo esc_html( pera_ml_ui( 'See investment advice', 'theme.home_editorial.investment_advice' ) ); ?></a>
-              <a class="btn btn--ghost btn--green" href="<?php echo esc_url( $regional_url ); ?>"><?php echo esc_html( pera_ml_ui( 'See regional guides', 'theme.home_editorial.regional_guides' ) ); ?></a>
-            </div>
+            <ul class="home-editorial-posts__hub-links">
+              <?php foreach ( $guide_links as $guide ) :
+                $category = get_category_by_slug( $guide[0] );
+                if ( ! $category || is_wp_error( $category ) ) {
+                  continue;
+                }
+                $guide_url = get_category_link( $category->term_id );
+                if ( is_wp_error( $guide_url ) || ! $guide_url ) {
+                  continue;
+                }
+                ?>
+                <li>
+                  <a href="<?php echo esc_url( $guide_url ); ?>">
+                    <svg class="icon home-editorial-posts__hub-icon" aria-hidden="true" focusable="false"><use href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg#' . $guide[1] ); ?>"></use></svg>
+                    <span class="home-editorial-posts__hub-copy">
+                      <strong><?php echo esc_html( $guide[2] ); ?></strong>
+                      <span><?php echo esc_html( $guide[3] ); ?></span>
+                    </span>
+                    <svg class="icon home-editorial-posts__hub-chevron" aria-hidden="true" focusable="false"><use href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg#icon-chevron-right' ); ?>"></use></svg>
+                  </a>
+                </li>
+              <?php endforeach; ?>
+            </ul>
+            <a class="btn btn--solid btn--blue home-editorial-posts__hub-all" href="<?php echo esc_url( $posts_page_url ); ?>"><?php echo esc_html( pera_ml_ui( 'Browse all articles', 'theme.home_editorial.browse_all' ) ); ?></a>
           </div>
         </article>
       </div>
