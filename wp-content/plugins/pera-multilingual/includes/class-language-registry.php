@@ -56,7 +56,7 @@ final class Pera_ML_Language_Registry {
 
 	public function is_publicly_available( $language ) {
 		if ( 'ru' === $language['code'] ) return defined( 'PERA_ML_PUBLIC_RUSSIAN_ENABLED' ) && PERA_ML_PUBLIC_RUSSIAN_ENABLED;
-		if ( 'fr' === $language['code'] ) return defined( 'PERA_ML_PUBLIC_FRENCH_ENABLED' ) && PERA_ML_PUBLIC_FRENCH_ENABLED;
+		// French is publicly launched; the existing enabled-languages option still controls availability.
 		if ( 'tr' === $language['code'] ) return defined( 'PERA_ML_PUBLIC_TURKISH_ENABLED' ) && PERA_ML_PUBLIC_TURKISH_ENABLED;
 		return true;
 	}
