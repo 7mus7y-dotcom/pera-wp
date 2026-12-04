@@ -14,6 +14,9 @@ function esc_attr( $text ) { return esc_html( $text ); }
 function number_format_i18n( $number ) { return number_format( $number ); }
 function get_stylesheet_directory_uri() { return '/theme'; }
 function pera_get_asset_version( $path ) { return 'test'; }
+function get_permalink( $id ) { return '/property/example/'; }
+function pera_ml_url( $url ) { return '/de' . $url; }
+function add_query_arg( $key, $value, $url ) { return $url . '?' . $key . '=' . $value; }
 function wp_enqueue_script() { $GLOBALS['enqueues']++; }
 function check_summary( $condition, $label ) { if ( ! $condition ) { throw new Exception( $label ); } }
 $theme = dirname( __DIR__ );
@@ -22,7 +25,9 @@ $template = file_get_contents( $theme . '/single-property.php' );
 $start = strpos( $template, "  <?php\n  wp_enqueue_script" );
 $end = strpos( $template, '<!-- =====================================' . "\n  OVERVIEW", $start );
 $section = substr( $template, $start, $end - $start );
-function render_summary( $section, $mode = 'single', $price = 299000, $size = '69 m²', $beds = '1+1', $type_name = 'Apartment' ) {
+function render_summary( $section, $mode = 'single', $price = 299000, $size = '69 m²', $beds = '1+1', $type_name = 'Apartment', $key_other_beds = array(), $is_resale = false ) {
+    $is_project = 'from' === $mode;
+    $property_id = 42;
     $hero_price_min = $price;
     $hero_display_price = pera_property_display_price( $price, $price + ( 'from' === $mode ? 100000 : 0 ), $mode );
     $hero_show_from = 'from' === $mode;
@@ -63,6 +68,13 @@ check_summary( false === strpos( $type_html, 'Large Furnished Studio' ), 'no sti
 check_summary( false !== strpos( $type_html, 'card-shell property-sticky-summary' ), 'existing card design system reused' );
 check_summary( false !== strpos( $type_html, 'btn btn--solid btn--green property-sticky-summary__whatsapp' ), 'sticky WhatsApp action reuses shared button classes' );
 check_summary( false !== strpos( $type_html, 'btn btn--solid btn--blue' ), 'sticky enquiry action reuses shared button classes' );
+$project_html = render_summary( $section, 'from', 299000, '69 m²', '1+1', 'Apartment', array( 2, 4 ) );
+check_summary( false !== strpos( $project_html, 'data-property-sticky-unit-links' ), 'projects show alternate unit links' );
+foreach ( array( 2, 4 ) as $beds ) {
+    check_summary( false !== strpos( $project_html, '/de/property/example/?unit_key=' . $beds ), 'alternate links preserve the current language and unit key' );
+}
+check_summary( false === strpos( $project_html, 'unit_key=1' ), 'current type is not repeated' );
+check_summary( false === strpos( render_summary( $section, 'from', 299000, '69 m²', '1+1', 'Apartment', array( 2 ), true ), 'data-property-sticky-unit-links' ), 'resales omit alternate unit links' );
 if ( in_array( '--type-fixture', $argv, true ) ) { echo $type_html; exit; }
 if ( in_array( '--normal-fixture', $argv, true ) ) {
     $_GET = array(); echo render_summary( $section ); exit;

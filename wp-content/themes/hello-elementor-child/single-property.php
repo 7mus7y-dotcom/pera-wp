@@ -800,8 +800,9 @@ $has_further_reading = ! empty( $post_ids );
 
   <?php
   wp_enqueue_script( 'pera-property-sticky-summary', get_stylesheet_directory_uri() . '/js/property-sticky-summary.js', array(), pera_get_asset_version( '/js/property-sticky-summary.js' ), true );
+  $has_sticky_unit_links = $is_project && ! $is_resale && ! empty( $key_other_beds );
   ?>
-  <aside class="card-shell property-sticky-summary" data-property-sticky-summary hidden inert aria-label="<?php echo esc_attr( pera_ml_ui( 'Property summary', 'theme.template.single_property.property_summary' ) ); ?>">
+  <aside class="card-shell property-sticky-summary"<?php if ( $has_sticky_unit_links ) : ?> data-property-sticky-unit-links<?php endif; ?> data-property-sticky-summary hidden inert aria-label="<?php echo esc_attr( pera_ml_ui( 'Property summary', 'theme.template.single_property.property_summary' ) ); ?>">
     <div class="property-sticky-summary__inner">
       <div class="property-sticky-summary__details">
         <div class="property-sticky-summary__price text-base text-bold">
@@ -838,6 +839,16 @@ $has_further_reading = ! empty( $post_ids );
         </a>
         <a class="btn btn--solid btn--blue" href="#contact-form"><?php echo esc_html( pera_ml_ui( 'Enquire', 'theme.template.single_property.enquire' ) ); ?></a>
       </div>
+      <?php if ( $has_sticky_unit_links ) : ?>
+        <div class="property-sticky-summary__units">
+          <span class="text-xs text-soft" id="property-sticky-unit-label"><?php echo esc_html( pera_ml_ui( 'Other types', 'theme.template.single_property.other_types' ) ); ?></span>
+          <div class="property-sticky-summary__unit-links" role="group" aria-labelledby="property-sticky-unit-label">
+            <?php foreach ( $key_other_beds as $beds_int ) : ?>
+              <a class="pill pill--outline" href="<?php echo esc_url( add_query_arg( 'unit_key', $beds_int, pera_ml_url( get_permalink( $property_id ) ) ) ); ?>"><?php echo esc_html( $beds_int ); ?></a>
+            <?php endforeach; ?>
+          </div>
+        </div>
+      <?php endif; ?>
     </div>
   </aside>
 
