@@ -28,10 +28,36 @@ expect(archive.includes('normalizeDisplayPrice(convertedDisplayMin') && archive.
 expect(archive.includes('Math.min(displayMax, normalizeDisplayPrice(convertedDisplayMin'), 'the displayed minimum cannot exceed the displayed maximum');
 
 for (const id of ['priceMinRange', 'priceMaxRange']) {
-  expect(archive.includes(`${id}.addEventListener('input'`), `${id} retains its input listener`);
-  expect(archive.includes(`${id}.addEventListener('change'`), `${id} retains its change listener`);
+  expect(archive.includes(`${id}.addEventListener('input', handlePriceInput)`), `${id} uses the live input handler`);
+  expect(!archive.includes(`${id}.addEventListener('change'`), `${id} does not trigger a second request on release`);
 }
 expect(archive.includes("fd.set('action', 'pera_filter_properties_v2')"), 'slider changes retain the property AJAX endpoint');
-expect(archive.includes('syncPriceUiDebounced();') && archive.includes('runAjaxFilter(1, false);'), 'debounced input and committed change still trigger filtering');
+
+const vm = require('node:vm');
+const handler = archive.match(/  function handlePriceInput\(\) \{[\s\S]*?\n  \}/);
+expect(handler, 'live handler is defined');
+let previewCount = 0;
+let requestCount = 0;
+let pending = new Map();
+let nextId = 0;
+const context = {
+  sliderDebounceT: null,
+  updateCanonicalPriceFromDisplay() { previewCount++; },
+  runAjaxFilter(page, append) {
+    expect(page === 1 && !append, 'price changes replace results from page one');
+    requestCount++;
+  },
+  clearTimeout(id) { pending.delete(id); },
+  setTimeout(fn, delay) {
+    expect(delay === 500, 'the next AJAX request waits for a half-second pause');
+    pending.set(++nextId, fn);
+    return nextId;
+  },
+};
+vm.runInNewContext(handler[0] + '\nhandlePriceInput(); handlePriceInput();', context);
+expect(previewCount === 2 && requestCount === 0, 'both movements update the preview synchronously without dispatching');
+expect(pending.size === 1, 'rapid input replaces the pending AJAX refresh');
+pending.values().next().value();
+expect(requestCount === 1, 'only one AJAX refresh runs after the pause');
 
 console.log('Archive price slider interaction tests passed');
