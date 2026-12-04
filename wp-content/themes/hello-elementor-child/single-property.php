@@ -1152,6 +1152,7 @@ $has_further_reading = ! empty( $post_ids );
           </svg>
         </button>
         <div class="property-gallery__strip" id="property-gallery-strip" aria-label="<?php echo esc_attr( pera_ml_ui( 'Property photos', 'theme.template.single_property.aria_label.property_photos' ) ); ?>" role="list">
+        <?php $has_rendered_gallery_photo = false; ?>
         <?php foreach ( $gallery_media_items as $gallery_item ) : ?>
           <?php if ( isset( $gallery_item['type'] ) && 'video' === $gallery_item['type'] ) :
             $is_primary_video = $custom_video_url && $gallery_item['id'] === $custom_video_attachment_id;
@@ -1204,9 +1205,15 @@ $has_further_reading = ! empty( $post_ids );
         ?>
           <div class="property-gallery__item property-gallery__item--image" role="listitem" style="<?php echo esc_attr( '--image-ratio: ' . $image_ratio . ';' ); ?>">
             <button class="property-gallery__trigger" type="button" data-gallery-type="image" data-gallery-src="<?php echo esc_url( $gallery_item['url'] ?? wp_get_attachment_image_url( $img_id, 'full' ) ); ?>" data-gallery-label="<?php echo esc_attr( $alt_label ); ?>" aria-label="<?php echo esc_attr( $alt_label ); ?>">
-              <?php echo $image_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+              <?php if ( $has_rendered_gallery_photo ) : ?>
+                <template data-gallery-deferred-image><?php echo $image_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></template>
+                <noscript><?php echo $image_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></noscript>
+              <?php else : ?>
+                <?php echo $image_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+              <?php endif; ?>
             </button>
           </div>
+          <?php $has_rendered_gallery_photo = true; ?>
           <?php endif; ?>
         <?php endforeach; ?>
         </div>

@@ -703,6 +703,32 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (!strip || !previousButton || !nextButton) return;
 
+    var imageObserver = null;
+
+    function loadStripImage(item) {
+      var template = item.querySelector('template[data-gallery-deferred-image]');
+      if (!template) return;
+
+      if (imageObserver) imageObserver.unobserve(item);
+      var photo = template.content.cloneNode(true);
+      if (imageObserver) photo.querySelector('img').loading = 'eager';
+      template.replaceWith(photo);
+    }
+
+    if ('IntersectionObserver' in window) {
+      imageObserver = new window.IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) loadStripImage(entry.target);
+        });
+      }, { rootMargin: '160px 0px' });
+    }
+    stripItems.forEach(function (item) {
+      if (!item.querySelector('template[data-gallery-deferred-image]')) return;
+      if (imageObserver) imageObserver.observe(item);
+      else loadStripImage(item);
+    });
+
+
     function itemPosition(item) {
       var scrollPadding = parseFloat(window.getComputedStyle(strip).scrollPaddingLeft) || 0;
       var position = item.getBoundingClientRect().left -
@@ -757,6 +783,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
 
       if (!target) return;
+      loadStripImage(target);
       var targetPosition = itemPosition(target);
       strip.scrollTo({ left: targetPosition, behavior: 'smooth' });
       requestControlUpdate();
