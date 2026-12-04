@@ -37,7 +37,7 @@ gate_expect( ! isset( $registry->publicly_available()['tr'] ), 'Turkish is hidde
 gate_expect( isset( $registry->enabled()['fr'] ), 'French is enabled internally' );
 gate_expect( 'Français' === $registry->enabled()['fr']['native_name'], 'French native name' );
 gate_expect( 'fr' === $registry->from_prefix( 'fr' )['code'], 'French route is available for preview' );
-gate_expect( ! isset( $registry->publicly_available()['fr'] ), 'French is hidden by default' );
+gate_expect( isset( $registry->publicly_available()['fr'] ), 'French is available in public language discovery' );
 
 $_SERVER['REQUEST_URI'] = '/page/';
 $seo = new Pera_ML_SEO( $registry, new Public_Gate_Router(), new Public_Gate_Storage() );
@@ -49,6 +49,6 @@ gate_expect( false === strpos( $alternates, 'hreflang="tr-TR"' ), 'public hrefla
 gate_expect( false !== strpos( $alternates, 'hreflang="de-DE"' ), 'public hreflang retains launched languages' );
 gate_expect( false !== strpos( $alternates, 'hreflang="x-default"' ), 'public hreflang retains x-default' );
 
-gate_expect( false === strpos( $alternates, 'hreflang="fr"' ), 'public hreflang omits French while gated' );
+gate_expect( false !== strpos( $alternates, 'hreflang="fr"' ), 'public hreflang includes launched French' );
 
 echo "Pera ML public language gate tests passed\n";
