@@ -27,6 +27,7 @@ const nextButton = button();
 const itemOffsets = [2, 162.4, 322.8, 483.2, 643.6, 804, 964.4, 1124.8];
 const stripItems = itemOffsets.map((offset) => ({
   offset,
+  querySelector() { return this.template || null; },
   getBoundingClientRect() {
     return { left: 11 + strip.clientLeft + this.offset - strip.scrollLeft };
   }
@@ -65,12 +66,29 @@ function ResizeObserver(callback) {
   this.observe = function () {};
   resizeObservers.push(this);
 }
+const loaded = [];
+const imageObservers = [];
+for (const index of [1, 2, 3]) {
+  const item = stripItems[index];
+  item.template = {
+    content: { cloneNode() { return { querySelector: () => ({}) }; } },
+    replaceWith() { loaded.push(index); item.template = null; }
+  };
+}
+function IntersectionObserver(callback) {
+  this.callback = callback;
+  this.targets = new Set();
+  this.observe = item => this.targets.add(item);
+  this.unobserve = item => this.targets.delete(item);
+  imageObservers.push(this);
+}
 const windowListeners = {};
 const window = {
   getComputedStyle: () => ({ scrollPaddingLeft: '2px' }),
   requestAnimationFrame(callback) { callback(); return null; },
   addEventListener(type, callback) { windowListeners[type] = callback; },
-  ResizeObserver
+  ResizeObserver,
+  IntersectionObserver
 };
 const document = { querySelectorAll: () => [shell] };
 
@@ -83,6 +101,12 @@ vm.runInNewContext(source.slice(start, end), {
   parseFloat
 });
 
+expect(imageObservers[0].targets.size === 3 && loaded.length === 0, 'later gallery photos stay inert at startup');
+imageObservers[0].callback([{ target: stripItems[1], isIntersecting: false }]);
+expect(loaded.length === 0, 'offscreen photo stays deferred');
+imageObservers[0].callback([{ target: stripItems[1], isIntersecting: true }]);
+expect(loaded.join() === '1' && !imageObservers[0].targets.has(stripItems[1]), 'entering view loads the photo once');
+
 // This recreates the production failure: the raw left edge can be just over the
 // tolerance even though CSS has snapped to that item's padded destination.
 strip.scrollLeft = 320.4;
@@ -91,6 +115,7 @@ const legacyPosition = stripItems[2].getBoundingClientRect().left -
 expect(legacyPosition > strip.scrollLeft + 2, 'legacy logic would select the current item again');
 nextButton.click();
 expect(strip.lastScroll.left === 481.2, 'next advances past a fractionally aligned current item');
+expect(loaded.join() === '1,3', 'next arrow loads the destination photo immediately');
 
 while (!nextButton.disabled) nextButton.click();
 expect(strip.scrollLeft === strip.scrollWidth - strip.clientWidth, 'next reaches the clamped final destination');
