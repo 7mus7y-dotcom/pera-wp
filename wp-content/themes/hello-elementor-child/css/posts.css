@@ -320,3 +320,87 @@ META DATA
     scroll-snap-align: none;
   }
 }
+
+
+/* Homepage editorial guide hub; related-property CTA cards remain unchanged. */
+.home-editorial-posts__hub {
+  gap: 0;
+  border: 1px solid var(--border-neutral-soft);
+  border-radius: var(--radius-md);
+}
+.home-editorial-posts__hub-header {
+  background: var(--brand);
+  color: #fff;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.home-editorial-posts__hub-header .icon {
+  width: 24px;
+  height: 24px;
+}
+.home-editorial-posts__hub-header .post-card-title {
+  color: inherit;
+  margin: 0;
+}
+.home-editorial-posts__hub-header p {
+  color: inherit;
+  margin: 0;
+  font-size: .8rem;
+  line-height: 1.35;
+}
+.home-editorial-posts__hub .post-card-body {
+  flex: 1 1 auto;
+  padding: 8px 12px 12px;
+}
+.home-editorial-posts__hub-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.home-editorial-posts__hub-links li {
+  margin: 0;
+  border-bottom: 1px solid var(--border-neutral-soft);
+}
+.home-editorial-posts__hub-links a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  color: inherit;
+  text-decoration: none;
+}
+.home-editorial-posts__hub-links a:hover,
+.home-editorial-posts__hub-links a:focus-visible {
+  background: color-mix(in srgb, var(--pill-green) 8%, transparent);
+}
+.home-editorial-posts__hub-copy {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  font-size: .75rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.home-editorial-posts__hub-copy strong {
+  font-size: .85rem;
+}
+.home-editorial-posts__hub-links .icon {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+}
+.home-editorial-posts__hub-icon {
+  color: var(--pill-green);
+}
+.home-editorial-posts__hub-all {
+  margin-top: auto;
+  align-self: stretch;
+  text-align: center;
+  justify-content: center;
+}
+[dir="rtl"] .home-editorial-posts__hub-chevron {
+  transform: scaleX(-1);
+}
