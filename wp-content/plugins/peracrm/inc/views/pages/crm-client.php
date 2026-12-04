@@ -571,7 +571,7 @@ peracrm_frontend_render_shell_header();
                         if ( is_email( $saved_client_email ) ) :
                           $gmail_query = '{from:' . $saved_client_email . ' to:' . $saved_client_email . '}';
                           $gmail_url   = 'https://mail.google.com/mail/u/0/#search/' . rawurlencode( $gmail_query );
-                          $gmail_compose_url = 'https://mail.google.com/mail/u/0/?view=cm&fs=1&to=' . rawurlencode( $saved_client_email );
+                          $gmail_compose_url = 'https://mail.google.com/mail/?view=cm&fs=1&tf=1&to=' . rawurlencode( $saved_client_email );
                         ?>
                         <div class="crm-client-email-actions">
                           <a class="pill pill--outline" href="<?php echo esc_url( $gmail_url ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr( sprintf( __( 'Find emails to or from %s in Gmail', 'peracrm' ), $saved_client_email ) ); ?>"><?php esc_html_e( 'View', 'peracrm' ); ?></a>
