@@ -1,16 +1,71 @@
-.asia-partner-teaser {
-  background: var(--bg-soft);
-}
 .asia-partner-teaser__inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem 2rem;
+  display: grid;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 18px;
+  background: #102b41;
+  color: #fff;
 }
-.asia-partner-teaser__inner div { max-width: 54rem; }
-.asia-partner-teaser__inner h2 { margin: 0 0 .35rem; }
-.asia-partner-teaser__inner p { margin: 0; color: var(--text-soft); }
+.asia-partner-teaser__copy {
+  align-self: center;
+  min-width: 0;
+  padding: clamp(1.5rem, 4vw, 3.75rem);
+}
+.asia-partner-teaser__markets {
+  margin: 0 0 .9rem;
+  color: #c1dce7;
+  font-size: .84rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+.asia-partner-teaser__copy h2 {
+  max-width: 18ch;
+  margin: 0 0 .5em;
+  color: #fff;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(2rem, 3.7vw, 3.5rem);
+  font-weight: 400;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.asia-partner-teaser__intro {
+  max-width: 46ch;
+  margin: 0 0 1.4rem;
+  color: #e0eaf0;
+}
+.asia-partner-teaser a.asia-partner-teaser__link {
+  background: #f5f2eb;
+  border-color: #f5f2eb;
+  color: #102b41;
+}
+.asia-partner-teaser a.asia-partner-teaser__link:hover,
+.asia-partner-teaser a.asia-partner-teaser__link:focus-visible {
+  background: #d9ebf0;
+  border-color: #d9ebf0;
+}
+.asia-partner-teaser__photo {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 16 / 9;
+}
+.asia-partner-teaser__photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 56% center;
+}
+
+@media (min-width: 769px) {
+  .asia-partner-teaser__inner--with-photo {
+    grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  }
+  .asia-partner-teaser__photo { aspect-ratio: auto; }
+}
+@media (max-width: 768px) {
+  .asia-partner-teaser__photo { grid-row: 1; }
+}
 
 .asia-partners__hero { min-height: clamp(30rem, 68vh, 46rem); }
 .asia-partners__hero .hero-overlay {
