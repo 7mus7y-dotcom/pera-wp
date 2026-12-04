@@ -215,6 +215,73 @@ if ( ! function_exists( 'pera_crm_client_view_render_citizenship_summary' ) ) {
 	}
 }
 
+if ( ! function_exists( 'pera_crm_client_view_render_other_enquiry_summary' ) ) {
+	function pera_crm_client_view_render_other_enquiry_summary( array $payload ): ?string {
+		$raw = is_array( $payload['raw_fields'] ?? null ) ? $payload['raw_fields'] : array();
+		$get = static function ( $key ) use ( $raw, $payload ): string {
+			$v = $raw[$key] ?? $payload[$key] ?? '';
+			return is_scalar( $v ) ? trim( (string) $v ) : '';
+		};
+		$context = $get('form_context');
+		$form = $get('form');
+		$intent = $get('sr_intent');
+		$fields = array();
+		$message = $get('message');
+		$message_label = __( 'Client message', 'peracrm' );
+		// Property and favourites submissions retain their existing presentation.
+		if ( 'favourites' === $context || 'favourites_enquiry' === $form
+			|| 'theme_favourites_form' === $get('source')
+			|| in_array( $context, array('property','property_enquiry'), true )
+			|| 'bodrum_property' === $get('sr_context')
+			|| absint( $get('sr_property_id') ) > 0 || ! empty( $payload['property_id'] ) ) {
+			return null;
+		}
+		if ( 'consultancy' === $context ) {
+			$fields = array(
+				__( 'Consultation type', 'peracrm' ) => $get('sr_consultancy_type'),
+				__( 'Preferred language', 'peracrm' ) => $get('sr_language'),
+				__( 'Investment interest', 'peracrm' ) => $get('sr_interest'),
+				__( 'Budget range', 'peracrm' ) => $get('sr_budget_range'),
+				__( 'Timeline', 'peracrm' ) => $get('sr_timeline'),
+				__( 'Preferred areas', 'peracrm' ) => $get('sr_area_preference'),
+			);
+			if ( '' !== $get('sr_notes') ) {
+				$message = $get('sr_notes');
+				$message_label = __( 'Consultation notes', 'peracrm' );
+			}
+		} elseif ( in_array( $context, array('sell','sell-page','rent','rent-page'), true ) || in_array( $intent, array('sell','rent','short-term'), true ) ) {
+			$is_sell = 'sell' === $intent || ( '' === $intent && in_array($context,array('sell','sell-page'),true) );
+			$fields = array(
+				__( 'Service requested', 'peracrm' ) => $is_sell ? __( 'Sell property', 'peracrm' ) : ( 'short-term' === $intent ? __( 'Short-term rental', 'peracrm' ) : __( 'Long-term rental', 'peracrm' ) ),
+				__( 'Location', 'peracrm' ) => $get('sr_location'),
+				$is_sell ? __( 'Target sale price', 'peracrm' ) : __( 'Target monthly rent', 'peracrm' ) => $get('sr_expectations'),
+				__( 'Property details', 'peracrm' ) => $get('sr_details'),
+			);
+			$message = '' !== $message ? $message : $get('sr_message');
+		} elseif ( '' !== $get('sr_partner_firm') || '' !== $get('sr_partner_market') ) {
+			$markets = array('CN'=>__('Mainland China','peracrm'),'HK'=>__('Hong Kong','peracrm'),'SG'=>__('Singapore','peracrm'));
+			$market = $get('sr_partner_market');
+			$fields = array( __('Partner firm','peracrm') => $get('sr_partner_firm'), __('Market','peracrm') => $markets[$market] ?? $market );
+			$message = '' !== $message ? $message : $get('sr_message');
+		} elseif ( 'sr_enquiry' === $form || 'theme_sr_form' === $get('source') ) {
+			$message = '' !== $message ? $message : $get('sr_message');
+		} else {
+			return null;
+		}
+		$html = '';
+		foreach ( $fields as $label => $value ) {
+			if ( '' === $value ) { continue; }
+			$display = esc_html($value);
+			$html .= '<div class="crm-citizenship-summary__field"><dt>' . esc_html($label) . '</dt><dd>' . $display . '</dd></div>';
+		}
+		if ( '' !== $html ) { $html = '<dl class="crm-citizenship-summary__fields">' . $html . '</dl>'; }
+		if ( '' !== $message ) {
+			$html .= '<div class="crm-citizenship-summary__message"><strong>' . esc_html($message_label) . '</strong><p>' . esc_html($message) . '</p></div>';
+		}
+		return '' === $html ? '' : '<div class="crm-citizenship-summary">' . $html . '</div>';
+	}
+}
+
 if ( ! function_exists( 'pera_crm_client_view_render_enquiry_details' ) ) {
 	function pera_crm_client_view_render_enquiry_details( array $payload, bool $full_access = false ): string {
 		if ( $full_access && function_exists( 'peracrm_timeline_render_enquiry_details' ) ) {
