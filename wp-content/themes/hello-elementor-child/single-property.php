@@ -560,9 +560,14 @@ $has_further_reading = ! empty( $post_ids );
 <!-- =====================================
   HERO (SINGLE PROPERTY)
   ===================================== -->
-<section class="hero hero--left property-hero">
+<?php
+$luxury_preview = pera_luxury_property_preview();
+$luxury_has_image = $luxury_preview && ( $hero_img_id || $hero_img_url );
+?>
+<section class="hero hero--left property-hero<?php if ( $luxury_preview ) : ?> property-hero--luxury-preview<?php endif; ?><?php if ( $luxury_has_image ) : ?> property-hero--luxury-preview-with-image<?php endif; ?>">
 
   <?php if ( $hero_img_id || $hero_img_url ) : ?>
+    <?php if ( $luxury_preview ) : ?><div class="property-hero__preview-media"><?php endif; ?>
 
     <?php
     if ( $hero_img_id ) {
@@ -592,7 +597,11 @@ $has_further_reading = ! empty( $post_ids );
     }
     ?>
 
-    <div class="hero-overlay" aria-hidden="true"></div>
+    <?php if ( $luxury_preview ) : ?>
+      </div>
+    <?php else : ?>
+      <div class="hero-overlay" aria-hidden="true"></div>
+    <?php endif; ?>
 
   <?php endif; ?>
 
@@ -792,6 +801,10 @@ $has_further_reading = ! empty( $post_ids );
       </div>
 
     </div><!-- /.property-hero__meta -->
+
+    <?php if ( $luxury_preview && ( $photo_count || $custom_video_url ) ) : ?>
+      <a class="property-hero__gallery-link" href="#property-gallery"><?php echo esc_html( pera_ml_ui( 'Property photos', 'theme.template.single_property.aria_label.property_photos' ) ); ?></a>
+    <?php endif; ?>
 
   </div><!-- /.hero-content -->
 </section>
