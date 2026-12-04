@@ -772,7 +772,7 @@ function pera_handle_citizenship_enquiry() {
     // Context (whitelist)
     $raw_context  = isset( $_POST['form_context'] ) ? sanitize_text_field( wp_unslash( $_POST['form_context'] ) ) : 'general';
     $sr_context   = isset( $_POST['sr_context'] ) ? sanitize_text_field( wp_unslash( $_POST['sr_context'] ) ) : '';
-    $allowed_ctx  = array( 'sell-page', 'rent-page', 'property', 'general', 'general-contact', 'sell', 'rent' );
+    $allowed_ctx  = array( 'sell-page', 'rent-page', 'property', 'general', 'general-contact', 'sell', 'rent', 'asia-partner' );
     $form_context = in_array( $raw_context, $allowed_ctx, true ) ? $raw_context : 'general';
     $sr_context   = ( $sr_context === 'bodrum_property' ) ? $sr_context : '';
 
