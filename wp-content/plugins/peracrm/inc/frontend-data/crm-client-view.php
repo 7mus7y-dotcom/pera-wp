@@ -228,7 +228,14 @@ if ( ! function_exists( 'pera_crm_client_view_render_other_enquiry_summary' ) ) 
 		$fields = array();
 		$message = $get('message');
 		$message_label = __( 'Client message', 'peracrm' );
-		$property = false;
+		// Property and favourites submissions retain their existing presentation.
+		if ( 'favourites' === $context || 'favourites_enquiry' === $form
+			|| 'theme_favourites_form' === $get('source')
+			|| in_array( $context, array('property','property_enquiry'), true )
+			|| 'bodrum_property' === $get('sr_context')
+			|| absint( $get('sr_property_id') ) > 0 || ! empty( $payload['property_id'] ) ) {
+			return null;
+		}
 		if ( 'consultancy' === $context ) {
 			$fields = array(
 				__( 'Consultation type', 'peracrm' ) => $get('sr_consultancy_type'),
@@ -242,15 +249,6 @@ if ( ! function_exists( 'pera_crm_client_view_render_other_enquiry_summary' ) ) 
 				$message = $get('sr_notes');
 				$message_label = __( 'Consultation notes', 'peracrm' );
 			}
-		} elseif ( 'favourites' === $context || 'favourites_enquiry' === $form ) {
-			$ids = is_array( $payload['property_ids'] ?? null ) ? $payload['property_ids'] : preg_split('/[,\\s]+/', $get('fav_post_ids'));
-			$count = count( array_unique( array_filter( array_map( 'absint', $ids ) ) ) );
-			$fields[ __( 'Shortlisted properties', 'peracrm' ) ] = $count ? (string) $count : '';
-			$message = '' !== $message ? $message : $get('fav_message');
-		} elseif ( in_array( $context, array('property','property_enquiry'), true ) || $get('sr_property_id') || ! empty($payload['property_id']) ) {
-			$property = true;
-			$fields[ __( 'Property', 'peracrm' ) ] = $get('sr_property_title');
-			$message = '' !== $message ? $message : $get('sr_message');
 		} elseif ( in_array( $context, array('sell','sell-page','rent','rent-page'), true ) || in_array( $intent, array('sell','rent','short-term'), true ) ) {
 			$is_sell = 'sell' === $intent || ( '' === $intent && in_array($context,array('sell','sell-page'),true) );
 			$fields = array(
@@ -274,9 +272,6 @@ if ( ! function_exists( 'pera_crm_client_view_render_other_enquiry_summary' ) ) 
 		foreach ( $fields as $label => $value ) {
 			if ( '' === $value ) { continue; }
 			$display = esc_html($value);
-			if ( $property && __( 'Property', 'peracrm' ) === $label && '' !== esc_url($get('sr_property_url')) ) {
-				$display = '<a href="' . esc_url($get('sr_property_url')) . '" target="_blank" rel="noopener noreferrer">' . $display . '</a>';
-			}
 			$html .= '<div class="crm-citizenship-summary__field"><dt>' . esc_html($label) . '</dt><dd>' . $display . '</dd></div>';
 		}
 		if ( '' !== $html ) { $html = '<dl class="crm-citizenship-summary__fields">' . $html . '</dl>'; }
