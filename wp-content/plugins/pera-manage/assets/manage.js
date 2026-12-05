@@ -63,3 +63,46 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 });
+
+/* Progressive enhancement: fetch only the authenticated recent-content table. */
+document.addEventListener('DOMContentLoaded', function () {
+  var tabs = document.querySelector('.pm-recent-tabs');
+  var results = document.getElementById('pm-recent-results');
+  if (!tabs || !results || !window.fetch || !window.AbortController) return;
+  var pending;
+  tabs.addEventListener('click', async function (event) {
+    var link = event.target.closest('a[href]');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    if (pending) pending.abort();
+    var controller = new AbortController();
+    pending = controller;
+    var url = new URL(link.href);
+    url.searchParams.set('recent_fragment', '1');
+    results.setAttribute('aria-busy', 'true');
+    try {
+      var response = await fetch(url.href, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
+      if (!response.ok || response.redirected) throw new Error('Unable to load content');
+      var doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+      var table = doc.querySelector('.pm-table-wrap');
+      if (!table) throw new Error('Missing content table');
+      if (pending !== controller) return;
+      results.replaceChildren(table);
+      tabs.querySelectorAll('a').forEach(function (item) {
+        var active = item === link;
+        item.classList.toggle('btn--solid', active);
+        item.classList.toggle('btn--ghost', !active);
+        if (active) item.setAttribute('aria-current', 'page');
+        else item.removeAttribute('aria-current');
+      });
+      history.replaceState(history.state, '', link.href);
+    } catch (error) {
+      if (error.name !== 'AbortError' && pending === controller) window.location.assign(link.href);
+    } finally {
+      if (pending === controller) {
+        results.removeAttribute('aria-busy');
+        pending = null;
+      }
+    }
+  });
+});
