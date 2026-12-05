@@ -92,7 +92,7 @@
 .pm-root .pm-performance .pera-performance-table { width: 100%; min-width: 560px; border-collapse: collapse; text-align: left; }
 .pm-root .pm-performance .pera-performance-table th,
 .pm-root .pm-performance .pera-performance-table td { padding: 11px 14px; border-bottom: 1px solid var(--border-neutral); vertical-align: top; font-size: var(--fs-ui-sm); }
-.pm-root .pm-performance .pera-performance-table th { background: var(--bg-soft); font-size: var(--fs-ui-xs); }
+.pm-root .pm-performance .pera-performance-table th { background: var(--bg-soft); color: var(--text); font-size: var(--fs-ui-xs); }
 .pm-root .pm-performance .pera-performance-table tr:last-child td { border-bottom: 0; }
 .pm-root .pm-performance .pera-performance-table__number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pm-root .pm-performance .column-page { min-width: 220px; }
@@ -114,3 +114,7 @@
 .pm-root .pm-traffic-heading a { font-size: var(--fs-ui-sm); }
 .pm-root .pm-traffic-chart { position: relative; height: 240px; min-width: 0; }
 @media (max-width: 620px) { .pm-root .pm-traffic-chart { height: 200px; } }
+
+/* Recent content: keep the three shared button variants on one row. */
+.pm-root .pm-recent-tabs { display: flex; flex-wrap: nowrap; gap: 6px; margin-bottom: 12px; }
+.pm-root .pm-recent-tabs .btn { min-width: 0; padding-inline: clamp(8px, 2vw, 18px); white-space: nowrap; font-size: var(--fs-ui-sm); }

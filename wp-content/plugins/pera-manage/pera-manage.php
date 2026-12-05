@@ -99,6 +99,10 @@ final class Pera_Manage {
         global $wp_query;
         if ( $wp_query instanceof WP_Query ) $wp_query->is_404 = false;
         status_header( 200 );
+        if ( 'overview' === self::request_section() && isset( $_GET['recent_fragment'] ) && '1' === $_GET['recent_fragment'] ) {
+            self::recent_table();
+            exit;
+        }
         self::render();
         exit;
     }
@@ -230,12 +234,12 @@ final class Pera_Manage {
         return '<span class="pm-thumb pm-thumb--empty" aria-hidden="true">No image</span>';
     }
 
-    private static function table( WP_Query $query, string $view = 'properties', array $filters = array(), string $sort = 'updated', string $direction = 'desc' ): void {
+    public static function table( WP_Query $query, string $view = 'properties', array $filters = array(), string $sort = 'updated', string $direction = 'desc', bool $sortable = true ): void {
         echo '<div class="pm-table-wrap"><table class="pm-table"><thead><tr>';
-        self::sort_header( 'Title', 'title', $view, $filters, $sort, $direction );
+        if ( $sortable ) self::sort_header( 'Title', 'title', $view, $filters, $sort, $direction ); else echo '<th scope="col">Title</th>';
         echo '<th scope="col">Status</th>';
-        self::sort_header( 'Published', 'published', $view, $filters, $sort, $direction );
-        self::sort_header( 'Updated', 'updated', $view, $filters, $sort, $direction );
+        if ( $sortable ) self::sort_header( 'Published', 'published', $view, $filters, $sort, $direction ); else echo '<th scope="col">Published</th>';
+        if ( $sortable ) self::sort_header( 'Updated', 'updated', $view, $filters, $sort, $direction ); else echo '<th scope="col">Updated</th>';
         echo '<th scope="col">Actions</th></tr></thead><tbody>';
         if ( ! $query->have_posts() ) echo '<tr><td colspan="5">No matching items.</td></tr>';
         foreach ( $query->posts as $post ) {
@@ -321,18 +325,27 @@ final class Pera_Manage {
         if ( self::crm_access() ) $actions[] = array( 'Open CRM', home_url( '/crm/' ) );
         foreach ( $actions as $item ) echo '<a class="card-shell pm-action" href="' . esc_url( $item[1] ) . '">' . esc_html( $item[0] ) . ' <span aria-hidden="true">→</span></a>';
         echo '</div><h2>Recently updated content</h2>';
-        $recent = isset( $_GET['recent'] ) && is_string( $_GET['recent'] ) ? sanitize_key( wp_unslash( $_GET['recent'] ) ) : 'property';
-        if ( ! in_array( $recent, array( 'property', 'post', 'page' ), true ) ) $recent = 'property';
-        echo '<div class="pm-actions">';
+        $recent = self::recent_type();
+        echo '<nav class="pm-recent-tabs" aria-label="Recently updated content">';
         foreach ( array( 'property' => 'Properties', 'post' => 'Articles', 'page' => 'Pages' ) as $type => $label ) {
-            echo '<a class="btn ' . ( $recent === $type ? 'btn--solid btn--blue' : '' ) . '"' . ( $recent === $type ? ' aria-current="page"' : '' ) . ' href="' . esc_url( self::url( 'overview', array( 'recent' => $type ) ) ) . '">' . esc_html( $label ) . '</a>';
+            echo '<a class="btn btn--blue ' . ( $recent === $type ? 'btn--solid' : 'btn--ghost' ) . '"' . ( $recent === $type ? ' aria-current="page"' : '' ) . ' href="' . esc_url( self::url( 'overview', array( 'recent' => $type ) ) ) . '">' . esc_html( $label ) . '</a>';
         }
+        echo '</nav><div id="pm-recent-results" aria-live="polite">';
+        self::recent_table();
         echo '</div>';
-        $query = new WP_Query( array( 'post_type' => $recent, 'post_status' => self::can_edit_in_admin() ? array( 'publish', 'draft', 'pending' ) : 'publish', 'posts_per_page' => 6, 'orderby' => 'modified', 'order' => 'DESC' ) );
-        self::table( $query, 'property' === $recent ? 'properties' : 'content', 'property' === $recent ? array() : array( 'type' => $recent ) );
-        wp_reset_postdata();
         Pera_Manage_Dashboard::top_content();
         Pera_Manage_Dashboard::system_health();
+    }
+
+    private static function recent_type(): string {
+        $recent = isset( $_GET['recent'] ) && is_string( $_GET['recent'] ) ? sanitize_key( wp_unslash( $_GET['recent'] ) ) : 'property';
+        return in_array( $recent, array( 'property', 'post', 'page' ), true ) ? $recent : 'property';
+    }
+
+    private static function recent_table(): void {
+        $recent = self::recent_type();
+        $query = new WP_Query( array( 'post_type' => $recent, 'post_status' => self::can_edit_in_admin() ? array( 'publish', 'draft', 'pending' ) : 'publish', 'posts_per_page' => 6, 'orderby' => 'modified', 'order' => 'DESC', 'no_found_rows' => true ) );
+        self::table( $query, 'property' === $recent ? 'properties' : 'content', array(), 'updated', 'desc', false );
     }
 
     private static function crm_access(): bool {
