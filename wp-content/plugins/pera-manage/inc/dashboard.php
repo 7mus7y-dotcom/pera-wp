@@ -15,51 +15,75 @@ final class Pera_Manage_Dashboard {
     }
 
     public static function business(): void {
-        if ( ! function_exists( 'peracrm_user_can_access_crm' ) || ! peracrm_user_can_access_crm() || ! function_exists( 'pera_crm_get_performance_summary' ) ) return;
-        $summary = pera_crm_get_performance_summary( array( 'range_key' => '30d' ) );
+        if ( ! function_exists( 'peracrm_user_can_access_crm' ) || ! peracrm_user_can_access_crm() ) return;
         $cards = array();
-        foreach ( array( 'new_leads' => 'New CRM leads', 'viewings' => 'Viewings', 'qualified' => 'Qualified leads', 'deals_created' => 'Deals created' ) as $key => $label ) {
-            if ( isset( $summary['cards'][$key] ) ) $cards[] = array( $label, (int) $summary['cards'][$key], add_query_arg( array( 'range' => '30d', 'metric' => $key ), home_url( '/crm/performance/' ) ) );
+        if ( function_exists( 'pera_crm_resolve_performance_range' ) && function_exists( 'pera_crm_get_performance_assigned_party_ids' ) && function_exists( 'pera_crm_user_is_employee' ) && function_exists( 'peracrm_party_get_status_by_ids' ) ) {
+            $effective = function_exists( 'peracrm_get_effective_crm_user_id' ) ? (int) peracrm_get_effective_crm_user_id() : get_current_user_id();
+            $scoped = pera_crm_user_is_employee( $effective ) || ( function_exists( 'peracrm_is_impersonating_crm_user' ) && peracrm_is_impersonating_crm_user() );
+            if ( ! $scoped || ( $effective > 0 && function_exists( 'peracrm_client_get_assigned_advisor_id' ) ) ) {
+                $ids = pera_crm_get_performance_assigned_party_ids( pera_crm_resolve_performance_range( '30d' ), $scoped ? $effective : 0 );
+                if ( $scoped ) $ids = array_values( array_filter( $ids, static function ( $id ) use ( $effective ) { return peracrm_client_get_assigned_advisor_id( $id ) === $effective; } ) );
+                $qualified = 0; $viewings = 0;
+                foreach ( array_chunk( $ids, 200 ) as $batch ) {
+                    $map = peracrm_party_get_status_by_ids( $batch );
+                    foreach ( $batch as $id ) {
+                        $party = $map[$id] ?? array();
+                        if ( 'junk_lead' === ( $party['disposition'] ?? '' ) ) continue;
+                        if ( 'qualified' === ( $party['lead_pipeline_stage'] ?? '' ) ) ++$qualified;
+                        if ( 'viewing_arranged' === ( $party['lead_pipeline_stage'] ?? '' ) ) ++$viewings;
+                    }
+                }
+                foreach ( array( 'new_leads' => array( 'New assigned leads', count( $ids ) ), 'qualified' => array( 'Currently qualified', $qualified ), 'viewings' => array( 'Currently viewing arranged', $viewings ) ) as $key => $item ) {
+                    $cards[] = array( $item[0], $item[1], add_query_arg( array( 'range' => '30d', 'metric' => $key ), home_url( '/crm/performance/' ) ) );
+                }
+                echo '<h2>Assigned leads created in the last 30 days</h2><p>Qualification and viewing figures reflect current pipeline stages, not events during the period.</p>';
+                self::cards( $cards );
+            }
         }
-        echo '<h2>Business activity – last 30 days</h2>';
-        self::cards( $cards );
-        if ( isset( $summary['attention']['overdue'] ) ) self::cards( array( array( 'Overdue CRM reminders', (int) $summary['attention']['overdue'], add_query_arg( array( 'range' => '30d', 'metric' => 'overdue' ), home_url( '/crm/performance/' ) ) ) ) );
+        if ( function_exists( 'pera_crm_get_overdue_reminders_count_for_current_user' ) ) {
+            echo '<h2>Requires attention – all dates</h2>';
+            self::cards( array( array( 'Overdue CRM reminders', pera_crm_get_overdue_reminders_count_for_current_user(), home_url( '/crm/tasks/' ) ) ) );
+        }
     }
 
-    public static function property_checks(): array {
-        $checks = array_fill_keys( array( '30', '60', '90', 'price', 'image', 'units', 'sold', 'editorial' ), array() );
-        $posts = get_posts( array( 'post_type' => 'property', 'post_status' => 'publish', 'numberposts' => -1, 'suppress_filters' => true ) );
-        $now = current_datetime();
-        foreach ( $posts as $post ) {
-            $id = $post->ID;
-            $modified = get_post_datetime( $post, 'modified' );
-            foreach ( array( 30, 60, 90 ) as $days ) if ( $modified && $modified < $now->modify( '-' . $days . ' days' ) ) $checks[$days][] = $id;
-            if ( (float) get_post_meta( $id, 'v2_price_usd_min', true ) <= 0 ) $checks['price'][] = $id;
-            if ( ! absint( get_post_meta( $id, 'main_image', true ) ) ) $checks['image'][] = $id;
-            if ( (int) get_post_meta( $id, 'v2_units', true ) <= 0 ) $checks['units'][] = $id;
-            if ( in_array( 'Sold out', (array) get_post_meta( $id, 'sold_out', true ), true ) ) $checks['sold'][] = $id;
-            if ( '' === trim( wp_strip_all_tags( (string) get_post_meta( $id, 'property_editorial_intro', true ) ) ) ) $checks['editorial'][] = $id;
+    private static function property_query( string $key, int $page = 1, bool $count_only = false ): WP_Query {
+        $args = array( 'post_type' => 'property', 'post_status' => 'publish', 'posts_per_page' => $count_only ? 1 : 20, 'paged' => $page, 'fields' => 'ids', 'update_post_meta_cache' => false, 'update_post_term_cache' => false, 'ignore_sticky_posts' => true, 'orderby' => 'modified', 'order' => 'DESC' );
+        if ( in_array( $key, array( '30', '60', '90' ), true ) ) {
+            $args['date_query'] = array( array( 'column' => 'post_modified', 'before' => current_datetime()->modify( '-' . $key . ' days' )->format( 'Y-m-d H:i:s' ) ) );
+        } elseif ( 'sold' === $key ) {
+            $args['meta_query'] = array( array( 'key' => 'sold_out', 'value' => 'Sold out', 'compare' => 'LIKE' ) );
+        } else {
+            $fields = array( 'price' => 'v2_price_usd_min', 'image' => 'main_image', 'units' => 'v2_units' );
+            $field = $fields[$key];
+            $args['meta_query'] = array( 'relation' => 'OR', array( 'key' => $field, 'compare' => 'NOT EXISTS' ), array( 'key' => $field, 'value' => 0, 'type' => 'NUMERIC', 'compare' => '<=' ) );
         }
-        return $checks;
+        return new WP_Query( $args );
     }
 
     public static function property_health( bool $detail = false ): void {
         if ( ! current_user_can( 'manage_options' ) ) return;
-        $labels = array( '30' => 'Not updated in 30 days', '60' => 'Not updated in 60 days', '90' => 'Not updated in 90 days', 'price' => 'Missing indexed USD price', 'image' => 'Missing main image', 'units' => 'Missing V2 units', 'sold' => 'Marked sold out', 'editorial' => 'Missing editorial introduction' );
-        $checks = self::property_checks();
+        $labels = array( '30' => 'Not updated in 30 days', '60' => 'Not updated in 60 days', '90' => 'Not updated in 90 days', 'price' => 'Missing indexed USD price', 'image' => 'Missing main image', 'units' => 'Missing V2 units', 'sold' => 'Marked sold out' );
         echo '<h2>Property inventory health</h2><p>Published properties only. Age is based on the last WordPress modification, not price verification.</p>';
         $cards = array();
         foreach ( $labels as $key => $label ) {
             if ( ! $detail && in_array( (string) $key, array( '30', '60' ), true ) ) continue;
-            $cards[] = array( $label, count( $checks[$key] ), self::url( 'property-health', array( 'check' => $key ) ) );
+            $count = self::property_query( (string) $key, 1, true )->found_posts;
+            $cards[] = array( $label, (int) $count, self::url( 'property-health', array( 'check' => $key ) ) );
         }
         self::cards( $cards );
         if ( ! $detail ) return;
         $key = isset( $_GET['check'] ) && is_string( $_GET['check'] ) ? sanitize_key( wp_unslash( $_GET['check'] ) ) : '90';
         if ( ! isset( $labels[$key] ) ) $key = '90';
+        $page = isset( $_GET['pg'] ) && is_scalar( $_GET['pg'] ) ? max( 1, absint( $_GET['pg'] ) ) : 1;
+        $query = self::property_query( $key, $page );
         $rows = array();
-        foreach ( $checks[$key] as $id ) $rows[] = array( get_the_title( $id ), get_post_modified_time( 'Y-m-d', false, $id ), get_edit_post_link( $id, 'raw' ) );
+        foreach ( $query->posts as $id ) $rows[] = array( get_the_title( $id ), get_post_modified_time( 'Y-m-d', false, $id ), get_edit_post_link( $id, 'raw' ) );
         self::table( $labels[$key], 'Last modified', $rows );
+        echo '<div class="pm-pagination">';
+        if ( $page > 1 ) echo '<a href="' . esc_url( self::url( 'property-health', array( 'check' => $key, 'pg' => $page - 1 ) ) ) . '">Previous</a>';
+        echo '<span>Page ' . esc_html( $page ) . ' of ' . esc_html( max( 1, $query->max_num_pages ) ) . '</span>';
+        if ( $page < $query->max_num_pages ) echo '<a href="' . esc_url( self::url( 'property-health', array( 'check' => $key, 'pg' => $page + 1 ) ) ) . '">Next</a>';
+        echo '</div>';
     }
 
     private static function table( string $heading, string $column, array $rows ): void {
