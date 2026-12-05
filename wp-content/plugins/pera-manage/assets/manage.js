@@ -30,6 +30,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   if (!toggle || !panel || !close || !backdrop) return;
   function setOpen(open) {
+    var wasOpen = document.body.classList.contains('is-nav-open');
     document.body.classList.toggle('is-nav-open', open);
     panel.inert = !open;
     panel.setAttribute('aria-hidden', String(!open));
@@ -37,7 +38,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (open) {
       lastFocus = document.activeElement;
       close.focus();
-    } else {
+    } else if (wasOpen) {
       (lastFocus && typeof lastFocus.focus === 'function' ? lastFocus : toggle).focus();
     }
   }

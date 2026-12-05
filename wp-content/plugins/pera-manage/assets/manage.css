@@ -118,3 +118,6 @@
 /* Recent content: keep the three shared button variants on one row. */
 .pm-root .pm-recent-tabs { display: flex; flex-wrap: nowrap; gap: 6px; margin-bottom: 12px; }
 .pm-root .pm-recent-tabs .btn { min-width: 0; padding-inline: clamp(8px, 2vw, 18px); white-space: nowrap; font-size: var(--fs-ui-sm); }
+
+/* Overview shortcuts use shared button variants and wrap on narrow screens. */
+.pm-root .pm-overview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
