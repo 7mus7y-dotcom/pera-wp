@@ -280,6 +280,10 @@ get_header();
                 $name        = get_field( 'name' );
                 $position    = get_field( 'position' );
                 $description = get_field( 'description' );
+                if ( function_exists( 'pera_ml_field' ) ) {
+                    $position = pera_ml_field( get_the_ID(), 'position', $position );
+                    $description = pera_ml_field( get_the_ID(), 'description', $description );
+                }
                 $photo       = get_field( 'photo' );
     
                 // Fallbacks
@@ -288,6 +292,7 @@ get_header();
                 $description = $description ?: '';
     
                 // Handle image array OR ID
+                $photo_id = 0;
                 $photo_html = '';
                 if ( $photo ) {
                     if ( is_array( $photo ) && ! empty( $photo['ID'] ) ) {
