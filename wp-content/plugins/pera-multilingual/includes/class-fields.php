@@ -21,7 +21,7 @@ final class Pera_ML_Fields {
 		return apply_filters( 'pera_ml_property_translatable_meta_fields', array( 'project_name', 'custom_text', 'project_summary_heading', 'project_summary', 'whats_special_heading', 'about_this_project', 'location_info_heading', 'distances', 'yt_heading', 'custom_video_heading', 'custom_video_button', 'custom_video_text', 'floor_plans_heading', 'floor_plans_custom_text', 'further_reading_heading', 'further_reading_text', 'kd_custom_text', 'v2_custom_text', 'seo_title', 'seo_meta_description', 'seo_faq_v2', 'property_editorial_intro', 'property_highlights_text', 'property_district_analysis', 'property_investment_potential', 'property_buyer_suitability', 'property_developer_profile', 'property_faq_text' ) );
 	}
 	/** Human-readable metadata owned by the canonical Team post. */
-	public static function team_fields() { return array( 'position' ); }
+	public static function team_fields() { return array( 'position', 'description' ); }
 	public static function controlled_property_fields() { return array( 'facilities', 'target_buyer_type', 'property_key_advantages' ); }
 	/** Taxonomies whose canonical terms are included in translation generation and health. */
 	public static function supported_taxonomies() {
