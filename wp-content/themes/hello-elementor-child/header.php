@@ -90,9 +90,9 @@ $new_leads_count            = $show_new_leads_pill && function_exists( 'pera_crm
       <?php pera_render_currency_selector( 'header' ); ?>
 
       <?php if ( is_user_logged_in() && current_user_can( 'manage_options' ) ) : ?>
-        <a href="<?php echo esc_url( admin_url() ); ?>"
+        <a href="<?php echo esc_url( home_url( '/manage/' ) ); ?>"
            class="header-crm-toggle"
-           aria-label="<?php echo esc_attr( pera_ml_ui( 'Open WordPress admin', 'theme.template.header.aria_label.open_wordpress_admin' ) ); ?>">
+           aria-label="<?php echo esc_attr( pera_ml_ui( 'Open management dashboard', 'theme.template.header.aria_label.open_management_dashboard' ) ); ?>">
           <svg class="icon" aria-hidden="true">
             <use href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg#icon-wp-admin' ); ?>"></use>
           </svg>
