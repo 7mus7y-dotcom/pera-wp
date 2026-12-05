@@ -99,7 +99,7 @@ Controlled arrays such as facilities, target buyer type and property advantages 
 
 ### D. Team CPT
 
-Translation Health includes `team` objects. Current approved human-readable Team metadata is deliberately narrow and is defined by `Pera_ML_Fields::team_fields()`.
+Translation Health includes `team` objects. Approved Team metadata is `position` and `description` (staff biography), defined by `Pera_ML_Fields::team_fields()`. Names and photos remain canonical. The About Us template reads both translated fields through `pera_ml_field()`.
 
 Use:
 
