@@ -270,6 +270,23 @@ final class Pera_Manage {
         echo '<a class="btn btn--solid btn--blue" href="' . esc_url( $url ) . '">' . esc_html( $text ) . '</a>';
     }
 
+    private static function traffic_chart(): void {
+        $window = pera_analytics_get_reporting_window( '30d' );
+        $daily = pera_analytics_get_daily_totals_for_window( $window['current']['start'], $window['current']['end'] );
+        $totals = pera_analytics_get_period_totals( $window['current']['start'], $window['current']['end'] );
+        pera_analytics_enqueue_report_scripts();
+        wp_localize_script( 'pera-site-performance-chart', 'peraPerformanceChartData', array(
+            'labels' => array_column( $daily, 'summary_date' ),
+            'visits' => array_map( 'intval', array_column( $daily, 'visits' ) ),
+            'uniqueVisitors' => array_map( 'intval', array_column( $daily, 'unique_visitors' ) ),
+            'visitsLabel' => 'Visits',
+            'uniqueVisitorsLabel' => 'Unique visitors',
+        ) );
+        echo '<section class="pm-traffic card-shell" aria-labelledby="pm-traffic-heading"><div class="pm-traffic-heading"><h2 id="pm-traffic-heading">Website traffic – last 30 days</h2><a href="' . esc_url( self::url( 'performance', array( 'period' => '30d' ) ) ) . '">Full Site Performance report →</a></div>';
+        echo '<p><strong>' . esc_html( number_format_i18n( $totals['visits'] ) ) . '</strong> visits · <strong>' . esc_html( number_format_i18n( $totals['uniques'] ) ) . '</strong> unique visitors</p>';
+        echo '<div class="pm-traffic-chart"><canvas id="pera-visits-by-day-chart" role="img" aria-label="Daily visits and unique visitors over the last 30 days"></canvas></div></section>';
+    }
+
     private static function overview(): void {
         echo '<div class="pm-title-row"><div><h1>Website overview</h1><p>Quick access to the tools you use every day.</p></div>';
         if ( self::can_edit_in_admin() ) self::link_button( admin_url( 'post-new.php?post_type=property' ), 'Add property' );
@@ -283,7 +300,11 @@ final class Pera_Manage {
             if ( ! self::can_edit_in_admin() && 0 === strpos( $stat[0], 'Draft' ) ) continue;
             echo '<a class="card-shell pm-stat" href="' . esc_url( $stat[2] ) . '"><span>' . esc_html( $stat[0] ) . '</span><strong>' . number_format_i18n( $stat[1] ) . '</strong></a>';
         }
-        echo '</div><h2>Quick actions</h2><div class="pm-actions">';
+        echo '</div>';
+        if ( self::can_edit_in_admin() && function_exists( 'pera_analytics_get_reporting_window' ) && function_exists( 'pera_analytics_get_daily_totals_for_window' ) && function_exists( 'pera_analytics_enqueue_report_scripts' ) ) {
+            self::traffic_chart();
+        }
+        echo '<h2>Quick actions</h2><div class="pm-actions">';
         $actions = array(
             array( 'Find a property', self::url( 'properties' ) ),
             array( 'Add a property', admin_url( 'post-new.php?post_type=property' ) ),
@@ -458,7 +479,7 @@ final class Pera_Manage {
         }
 ?>
 </main>
-<?php wp_print_scripts( 'performance' === $view ? array( 'pera-manage-js', 'pera-site-performance-chart' ) : array( 'pera-manage-js' ) ); ?>
+<?php wp_print_scripts( wp_script_is( 'pera-site-performance-chart', 'enqueued' ) ? array( 'pera-manage-js', 'pera-site-performance-chart' ) : array( 'pera-manage-js' ) ); ?>
 </body></html><?php
     }
 }
