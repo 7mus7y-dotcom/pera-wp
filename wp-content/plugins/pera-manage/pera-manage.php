@@ -6,6 +6,8 @@
  */
 defined( 'ABSPATH' ) || exit;
 
+require_once __DIR__ . '/inc/dashboard.php';
+
 final class Pera_Manage {
     private const VERSION = '0.3.0';
     private const ACCESS_CAP = 'pera_access_manage_dashboard';
@@ -49,7 +51,7 @@ final class Pera_Manage {
         if ( self::performance_path() ) return 'performance';
         $view = isset( $_GET['view'] ) && is_string( $_GET['view'] )
             ? sanitize_key( wp_unslash( $_GET['view'] ) ) : 'overview';
-        return in_array( $view, array( 'overview', 'properties', 'content', 'translations', 'tools' ), true )
+        return in_array( $view, array( 'overview', 'properties', 'content', 'translations', 'tools', 'property-health' ), true )
             ? $view : 'overview';
     }
 
@@ -89,7 +91,7 @@ final class Pera_Manage {
             wp_safe_redirect( wp_login_url( self::performance_path() ? self::url( 'performance' ) : self::url() ) );
             exit;
         }
-        if ( ! self::allowed() || ( self::performance_path() && ! self::can_edit_in_admin() ) ) {
+        if ( ! self::allowed() || ( in_array( self::request_section(), array( 'performance', 'property-health', 'translations', 'tools' ), true ) && ! self::can_edit_in_admin() ) ) {
             status_header( 403 );
             wp_die( esc_html__( 'You do not have permission to access website management.', 'pera-manage' ), '', array( 'response' => 403 ) );
         }
@@ -304,6 +306,8 @@ final class Pera_Manage {
         if ( self::can_edit_in_admin() && function_exists( 'pera_analytics_get_reporting_window' ) && function_exists( 'pera_analytics_get_daily_totals_for_window' ) && function_exists( 'pera_analytics_enqueue_report_scripts' ) ) {
             self::traffic_chart();
         }
+        Pera_Manage_Dashboard::business();
+        Pera_Manage_Dashboard::property_health();
         echo '<h2>Quick actions</h2><div class="pm-actions">';
         $actions = array(
             array( 'Find a property', self::url( 'properties' ) ),
@@ -316,10 +320,19 @@ final class Pera_Manage {
         if ( ! self::can_edit_in_admin() ) $actions = array_filter( $actions, static function ( $item ) { return ! in_array( $item[0], array( 'Add a property', 'New article', 'Translation tools', 'Site Performance' ), true ); } );
         if ( self::crm_access() ) $actions[] = array( 'Open CRM', home_url( '/crm/' ) );
         foreach ( $actions as $item ) echo '<a class="card-shell pm-action" href="' . esc_url( $item[1] ) . '">' . esc_html( $item[0] ) . ' <span aria-hidden="true">→</span></a>';
-        echo '</div><h2>Recently updated properties</h2>';
-        $query = new WP_Query( array( 'post_type' => 'property', 'post_status' => self::can_edit_in_admin() ? array( 'publish', 'draft', 'pending' ) : 'publish', 'posts_per_page' => 6, 'orderby' => 'modified', 'order' => 'DESC' ) );
-        self::table( $query );
+        echo '</div><h2>Recently updated content</h2>';
+        $recent = isset( $_GET['recent'] ) && is_string( $_GET['recent'] ) ? sanitize_key( wp_unslash( $_GET['recent'] ) ) : 'property';
+        if ( ! in_array( $recent, array( 'property', 'post', 'page' ), true ) ) $recent = 'property';
+        echo '<div class="pm-actions">';
+        foreach ( array( 'property' => 'Properties', 'post' => 'Articles', 'page' => 'Pages' ) as $type => $label ) {
+            echo '<a class="btn ' . ( $recent === $type ? 'btn--solid btn--blue' : '' ) . '"' . ( $recent === $type ? ' aria-current="page"' : '' ) . ' href="' . esc_url( self::url( 'overview', array( 'recent' => $type ) ) ) . '">' . esc_html( $label ) . '</a>';
+        }
+        echo '</div>';
+        $query = new WP_Query( array( 'post_type' => $recent, 'post_status' => self::can_edit_in_admin() ? array( 'publish', 'draft', 'pending' ) : 'publish', 'posts_per_page' => 6, 'orderby' => 'modified', 'order' => 'DESC' ) );
+        self::table( $query, 'property' === $recent ? 'properties' : 'content', 'property' === $recent ? array() : array( 'type' => $recent ) );
         wp_reset_postdata();
+        Pera_Manage_Dashboard::top_content();
+        Pera_Manage_Dashboard::system_health();
     }
 
     private static function crm_access(): bool {
@@ -332,7 +345,8 @@ final class Pera_Manage {
         foreach ( array( array( 'Properties', admin_url( 'edit.php?post_type=property' ) ), array( 'Articles', admin_url( 'edit.php' ) ), array( 'Pages', admin_url( 'edit.php?post_type=page' ) ) ) as $item ) {
             echo '<a class="card-shell pm-action" href="' . esc_url( $item[1] ) . '">' . esc_html( $item[0] ) . ' <span aria-hidden="true">→</span></a>';
         }
-        echo '</div><p class="pm-note">Open an item and use its existing Pera Multilingual panel. No new translation queues or regeneration actions are introduced here.</p>';
+        echo '</div><p class="pm-note">Open an item and use its existing Pera Multilingual panel.</p>';
+        Pera_Manage_Dashboard::translations();
     }
 
     private static function tools(): void {
@@ -364,6 +378,7 @@ final class Pera_Manage {
             'translations' => 'Translations',
             'tools' => 'Site tools',
             'performance' => 'Site Performance',
+            'property-health' => 'Property health',
         );
         $section_title = $sections[ $view ] ?? $sections['overview'];
         $navigation = array(
@@ -372,6 +387,7 @@ final class Pera_Manage {
             'content' => 'Articles & pages',
         );
         if ( self::can_edit_in_admin() ) {
+            $navigation['property-health'] = 'Property health';
             $navigation['translations'] = 'Translations';
             $navigation['tools'] = 'Site tools';
             $navigation['performance'] = 'Site Performance';
@@ -465,6 +481,7 @@ final class Pera_Manage {
             case 'properties': self::properties(); break;
             case 'content': self::content(); break;
             case 'translations': self::translations(); break;
+            case 'property-health': Pera_Manage_Dashboard::property_health( true ); break;
             case 'tools': self::tools(); break;
             case 'performance':
                 self::link_button( self::url(), 'Back to management' );
