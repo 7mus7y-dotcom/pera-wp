@@ -81,3 +81,28 @@
 @media(max-width: 950px) { .pm-root .pm-stats { grid-template-columns: repeat(2,minmax(0,1fr)); } .pm-root .pm-actions { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width: 620px) { .pm-root .pm-title-row { flex-direction: column; } .pm-root .pm-hero { padding-left: 20px; padding-right: 20px; } .pm-root .pm-content { padding: 22px 14px 60px; } .pm-root .pm-stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; } .pm-root .pm-stat.card-shell { padding: 11px 12px; } .pm-root .pm-stat strong { font-size: 1.4rem; } .pm-root .pm-actions { grid-template-columns: 1fr; } .pm-root .pm-filters label { width: 100%; } .pm-root .pm-filters input,.pm-root .pm-filters select { width: 100%; } }
 @media(prefers-reduced-motion: reduce) { .pm-root .offcanvas-nav, .pm-root .offcanvas-backdrop { transition: none; } }
+
+/* Site Performance: shared analytics markup, management-only layout. */
+.pm-root .pm-performance { min-width: 0; margin-top: 18px; }
+.pm-root .pm-performance .pera-performance-filter { align-items: center; }
+.pm-root .pm-performance .pera-performance-kpi__value { font-size: 1.5rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pm-root .pm-performance .pera-performance-chart-card { min-width: 0; padding: 16px; margin-bottom: 18px; }
+.pm-root .pm-performance .pera-performance-chart-wrap { position: relative; height: 320px; }
+.pm-root .pm-performance .pera-performance-table-wrap { overflow-x: auto; max-width: 100%; background: var(--bg); border: 1px solid var(--border-neutral); border-radius: var(--radius-lg); }
+.pm-root .pm-performance .pera-performance-table { width: 100%; min-width: 560px; border-collapse: collapse; text-align: left; }
+.pm-root .pm-performance .pera-performance-table th,
+.pm-root .pm-performance .pera-performance-table td { padding: 11px 14px; border-bottom: 1px solid var(--border-neutral); vertical-align: top; font-size: var(--fs-ui-sm); }
+.pm-root .pm-performance .pera-performance-table th { background: var(--bg-soft); font-size: var(--fs-ui-xs); }
+.pm-root .pm-performance .pera-performance-table tr:last-child td { border-bottom: 0; }
+.pm-root .pm-performance .pera-performance-table__number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pm-root .pm-performance .column-page { min-width: 220px; }
+.pm-root .pm-performance .pera-performance-page-path { overflow-wrap: anywhere; color: var(--text-soft); }
+.pm-root .pm-performance .pera-performance-scroll-hint { display: none; }
+.pm-root .pm-performance .pera-country-pages-control { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.pm-root .pm-performance .pera-country-pages-control select { max-width: 100%; min-height: 40px; padding: 7px 10px; border: 1px solid var(--border-neutral); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; }
+@media (max-width: 620px) {
+  .pm-root .pm-performance .pera-performance-scroll-hint { display: block; font-size: var(--fs-ui-xs); }
+  .pm-root .pm-performance .pera-performance-chart-wrap { height: 260px; }
+  .pm-root .pm-performance .pera-performance-filter label { width: auto; }
+  .pm-root .pm-performance .pera-performance-kpi__value { font-size: 1.2rem; }
+}
