@@ -76,9 +76,10 @@ final class Pera_Manage_Dashboard {
         if ( ! isset( $labels[$key] ) ) $key = '90';
         $page = isset( $_GET['pg'] ) && is_scalar( $_GET['pg'] ) ? max( 1, absint( $_GET['pg'] ) ) : 1;
         $query = self::property_query( $key, $page );
-        $rows = array();
-        foreach ( $query->posts as $id ) $rows[] = array( get_the_title( $id ), get_post_modified_time( 'Y-m-d', false, $id ), get_edit_post_link( $id, 'raw' ) );
-        self::table( $labels[$key], 'Last modified', $rows );
+        echo '<h2>' . esc_html( $labels[$key] ) . '</h2>';
+        // The health query returns IDs; hydrate only the current page for the shared inventory renderer.
+        $query->posts = array_values( array_filter( array_map( 'get_post', $query->posts ) ) );
+        Pera_Manage::table( $query, 'property-health', array( 'check' => $key ), 'updated', 'desc', false );
         echo '<div class="pm-pagination">';
         if ( $page > 1 ) echo '<a href="' . esc_url( self::url( 'property-health', array( 'check' => $key, 'pg' => $page - 1 ) ) ) . '">Previous</a>';
         echo '<span>Page ' . esc_html( $page ) . ' of ' . esc_html( max( 1, $query->max_num_pages ) ) . '</span>';
