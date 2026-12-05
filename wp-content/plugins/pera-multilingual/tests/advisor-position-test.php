@@ -35,7 +35,7 @@ $storage = new Advisor_Storage();
 $router = new class { public $language = 'en'; public function current_language() { return $this->language; } };
 $fields = new Pera_ML_Fields( $router, $storage, new Advisor_Vocabulary() );
 $approved = $fields->approved( 'team' );
-advisor_expect( array( 'position' ), $approved, 'only Team.position is in the team translation contract' );
+advisor_expect( array( 'position', 'description' ), $approved, 'Team position and biography are in the translation contract' );
 foreach ( array( 'name', 'number', 'phone', 'email', 'whatsapp', 'photo', 'advisor', 'ID' ) as $excluded ) advisor_expect( false, in_array( $excluded, $approved, true ), "{$excluded} remains canonical" );
 foreach ( array( 'post', 'page', 'property' ) as $unrelated_type ) advisor_expect( false, in_array( 'position', $fields->approved( $unrelated_type ), true ), "position is not approved for {$unrelated_type}" );
 foreach ( array( '_wp_attachment_image_alt', 'image_alt', 'gallery_image_alt', 'floor_plan_alt' ) as $media_alt ) advisor_expect( false, in_array( $media_alt, $fields->approved(), true ), "{$media_alt} is excluded by project decision" );
