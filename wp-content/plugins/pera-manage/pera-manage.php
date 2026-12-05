@@ -46,6 +46,7 @@ final class Pera_Manage {
     }
 
     private static function request_section(): string {
+        if ( self::performance_path() ) return 'performance';
         $view = isset( $_GET['view'] ) && is_string( $_GET['view'] )
             ? sanitize_key( wp_unslash( $_GET['view'] ) ) : 'overview';
         return in_array( $view, array( 'overview', 'properties', 'content', 'translations', 'tools' ), true )
@@ -55,6 +56,12 @@ final class Pera_Manage {
     private static function canonical_path(): string {
         $home_path = (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH );
         return trailingslashit( $home_path ) . 'manage/';
+    }
+
+    private static function performance_path(): bool {
+        $uri = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( (string) $_SERVER['REQUEST_URI'] ) : '';
+        $path = wp_parse_url( $uri, PHP_URL_PATH );
+        return is_string( $path ) && untrailingslashit( $path ) === self::canonical_path() . 'performance';
     }
 
     private static function matched_path(): bool {
@@ -69,7 +76,7 @@ final class Pera_Manage {
     }
 
     public static function route(): void {
-        if ( ! self::matched_path() ) return;
+        if ( ! self::matched_path() && ! self::performance_path() ) return;
 
         // A path gate is required before any private query is executed.
         if ( ! defined( 'DONOTCACHEPAGE' ) ) define( 'DONOTCACHEPAGE', true );
@@ -79,10 +86,10 @@ final class Pera_Manage {
         header( 'Vary: Cookie', false );
 
         if ( ! is_user_logged_in() ) {
-            wp_safe_redirect( wp_login_url( home_url( '/manage/' ) ) );
+            wp_safe_redirect( wp_login_url( self::performance_path() ? self::url( 'performance' ) : self::url() ) );
             exit;
         }
-        if ( ! self::allowed() ) {
+        if ( ! self::allowed() || ( self::performance_path() && ! self::can_edit_in_admin() ) ) {
             status_header( 403 );
             wp_die( esc_html__( 'You do not have permission to access website management.', 'pera-manage' ), '', array( 'response' => 403 ) );
         }
@@ -95,6 +102,7 @@ final class Pera_Manage {
     }
 
     private static function url( string $view = 'overview', array $args = array() ): string {
+        if ( 'performance' === $view ) return add_query_arg( $args, home_url( '/manage/performance/' ) );
         $args = array_merge( $view === 'overview' ? array() : array( 'view' => $view ), $args );
         return add_query_arg( $args, home_url( '/manage/' ) );
     }
@@ -282,7 +290,7 @@ final class Pera_Manage {
             array( 'Browse articles', self::url( 'content', array( 'type' => 'post' ) ) ),
             array( 'New article', admin_url( 'post-new.php' ) ),
             array( 'Translation tools', self::url( 'translations' ) ),
-            array( 'Site Performance', admin_url( 'admin.php?page=pera-site-performance' ) ),
+            array( 'Site Performance', self::url( 'performance' ) ),
         );
         if ( ! self::can_edit_in_admin() ) $actions = array_filter( $actions, static function ( $item ) { return ! in_array( $item[0], array( 'Add a property', 'New article', 'Translation tools', 'Site Performance' ), true ); } );
         if ( self::crm_access() ) $actions[] = array( 'Open CRM', home_url( '/crm/' ) );
@@ -309,7 +317,7 @@ final class Pera_Manage {
     private static function tools(): void {
         if ( ! self::can_edit_in_admin() ) { echo '<h1>Site tools</h1><p>Only administrators can use WordPress site tools.</p>'; return; }
         echo '<h1>Site tools</h1><p>Links to existing administrative screens; no maintenance actions are executed here.</p><div class="pm-actions">';
-        foreach ( array( array( 'WordPress dashboard', admin_url() ), array( 'Media Library', admin_url( 'upload.php' ) ), array( 'Site Performance', admin_url( 'admin.php?page=pera-site-performance' ) ), array( 'Site Health', admin_url( 'site-health.php' ) ), array( 'Menus', admin_url( 'nav-menus.php' ) ) ) as $item ) {
+        foreach ( array( array( 'WordPress dashboard', admin_url() ), array( 'Media Library', admin_url( 'upload.php' ) ), array( 'Site Performance', self::url( 'performance' ) ), array( 'Site Health', admin_url( 'site-health.php' ) ), array( 'Menus', admin_url( 'nav-menus.php' ) ) ) as $item ) {
             echo '<a class="card-shell pm-action" href="' . esc_url( $item[1] ) . '">' . esc_html( $item[0] ) . ' <span aria-hidden="true">→</span></a>';
         }
         echo '</div>';
@@ -334,6 +342,7 @@ final class Pera_Manage {
             'content' => 'Articles & pages',
             'translations' => 'Translations',
             'tools' => 'Site tools',
+            'performance' => 'Site Performance',
         );
         $section_title = $sections[ $view ] ?? $sections['overview'];
         $navigation = array(
@@ -344,6 +353,7 @@ final class Pera_Manage {
         if ( self::can_edit_in_admin() ) {
             $navigation['translations'] = 'Translations';
             $navigation['tools'] = 'Site tools';
+            $navigation['performance'] = 'Site Performance';
         }
         $icon_sprite = get_stylesheet_directory_uri() . '/logos-icons/icons.svg';
         ?><!doctype html>
@@ -435,11 +445,20 @@ final class Pera_Manage {
             case 'content': self::content(); break;
             case 'translations': self::translations(); break;
             case 'tools': self::tools(); break;
+            case 'performance':
+                self::link_button( self::url(), 'Back to management' );
+                if ( function_exists( 'pera_analytics_render_admin_page' ) && function_exists( 'pera_analytics_enqueue_report_scripts' ) ) {
+                    pera_analytics_enqueue_report_scripts();
+                    pera_analytics_render_admin_page( true );
+                } else {
+                    echo '<p>Site Performance is currently unavailable.</p>';
+                }
+                break;
             default: self::overview(); break;
         }
 ?>
 </main>
-<?php wp_print_scripts( array( 'pera-manage-js' ) ); ?>
+<?php wp_print_scripts( 'performance' === $view ? array( 'pera-manage-js', 'pera-site-performance-chart' ) : array( 'pera-manage-js' ) ); ?>
 </body></html><?php
     }
 }
