@@ -158,9 +158,7 @@ if ( ! function_exists( 'pera_analytics_enqueue_admin_page_assets' ) ) {
 
 		wp_register_style( 'pera-site-performance-admin', false, array(), null );
 		wp_enqueue_style( 'pera-site-performance-admin' );
-		wp_enqueue_script( 'chart-js', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js', array(), '4.4.3', true );
-		wp_register_script( 'pera-site-performance-chart', '', array( 'chart-js' ), null, true );
-		wp_enqueue_script( 'pera-site-performance-chart' );
+		pera_analytics_enqueue_report_scripts();
 
 		$performance_admin_css = <<<'CSS'
 .pera-site-performance-admin {
@@ -326,6 +324,14 @@ CSS;
 
 		wp_add_inline_style( 'pera-site-performance-admin', $performance_admin_css );
 
+	}
+}
+
+function pera_analytics_enqueue_report_scripts(): void {
+		wp_enqueue_script( 'chart-js', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js', array(), '4.4.3', true );
+		wp_register_script( 'pera-site-performance-chart', '', array( 'chart-js' ), null, true );
+		wp_enqueue_script( 'pera-site-performance-chart' );
+
 		$chart_js = <<<'JS'
 (function () {
 	if (!window.peraPerformanceChartData || !window.Chart) {
@@ -473,6 +479,7 @@ JS;
 		body.append('action', 'pera_analytics_country_pages');
 		body.append('nonce', config.nonce);
 		body.append('period', config.period || 'this_month');
+		body.append('report_date', config.reportDate || '');
 		body.append('country', country);
 		window.fetch(config.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body })
 			.then(function (response) { return response.json(); })
@@ -522,7 +529,6 @@ JS;
 })();
 JS;
 		wp_add_inline_script( 'pera-site-performance-chart', $country_pages_js );
-	}
 }
 add_action( 'admin_enqueue_scripts', 'pera_analytics_enqueue_admin_page_assets' );
 
@@ -534,7 +540,7 @@ if ( ! function_exists( 'pera_analytics_handle_country_pages_ajax' ) ) {
 
 		check_ajax_referer( 'pera_analytics_country_pages', 'nonce' );
 
-		$allowed_periods = array( '24h', '7d', '14d', '30d', 'this_month', 'last_month', 'all_time' );
+		$allowed_periods = array( '24h', '7d', '14d', '30d', 'this_month', 'last_month', 'all_time', 'selected_day' );
 		$period = isset( $_POST['period'] ) ? sanitize_key( wp_unslash( $_POST['period'] ) ) : 'this_month';
 		if ( ! in_array( $period, $allowed_periods, true ) ) {
 			$period = 'this_month';
@@ -545,7 +551,8 @@ if ( ! function_exists( 'pera_analytics_handle_country_pages_ajax' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Please select a valid country.', 'hello-elementor-child' ) ), 400 );
 		}
 
-		$window = pera_analytics_get_reporting_window( $period );
+		$date = isset( $_POST['report_date'] ) && is_string( $_POST['report_date'] ) ? sanitize_text_field( wp_unslash( $_POST['report_date'] ) ) : '';
+		$window = pera_analytics_get_reporting_window( $period, $date );
 		$country_name = pera_analytics_get_country_name_for_code( $window['current']['start'], $window['current']['end'], $country_code );
 		$rows   = pera_analytics_get_pages_by_country( $window['current']['start'], $window['current']['end'], $country_code, 50 );
 		$items  = array();
@@ -622,7 +629,7 @@ if ( ! function_exists( 'pera_analytics_source_type_label' ) ) {
 }
 
 if ( ! function_exists( 'pera_analytics_render_admin_page' ) ) {
-	function pera_analytics_render_admin_page(): void {
+	function pera_analytics_render_admin_page( bool $frontend = false ): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to access this page.', 'hello-elementor-child' ) );
 		}
@@ -692,6 +699,7 @@ if ( ! function_exists( 'pera_analytics_render_admin_page' ) ) {
 				'ajaxUrl'       => admin_url( 'admin-ajax.php' ),
 				'nonce'         => wp_create_nonce( 'pera_analytics_country_pages' ),
 				'period'        => $window['key'],
+				'reportDate'    => $selected_date,
 				'selectedCountry' => $selected_country,
 				'promptMessage' => __( 'Select a country to view page visits.', 'hello-elementor-child' ),
 				'loadingMessage' => __( 'Loading page visits…', 'hello-elementor-child' ),
@@ -712,10 +720,10 @@ if ( ! function_exists( 'pera_analytics_render_admin_page' ) ) {
 			)
 		);
 		?>
-		<div class="wrap pera-site-performance-admin">
-			<h1><?php echo esc_html__( 'Site Performance', 'hello-elementor-child' ); ?></h1>
-			<form class="pera-performance-filter" method="get" action="">
-				<input type="hidden" name="page" value="pera-site-performance" />
+		<div class="<?php echo $frontend ? 'pm-performance' : 'wrap pera-site-performance-admin'; ?>">
+			<?php if ( ! $frontend ) : ?><h1><?php echo esc_html__( 'Site Performance', 'hello-elementor-child' ); ?></h1><?php endif; ?>
+			<form class="pera-performance-filter<?php echo $frontend ? ' pm-filters' : ''; ?>" method="get" action="<?php echo $frontend ? esc_url( home_url( '/manage/performance/' ) ) : ''; ?>">
+				<?php if ( ! $frontend ) : ?><input type="hidden" name="page" value="pera-site-performance" /><?php endif; ?>
 				<input type="hidden" name="country" value="<?php echo esc_attr( $selected_country ); ?>" />
 				<label for="pera-period"><strong><?php echo esc_html__( 'Period', 'hello-elementor-child' ); ?>:</strong></label>
 				<select id="pera-period" name="period">
@@ -725,21 +733,21 @@ if ( ! function_exists( 'pera_analytics_render_admin_page' ) ) {
 				</select>
 				<label for="pera-report-date"><strong><?php echo esc_html__( 'Date', 'hello-elementor-child' ); ?>:</strong></label>
 				<input id="pera-report-date" name="report_date" type="date" value="<?php echo esc_attr( $selected_date ); ?>" />
-				<?php submit_button( __( 'Apply', 'hello-elementor-child' ), 'secondary', '', false ); ?>
+				<?php if ( $frontend ) : ?><button class="btn btn--solid btn--blue" type="submit"><?php echo esc_html__( 'Apply', 'hello-elementor-child' ); ?></button><?php else : submit_button( __( 'Apply', 'hello-elementor-child' ), 'secondary', '', false ); endif; ?>
 			</form>
 			<p class="description"><?php echo esc_html__( 'Unique visitor counts are calculated from recent raw visit data and may be unavailable for older periods after raw data is pruned.', 'hello-elementor-child' ); ?></p>
 
 			<p><?php echo esc_html( $allowed_periods[ $window['key'] ] ); ?><?php echo $show_previous_comparison ? esc_html__( ' compared to previous matching period.', 'hello-elementor-child' ) : esc_html__( ' across all recorded analytics history.', 'hello-elementor-child' ); ?></p>
 
-			<div class="pera-performance-kpis">
-				<div class="postbox pera-performance-kpi"><strong><?php echo esc_html__( 'Total visits', 'hello-elementor-child' ); ?></strong><span class="pera-performance-kpi__value"><?php echo esc_html( number_format_i18n( $totals_current['visits'] ) ); ?></span></div>
-				<div class="postbox pera-performance-kpi"><strong><?php echo esc_html__( 'Unique visitors', 'hello-elementor-child' ); ?></strong><span class="pera-performance-kpi__value"><?php echo esc_html( number_format_i18n( $totals_current['uniques'] ) ); ?></span></div>
-				<div class="postbox pera-performance-kpi"><strong><?php echo esc_html__( 'Previous period visits', 'hello-elementor-child' ); ?></strong><span class="pera-performance-kpi__value"><?php echo $show_previous_comparison ? esc_html( number_format_i18n( $totals_previous['visits'] ) ) : esc_html__( '—', 'hello-elementor-child' ); ?></span></div>
-				<div class="postbox pera-performance-kpi"><strong><?php echo esc_html__( '% change', 'hello-elementor-child' ); ?></strong><span class="pera-performance-kpi__value"><?php echo esc_html( $summary_change ); ?></span></div>
+			<div class="pera-performance-kpis<?php echo $frontend ? ' pm-stats' : ''; ?>">
+				<div class="<?php echo $frontend ? 'card-shell pm-stat' : 'postbox'; ?> pera-performance-kpi"><strong><?php echo esc_html__( 'Total visits', 'hello-elementor-child' ); ?></strong><span class="pera-performance-kpi__value"><?php echo esc_html( number_format_i18n( $totals_current['visits'] ) ); ?></span></div>
+				<div class="<?php echo $frontend ? 'card-shell pm-stat' : 'postbox'; ?> pera-performance-kpi"><strong><?php echo esc_html__( 'Unique visitors', 'hello-elementor-child' ); ?></strong><span class="pera-performance-kpi__value"><?php echo esc_html( number_format_i18n( $totals_current['uniques'] ) ); ?></span></div>
+				<div class="<?php echo $frontend ? 'card-shell pm-stat' : 'postbox'; ?> pera-performance-kpi"><strong><?php echo esc_html__( 'Previous period visits', 'hello-elementor-child' ); ?></strong><span class="pera-performance-kpi__value"><?php echo $show_previous_comparison ? esc_html( number_format_i18n( $totals_previous['visits'] ) ) : esc_html__( '—', 'hello-elementor-child' ); ?></span></div>
+				<div class="<?php echo $frontend ? 'card-shell pm-stat' : 'postbox'; ?> pera-performance-kpi"><strong><?php echo esc_html__( '% change', 'hello-elementor-child' ); ?></strong><span class="pera-performance-kpi__value"><?php echo esc_html( $summary_change ); ?></span></div>
 			</div>
 
 			<h2><?php echo esc_html__( 'Visits by day', 'hello-elementor-child' ); ?></h2>
-			<div class="postbox pera-performance-chart-card">
+			<div class="<?php echo $frontend ? 'card-shell' : 'postbox'; ?> pera-performance-chart-card">
 				<p class="description"><?php echo esc_html__( 'Daily totals for visits and unique visitors in the selected period.', 'hello-elementor-child' ); ?></p>
 				<div class="pera-performance-chart-wrap">
 					<canvas id="pera-visits-by-day-chart" aria-label="<?php echo esc_attr__( 'Line chart showing visits and unique visitors by day', 'hello-elementor-child' ); ?>" role="img"></canvas>
@@ -761,7 +769,7 @@ if ( ! function_exists( 'pera_analytics_render_admin_page' ) ) {
 						<?php else : ?>
 							<?php foreach ( $daily_totals as $daily_total ) : ?>
 								<tr>
-									<td><a href="<?php echo esc_url( add_query_arg( array( 'page' => 'pera-site-performance', 'period' => 'selected_day', 'report_date' => (string) ( $daily_total['summary_date'] ?? '' ) ), admin_url( 'admin.php' ) ) ); ?>"><?php echo esc_html( (string) ( $daily_total['summary_date'] ?? '' ) ); ?></a></td>
+									<td><a href="<?php echo esc_url( add_query_arg( array_merge( $frontend ? array() : array( 'page' => 'pera-site-performance' ), array( 'period' => 'selected_day', 'report_date' => (string) ( $daily_total['summary_date'] ?? '' ) ) ), $frontend ? home_url( '/manage/performance/' ) : admin_url( 'admin.php' ) ) ); ?>"><?php echo esc_html( (string) ( $daily_total['summary_date'] ?? '' ) ); ?></a></td>
 									<td class="pera-performance-table__number"><?php echo esc_html( number_format_i18n( (int) ( $daily_total['visits'] ?? 0 ) ) ); ?></td>
 									<td class="pera-performance-table__number"><?php echo esc_html( number_format_i18n( (int) ( $daily_total['unique_visitors'] ?? 0 ) ) ); ?></td>
 								</tr>
