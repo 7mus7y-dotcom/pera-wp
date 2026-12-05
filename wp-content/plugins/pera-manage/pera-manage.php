@@ -295,7 +295,12 @@ final class Pera_Manage {
 
     private static function overview(): void {
         echo '<div class="pm-title-row"><div><h1>Website overview</h1><p>Quick access to the tools you use every day.</p></div>';
-        if ( self::can_edit_in_admin() ) self::link_button( admin_url( 'post-new.php?post_type=property' ), 'Add property' );
+        if ( self::can_edit_in_admin() ) {
+            echo '<div class="pm-overview-actions">';
+            self::link_button( admin_url( 'post-new.php?post_type=property' ), 'Add property' );
+            self::link_button( admin_url( 'post-new.php' ), 'Add article' );
+            echo '<a class="btn btn--ghost btn--blue" href="' . esc_url( admin_url() ) . '">WP Admin</a></div>';
+        }
         echo '</div><div class="pm-stats">';
         foreach ( array(
             array( 'Published properties', self::count( 'property', 'publish' ), self::url( 'properties', array( 'status' => 'publish' ) ) ),
