@@ -382,7 +382,7 @@ final class Pera_Manage {
             ? substr( md5_file( $manage_css_path ), 0, 12 )
             : self::VERSION;
         wp_enqueue_style( 'pera-manage-css', plugin_dir_url( __FILE__ ) . 'assets/manage.css', array( 'pera-main-css' ), $manage_css_version );
-        wp_enqueue_script( 'pera-manage-js', plugin_dir_url( __FILE__ ) . 'assets/manage.js', array(), self::VERSION, true );
+        wp_enqueue_script( 'pera-manage-js', plugin_dir_url( __FILE__ ) . 'assets/manage.js', array(), (string) md5_file( __DIR__ . '/assets/manage.js' ), true );
 
         $sections = array(
             'overview' => 'Website overview',
