@@ -2184,6 +2184,13 @@ button.offcanvas-close {
   gap: 8px;
   transition: color .2s ease, border-color .2s ease;
 }
+.offcanvas-menu__icon {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  color: inherit;
+  opacity: .8;
+}
 .offcanvas-menu > li > a:hover {
   color: #d9d9ff;
   border-bottom-color: rgba(255,255,255,0.35);
