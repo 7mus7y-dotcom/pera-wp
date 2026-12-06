@@ -53,10 +53,38 @@ get_header();
 			<h2 id="asia-partners-referrals"><?php echo esc_html( pera_ml_ui( 'How referrals work', 'theme.template.page_asia_partners.referrals', null, array( 'zh' => '客户转介流程' ) ) ); ?></h2>
 			<ol class="asia-partners__steps">
 				<li><?php echo esc_html( pera_ml_ui( 'Introduce the client and share their budget, timing and priorities, including whether citizenship is a goal.', 'theme.template.page_asia_partners.step_intro_cbi', null, array( 'zh' => '介绍客户并告知预算、时间安排和主要需求，包括是否以取得土耳其国籍为目标。' ) ) ); ?></li>
-				<li><?php echo esc_html( pera_ml_ui( 'Agree the brief, referral terms and how we’ll keep you updated.', 'theme.template.page_asia_partners.step_agree', null, array( 'zh' => '确认客户需求、转介条款及进度沟通方式。' ) ) ); ?></li>
-				<li><?php echo esc_html( pera_ml_ui( 'Review a shortlist with your client, then let our Istanbul team coordinate viewings and next steps.', 'theme.template.page_asia_partners.step_action', null, array( 'zh' => '与客户一起审阅精选房源，再由伊斯坦布尔团队安排看房和后续流程。' ) ) ); ?></li>
+				<li><?php echo esc_html( pera_ml_ui( 'We record the introduction and agree referral terms, who will contact the client and when you would like progress updates before we start work.', 'theme.template.page_asia_partners.step_agree_partner', null, array( 'zh' => '我们会记录客户转介，并在开展工作前与您确认转介条款、由谁联系客户，以及何时向您汇报进度。' ) ) ); ?></li>
+				<li><?php echo esc_html( pera_ml_ui( 'We share a shortlist you can review with your client, then coordinate viewings, property checks and the purchase. We keep you updated at the milestones we agree together.', 'theme.template.page_asia_partners.step_action_partner', null, array( 'zh' => '我们会提供精选房源供您与客户一同审阅，随后协调看房、房产核查及购置流程，并在双方约定的关键节点向您汇报进度。' ) ) ); ?></li>
 			</ol>
-			<p><?php echo esc_html( pera_ml_ui( 'For a client who wants citizenship and rental income, we can explain which shortlisted properties are worth taking through eligibility checks and discuss who would manage the property after completion.', 'theme.template.page_asia_partners.example_cbi', null, array( 'zh' => '如果客户希望取得国籍并获得租金收入，我们可说明哪些候选房产值得进一步核查入籍资格，并讨论交易完成后的物业管理安排。' ) ) ); ?></p>
+		</div>
+	</section>
+
+	<section class="section asia-partners__section" aria-labelledby="asia-partners-shortlist">
+		<div class="container">
+			<h2 id="asia-partners-shortlist"><?php echo esc_html( pera_ml_ui( 'What a partner shortlist looks like', 'theme.template.page_asia_partners.shortlist_title', null, array( 'zh' => '合作伙伴房源清单示例' ) ) ); ?></h2>
+			<p><?php echo esc_html( pera_ml_ui( 'These examples show the information we share with a partner. They are illustrative and do not represent available properties or confirmed citizenship eligibility.', 'theme.template.page_asia_partners.shortlist_intro', null, array( 'zh' => '以下示例说明我们与合作伙伴分享的信息。示例仅供参考，不代表在售房源或已确认的入籍资格。' ) ) ); ?></p>
+			<ul>
+				<li><strong><?php echo esc_html( pera_ml_ui( 'New-build apartment near a metro station', 'theme.template.page_asia_partners.shortlist_new', null, array( 'zh' => '地铁站附近的新建公寓' ) ) ); ?></strong><p><?php echo esc_html( pera_ml_ui( 'Example asking price: US$435,000. Fits a client looking for a modern home near transport. Next step: Pera checks the title and available transaction documentation before recommending it for a citizenship purchase.', 'theme.template.page_asia_partners.shortlist_new_copy', null, array( 'zh' => '示例要价：43.5 万美元。适合希望购买交通便利的现代住宅的客户。下一步：Pera 核查产权及可取得的交易文件，再决定是否推荐该房产用于投资入籍。' ) ) ); ?></p></li>
+				<li><strong><?php echo esc_html( pera_ml_ui( 'Tenanted resale apartment', 'theme.template.page_asia_partners.shortlist_resale', null, array( 'zh' => '带租约的二手公寓' ) ) ); ?></strong><p><?php echo esc_html( pera_ml_ui( 'Example asking price: US$465,000. Fits a client who wants rental income from an existing tenancy. Next step: Pera reviews the tenancy, title and citizenship documentation before the client commits.', 'theme.template.page_asia_partners.shortlist_resale_copy', null, array( 'zh' => '示例要价：46.5 万美元。适合希望通过现有租约获得租金收入的客户。下一步：Pera 在客户作出购买决定前审查租约、产权及入籍所需文件。' ) ) ); ?></p></li>
+			</ul>
+		</div>
+	</section>
+
+	<section class="section asia-partners__process" aria-labelledby="asia-partners-faq">
+		<div class="container">
+			<h2 id="asia-partners-faq"><?php echo esc_html( pera_ml_ui( 'Partner questions', 'theme.template.page_asia_partners.faq_title', null, array( 'zh' => '合作伙伴常见问题' ) ) ); ?></h2>
+			<details>
+				<summary><?php echo esc_html( pera_ml_ui( 'Can we discuss a brief before introducing the client?', 'theme.template.page_asia_partners.faq_anonymous', null, array( 'zh' => '可以先讨论需求，再介绍客户吗？' ) ) ); ?></summary>
+				<p><?php echo esc_html( pera_ml_ui( 'Yes. Share the budget, timing and objectives without identifying the client. We can discuss the brief and referral terms before a formal introduction.', 'theme.template.page_asia_partners.faq_anonymous_answer', null, array( 'zh' => '可以。您可先提供预算、时间安排和目标，无需透露客户身份。我们可以在正式转介前讨论需求及合作条款。' ) ) ); ?></p>
+			</details>
+			<details>
+				<summary><?php echo esc_html( pera_ml_ui( 'Can Pera coordinate a purchase remotely?', 'theme.template.page_asia_partners.faq_remote', null, array( 'zh' => 'Pera 可以协调远程购房吗？' ) ) ); ?></summary>
+				<p><?php echo esc_html( pera_ml_ui( 'Yes. We can arrange remote viewings, coordinate purchase steps and discuss power of attorney with the client and their lawyer where appropriate.', 'theme.template.page_asia_partners.faq_remote_answer', null, array( 'zh' => '可以。我们可安排远程看房、协调购置流程，并在适当情况下与客户及其律师讨论授权委托事宜。' ) ) ); ?></p>
+			</details>
+			<details>
+				<summary><?php echo esc_html( pera_ml_ui( 'Who handles the citizenship application?', 'theme.template.page_asia_partners.faq_lawyers', null, array( 'zh' => '谁负责办理入籍申请？' ) ) ); ?></summary>
+				<p><?php echo esc_html( pera_ml_ui( 'Pera coordinates property checks and purchase documentation. Our immigration lawyers advise on personal eligibility and handle the citizenship application.', 'theme.template.page_asia_partners.faq_lawyers_answer', null, array( 'zh' => 'Pera 负责协调房产核查及购置文件。我们的移民律师就申请人的资格提供意见，并办理入籍申请。' ) ) ); ?></p>
+			</details>
 		</div>
 	</section>
 
