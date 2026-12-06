@@ -1963,6 +1963,14 @@ function peracrm_handle_update_reminder_due_at()
 
         $raw_due = isset($_POST['peracrm_due_at']) && is_string($_POST['peracrm_due_at'])
             ? wp_unslash($_POST['peracrm_due_at']) : '';
+        if (isset($_POST['peracrm_due_date']) || isset($_POST['peracrm_due_time'])) {
+            $date = isset($_POST['peracrm_due_date']) && is_string($_POST['peracrm_due_date'])
+                ? wp_unslash($_POST['peracrm_due_date']) : '';
+            $time = isset($_POST['peracrm_due_time']) && is_string($_POST['peracrm_due_time'])
+                ? wp_unslash($_POST['peracrm_due_time']) : '';
+            $raw_due = $date . 'T' . $time;
+        }
+
         $due_at = peracrm_parse_due_at_input($raw_due);
         if ($due_at === '' || str_replace(' ', 'T', substr($due_at, 0, 16)) !== $raw_due) {
             peracrm_admin_redirect_with_notice($redirect, 'reminder_invalid_due_at');
@@ -1985,7 +1993,10 @@ function peracrm_handle_update_reminder_due_at()
             ]);
         }
 
-        peracrm_admin_redirect_with_notice($redirect, 'reminder_rescheduled');
+        nocache_headers();
+        $reminder_url = pera_crm_get_client_view_url($client_id) . '#crm-client-reminder-' . $reminder_id;
+        wp_safe_redirect(add_query_arg('peracrm_notice', 'reminder_rescheduled', $reminder_url), 303);
+        exit;
     });
 }
 
