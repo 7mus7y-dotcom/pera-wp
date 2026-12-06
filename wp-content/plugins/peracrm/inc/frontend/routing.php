@@ -688,9 +688,18 @@ if (!function_exists('pera_crm_add_header_nav_item')) {
             return $items;
         }
 
+        $icon = '';
+        if (!empty($args->pera_crm_icon_url)) {
+            $icon = sprintf(
+                '<svg class="offcanvas-menu__icon" aria-hidden="true" focusable="false"><use href="%s"></use></svg>',
+                esc_url($args->pera_crm_icon_url)
+            );
+        }
+
         $items .= sprintf(
-            '<li class="menu-item menu-item-crm"><a href="%s">%s</a></li>',
+            '<li class="menu-item menu-item-crm"><a href="%s">%s%s</a></li>',
             esc_url(home_url('/crm/')),
+            $icon,
             esc_html__('CRM', 'peracrm')
         );
 
