@@ -18,8 +18,8 @@ $partner_photo = wp_get_attachment_image( 58382, 'large', false, array(
 		<div class="asia-partner-teaser__inner<?php if ( $partner_photo ) : ?> asia-partner-teaser__inner--with-photo<?php endif; ?>">
 			<div class="asia-partner-teaser__copy">
 				<p class="asia-partner-teaser__markets"><?php echo esc_html( pera_ml_ui( 'Mainland China · Hong Kong · Singapore', 'theme.template.page_asia_partners.markets', null, array( 'zh' => '中国大陆 · 香港 · 新加坡' ) ) ); ?></p>
-				<h2 id="asia-partner-teaser-title"><?php echo esc_html( pera_ml_ui( 'An Istanbul property partner for your clients', 'theme.asia_partners.home.heading', null, array( 'zh' => '为您的客户提供伊斯坦布尔房产顾问服务' ) ) ); ?></h2>
-				<p class="asia-partner-teaser__intro"><?php echo esc_html( pera_ml_ui( 'We support agents and private client advisers from the first shortlist through purchase and after-sales in Istanbul.', 'theme.asia_partners.home.partner_support', null, array( 'zh' => '从初步筛选房源到购置及售后，我们为房产代理和私人客户顾问提供伊斯坦布尔本地支持。' ) ) ); ?></p>
+				<h2 id="asia-partner-teaser-title"><?php echo esc_html( pera_ml_ui( 'Turkish citizenship by investment for your clients', 'theme.asia_partners.home.heading_cbi', null, array( 'zh' => '为您的客户提供土耳其投资入籍服务' ) ) ); ?></h2>
+				<p class="asia-partner-teaser__intro"><?php echo esc_html( pera_ml_ui( 'We help agents and private client advisers source Istanbul property, assess it for Turkish citizenship by investment and support clients through purchase and beyond.', 'theme.asia_partners.home.partner_support_cbi', null, array( 'zh' => '我们协助房产代理及私人客户顾问筛选伊斯坦布尔房源、核查房产是否符合土耳其投资入籍要求，并为客户提供购置及售后支持。' ) ) ); ?></p>
 				<a class="btn btn--solid btn--white asia-partner-teaser__link" href="<?php echo esc_url( $partner_url ); ?>"><?php echo esc_html( pera_ml_ui( 'Explore the partnership', 'theme.asia_partners.home.link', null, array( 'zh' => '了解合作方式' ) ) ); ?></a>
 			</div>
 			<?php if ( $partner_photo ) : ?>
