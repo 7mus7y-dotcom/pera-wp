@@ -5426,11 +5426,20 @@ body.crm-route #site-header.peracrm-shell-header.is-scrolled .peracrm-header-act
   max-width: 100%;
 }
 
+.crm-page--client-view .crm-client-reminders .crm-task-action details[open] {
+  flex: 0 0 100%;
+}
+
 .crm-page--client-view .crm-client-reminders .crm-task-action details form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
   margin-top: 8px;
 }
 
-.crm-page--client-view .crm-client-reminders .crm-task-action input[type="datetime-local"] {
+.crm-page--client-view .crm-client-reminders .crm-task-action details form label,
+.crm-page--client-view .crm-client-reminders .crm-task-action details form input:not([type="hidden"]) {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
 }
