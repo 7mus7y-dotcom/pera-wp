@@ -71,13 +71,14 @@ $new_leads_count            = $show_new_leads_pill && function_exists( 'pera_crm
     <!-- LEFT: LOGO -->
     <div class="site-branding">
       <?php
-      echo pera_get_site_logo_markup( array(
-        'link_class' => 'site-logo logo-pera',
+      $pera_header_logo = pera_get_site_logo_markup( array(
+        'link_class' => 'site-logo logo-pera site-logo--with-since',
         'aria_label' => 'Pera Property',
         'title'      => 'Pera Property',
         'home_url'   => function_exists( 'pera_ml_home_url' ) ? pera_ml_home_url() : home_url( '/' ),
         'show_since' => true,
       ) );
+      echo $pera_header_logo; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
       ?>
     </div>
 
@@ -149,12 +150,7 @@ $new_leads_count            = $show_new_leads_pill && function_exists( 'pera_crm
 
     <div class="offcanvas-top">
       <?php
-      echo pera_get_site_logo_markup( array(
-        'link_class'     => 'site-logo logo-pera',
-        'aria_label'     => 'Pera Property',
-        'title'          => 'Pera Property',
-        'fallback_width' => 250,
-      ) );
+      echo $pera_header_logo; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
       ?>
 
       <button type="button"

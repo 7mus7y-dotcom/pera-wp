@@ -1862,7 +1862,8 @@ button.pill:focus-visible {
 /* SVG must inherit (do NOT hard-force white here) */
 .site-logo.logo-pera svg,
 #site-header .site-logo.logo-pera img.custom-logo,
-#site-header .site-logo.logo-pera .pera-site-logo-image {
+#site-header .site-logo.logo-pera .pera-site-logo-image,
+.offcanvas-top .site-logo--with-since .site-logo__mark > :is(svg, img.custom-logo) {
   display: block;
   width: 200px;
   max-width: 100%;
@@ -1871,7 +1872,8 @@ button.pill:focus-visible {
   transition: color 0.35s ease;
 }
 
-#site-header .site-branding .site-logo {
+#site-header .site-branding .site-logo,
+.offcanvas-top .site-logo--with-since {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -1882,20 +1884,24 @@ button.pill:focus-visible {
   line-height: 1;
 }
 
-#site-header .site-branding .site-logo__mark {
+#site-header .site-branding .site-logo__mark,
+.offcanvas-top .site-logo--with-since .site-logo__mark {
   display: block;
 }
 
-#site-header .site-branding .site-logo__mark svg {
+#site-header .site-branding .site-logo__mark svg,
+.offcanvas-top .site-logo--with-since .site-logo__mark svg {
   display: block;
   pointer-events: none;
 }
 
-#site-header .site-branding .site-logo__mark img {
+#site-header .site-branding .site-logo__mark img,
+.offcanvas-top .site-logo--with-since .site-logo__mark img {
   pointer-events: none;
 }
 
-#site-header .site-branding .site-logo__since {
+#site-header .site-branding .site-logo__since,
+.offcanvas-top .site-logo--with-since .site-logo__since {
   display: block;
   margin-left: 0;
   font-size: 9px;
@@ -2048,7 +2054,8 @@ button.pill:focus-visible {
   }
   #site-header .site-logo.logo-pera svg,
   #site-header .site-logo.logo-pera img.custom-logo,
-  #site-header .site-logo.logo-pera .pera-site-logo-image {
+  #site-header .site-logo.logo-pera .pera-site-logo-image,
+  .offcanvas-top .site-logo--with-since .site-logo__mark > :is(svg, img.custom-logo) {
     width: 150px;
   }
 }
@@ -2255,9 +2262,9 @@ body.is-nav-open .offcanvas-backdrop {
   align-items: center;
   margin-bottom: 30px;
 }
-.offcanvas-top .site-logo.logo-pera svg,
-.offcanvas-top .site-logo.logo-pera img.custom-logo,
-.offcanvas-top .site-logo.logo-pera .pera-site-logo-image {
+.offcanvas-top .site-logo.logo-pera:not(.site-logo--with-since) svg,
+.offcanvas-top .site-logo.logo-pera:not(.site-logo--with-since) img.custom-logo,
+.offcanvas-top .site-logo.logo-pera:not(.site-logo--with-since) .pera-site-logo-image {
   width: 140px;
   max-width: 100%;
   height: auto;

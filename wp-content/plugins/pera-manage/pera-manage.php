@@ -429,16 +429,17 @@ final class Pera_Manage {
     <div class="site-branding">
       <?php
       if ( function_exists( 'pera_get_site_logo_markup' ) ) {
-          echo pera_get_site_logo_markup( array(
-              'link_class' => 'site-logo logo-pera',
+          $management_logo = pera_get_site_logo_markup( array(
+              'link_class' => 'site-logo logo-pera site-logo--with-since',
               'aria_label' => 'Pera Property management overview',
               'title' => 'Pera Property management',
               'home_url' => self::url(),
               'show_since' => true,
           ) );
       } else {
-          echo '<a class="site-logo logo-pera" href="' . esc_url( self::url() ) . '">Pera Property</a>';
+          $management_logo = '<a class="site-logo logo-pera" href="' . esc_url( self::url() ) . '">Pera Property</a>';
       }
+      echo $management_logo; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
       ?>
     </div>
     <div class="site-header__actions">
@@ -454,15 +455,7 @@ final class Pera_Manage {
 <nav id="pera-offcanvas-menu" class="offcanvas-nav" inert aria-hidden="true" aria-label="Management menu">
   <div class="offcanvas-inner">
     <div class="offcanvas-top">
-      <?php
-      if ( function_exists( 'pera_get_site_logo_markup' ) ) {
-          echo pera_get_site_logo_markup( array(
-              'link_class' => 'site-logo logo-pera',
-              'aria_label' => 'Pera Property management overview',
-              'home_url' => self::url(),
-              'show_since' => true,
-          ) );
-      }
+      <?php echo $management_logo; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
       ?>
       <button type="button" class="offcanvas-close" aria-controls="pera-offcanvas-menu" aria-label="Close management menu">&times;</button>
     </div>
