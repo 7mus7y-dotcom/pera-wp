@@ -285,7 +285,7 @@ $render_reminder_date_editor = static function ( int $reminder_id, array $remind
         return;
     }
 
-    $due_input = str_replace( ' ', 'T', substr( (string) $reminder['due_at'], 0, 16 ) );
+    $due_at = (string) $reminder['due_at'];
     ?>
     <details>
       <summary class="btn btn--ghost btn--blue"><?php esc_html_e( 'Change date', 'peracrm' ); ?></summary>
@@ -294,7 +294,14 @@ $render_reminder_date_editor = static function ( int $reminder_id, array $remind
         <input type="hidden" name="action" value="peracrm_update_reminder_due_at" />
         <input type="hidden" name="peracrm_client_id" value="<?php echo esc_attr( (string) $client_id ); ?>" />
         <input type="hidden" name="peracrm_reminder_id" value="<?php echo esc_attr( (string) $reminder_id ); ?>" />
-        <label><?php esc_html_e( 'Due date & time', 'peracrm' ); ?><input type="datetime-local" name="peracrm_due_at" value="<?php echo esc_attr( $due_input ); ?>" required /></label>
+        <label>
+          <?php esc_html_e( 'Due date', 'peracrm' ); ?>
+          <input type="date" name="peracrm_due_date" value="<?php echo esc_attr( substr( $due_at, 0, 10 ) ); ?>" required />
+        </label>
+        <label>
+          <?php esc_html_e( 'Due time', 'peracrm' ); ?>
+          <input type="time" name="peracrm_due_time" value="<?php echo esc_attr( substr( $due_at, 11, 5 ) ); ?>" required />
+        </label>
         <button type="submit" class="btn btn--solid btn--blue"><?php esc_html_e( 'Save date', 'peracrm' ); ?></button>
       </form>
     </details>
@@ -728,7 +735,7 @@ peracrm_frontend_render_shell_header();
                         $assignee_user     = $reminder_assignee_lookup[ $assignee_id ] ?? null;
                         $assignee_label    = $assignee_user instanceof WP_User ? (string) $assignee_user->display_name : __( 'Unassigned', 'peracrm' );
                         ?>
-                        <li class="<?php echo esc_attr( 0 === (int) $reminder_index ? 'crm-reminder-item crm-reminder-item--next' : 'crm-reminder-item' ); ?>" data-crm-reminder-row data-reminder-id="<?php echo esc_attr( (string) $reminder_id ); ?>">
+                        <li class="<?php echo esc_attr( 0 === (int) $reminder_index ? 'crm-reminder-item crm-reminder-item--next' : 'crm-reminder-item' ); ?>" id="crm-client-reminder-<?php echo esc_attr( (string) $reminder_id ); ?>" data-crm-reminder-row data-reminder-id="<?php echo esc_attr( (string) $reminder_id ); ?>">
                           <div class="crm-reminder-item__type"><span class="crm-chip crm-chip--neutral crm-overview-work-type"><?php
                             $reminder_type = peracrm_reminder_normalize_type( $reminder_row['task_type'] ?? '' );
                             $reminder_types = peracrm_reminder_type_options();
@@ -778,7 +785,7 @@ peracrm_frontend_render_shell_header();
                         $assignee_user     = $reminder_assignee_lookup[ $assignee_id ] ?? null;
                         $assignee_label    = $assignee_user instanceof WP_User ? (string) $assignee_user->display_name : __( 'Unassigned', 'peracrm' );
                         ?>
-                        <li class="<?php echo esc_attr( ( 0 === (int) $reminder_index && empty( $overdue_task_rows ) ) ? 'crm-reminder-item crm-reminder-item--next' : 'crm-reminder-item' ); ?>" data-crm-reminder-row data-reminder-id="<?php echo esc_attr( (string) $reminder_id ); ?>">
+                        <li class="<?php echo esc_attr( ( 0 === (int) $reminder_index && empty( $overdue_task_rows ) ) ? 'crm-reminder-item crm-reminder-item--next' : 'crm-reminder-item' ); ?>" id="crm-client-reminder-<?php echo esc_attr( (string) $reminder_id ); ?>" data-crm-reminder-row data-reminder-id="<?php echo esc_attr( (string) $reminder_id ); ?>">
                           <div class="crm-reminder-item__type"><span class="crm-chip crm-chip--neutral crm-overview-work-type"><?php
                             $reminder_type = peracrm_reminder_normalize_type( $reminder_row['task_type'] ?? '' );
                             $reminder_types = peracrm_reminder_type_options();
