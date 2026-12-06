@@ -70,23 +70,22 @@ get_header();
 		</div>
 	</section>
 
-	<section class="section asia-partners__process" aria-labelledby="asia-partners-faq">
-		<div class="container">
-			<h2 id="asia-partners-faq"><?php echo esc_html( pera_ml_ui( 'Partner questions', 'theme.template.page_asia_partners.faq_title', null, array( 'zh' => '合作伙伴常见问题' ) ) ); ?></h2>
-			<details>
-				<summary><?php echo esc_html( pera_ml_ui( 'Can we discuss a brief before introducing the client?', 'theme.template.page_asia_partners.faq_anonymous', null, array( 'zh' => '可以先讨论需求，再介绍客户吗？' ) ) ); ?></summary>
-				<p><?php echo esc_html( pera_ml_ui( 'Yes. Share the budget, timing and objectives without identifying the client. We can discuss the brief and referral terms before a formal introduction.', 'theme.template.page_asia_partners.faq_anonymous_answer', null, array( 'zh' => '可以。您可先提供预算、时间安排和目标，无需透露客户身份。我们可以在正式转介前讨论需求及合作条款。' ) ) ); ?></p>
-			</details>
-			<details>
-				<summary><?php echo esc_html( pera_ml_ui( 'Can Pera coordinate a purchase remotely?', 'theme.template.page_asia_partners.faq_remote', null, array( 'zh' => 'Pera 可以协调远程购房吗？' ) ) ); ?></summary>
-				<p><?php echo esc_html( pera_ml_ui( 'Yes. We can arrange remote viewings, coordinate purchase steps and discuss power of attorney with the client and their lawyer where appropriate.', 'theme.template.page_asia_partners.faq_remote_answer', null, array( 'zh' => '可以。我们可安排远程看房、协调购置流程，并在适当情况下与客户及其律师讨论授权委托事宜。' ) ) ); ?></p>
-			</details>
-			<details>
-				<summary><?php echo esc_html( pera_ml_ui( 'Who handles the citizenship application?', 'theme.template.page_asia_partners.faq_lawyers', null, array( 'zh' => '谁负责办理入籍申请？' ) ) ); ?></summary>
-				<p><?php echo esc_html( pera_ml_ui( 'Pera coordinates property checks and purchase documentation. Our immigration lawyers advise on personal eligibility and handle the citizenship application.', 'theme.template.page_asia_partners.faq_lawyers_answer', null, array( 'zh' => 'Pera 负责协调房产核查及购置文件。我们的移民律师就申请人的资格提供意见，并办理入籍申请。' ) ) ); ?></p>
-			</details>
+	<?php
+	// The admin preview runs on the homepage, so read the partner page's fields explicitly.
+	$faq_page = $preview ? get_page_by_path( 'asia-partners' ) : get_queried_object();
+	$faq_items = $faq_page instanceof WP_Post
+		&& 'page-asia-partners.php' === get_page_template_slug( $faq_page )
+		&& function_exists( 'pera_get_single_post_faq_v2_items' )
+		? pera_get_single_post_faq_v2_items( $faq_page->ID )
+		: array();
+	?>
+	<?php if ( $faq_items && function_exists( 'pera_render_faq_html' ) ) : ?>
+		<div class="section asia-partners__process">
+			<div class="container">
+				<?php pera_render_faq_html( $faq_items, pera_ml_ui( 'Partner questions', 'theme.template.page_asia_partners.faq_title', null, array( 'zh' => '合作伙伴常见问题' ) ) ); ?>
+			</div>
 		</div>
-	</section>
+	<?php endif; ?>
 
 	<section class="section asia-partners__contact" id="contact" aria-labelledby="asia-partners-contact-title">
 		<div class="container">
