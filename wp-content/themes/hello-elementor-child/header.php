@@ -175,8 +175,8 @@ $new_leads_count            = $show_new_leads_pill && function_exists( 'pera_crm
           $icons = array(
             'search-property-for-sale'          => 'search',
             'quick-search'                      => 'filter-sliders',
-            'search-by-district'                => 'building',
-            'search-by-region'                  => 'map',
+            'search-by-district'                => 'map',
+            'search-by-region'                  => 'folded-map',
             'istanbul-property-guides'          => 'open-book',
             'services'                          => 'key-ready',
             'turkish-citizenship-by-investment' => 'passport',
@@ -201,6 +201,7 @@ $new_leads_count            = $show_new_leads_pill && function_exists( 'pera_crm
           'theme_location' => 'main_menu_v1',
           'container'      => false,
           'menu_class'     => 'offcanvas-menu',
+          'pera_crm_icon_url' => get_stylesheet_directory_uri() . '/logos-icons/icons.svg#icon-layout-grid',
           'fallback_cb'    => false,
         ) );
         remove_filter( 'nav_menu_item_title', $menu_icon_title, 99 );
