@@ -708,4 +708,23 @@
       d="M3 3h18v18H3zM8 8h8v8H8zM3 12h5m8 0h5M12 3v5m0 8v5"/>
   </symbol>
 
+
+  <symbol id="icon-filter-sliders" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+      d="M4 6h5m4 0h7M9 3.5v5M4 12h9m4 0h3m-3-2.5v5M4 18h3m4 0h9M7 15.5v5"/>
+  </symbol>
+
+  <symbol id="icon-open-book" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
+      d="M12 6c-2-1.7-5-2.2-9-1.5v14c4-.7 7-.2 9 1.5 2-1.7 5-2.2 9-1.5v-14c-4-.7-7-.2-9 1.5Zm0 0v14"/>
+  </symbol>
+
+  <symbol id="icon-passport" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="3" width="14" height="18" rx="2"/>
+      <circle cx="12" cy="10" r="3.5"/>
+      <path d="M8.5 10h7m-3.5-3.5c-1.7 1.8-1.7 5.2 0 7 1.7-1.8 1.7-5.2 0-7M9 17h6"/>
+    </g>
+  </symbol>
+
 </svg>
