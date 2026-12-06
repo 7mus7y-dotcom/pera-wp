@@ -167,12 +167,43 @@ $new_leads_count            = $show_new_leads_pill && function_exists( 'pera_crm
 
       <div class="offcanvas-main-left">
         <?php
+        $menu_icon_title = static function ( $title, $item, $args, $depth ) {
+          if ( 0 !== $depth || 'main_menu_v1' !== ( $args->theme_location ?? '' ) ) {
+            return $title;
+          }
+
+          $icons = array(
+            'search-property-for-sale'          => 'search',
+            'quick-search'                      => 'filter-sliders',
+            'search-by-district'                => 'building',
+            'search-by-region'                  => 'map',
+            'istanbul-property-guides'          => 'open-book',
+            'services'                          => 'key-ready',
+            'turkish-citizenship-by-investment' => 'passport',
+            'about-pera'                        => 'users',
+            'contact-pera'                      => 'envelope',
+            'crm'                               => 'layout-grid',
+          );
+
+          // Read the stored menu label so the icon survives language switching.
+          $label = get_post_field( 'post_title', $item->ID, 'raw' );
+          $key = sanitize_title( $label ?: wp_strip_all_tags( $item->title ) );
+          if ( ! isset( $icons[ $key ] ) ) {
+            return $title;
+          }
+
+          $icon_url = get_stylesheet_directory_uri() . '/logos-icons/icons.svg#icon-' . $icons[ $key ];
+          return '<svg class="offcanvas-menu__icon" aria-hidden="true" focusable="false"><use href="'
+            . esc_url( $icon_url ) . '"></use></svg><span>' . $title . '</span>';
+        };
+        add_filter( 'nav_menu_item_title', $menu_icon_title, 99, 4 );
         wp_nav_menu( array(
           'theme_location' => 'main_menu_v1',
           'container'      => false,
           'menu_class'     => 'offcanvas-menu',
           'fallback_cb'    => false,
         ) );
+        remove_filter( 'nav_menu_item_title', $menu_icon_title, 99 );
         ?>
       </div>
 
