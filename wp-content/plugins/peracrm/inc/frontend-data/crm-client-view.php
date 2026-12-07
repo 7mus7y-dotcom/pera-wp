@@ -391,11 +391,7 @@ if ( ! function_exists( 'pera_crm_client_view_bucket_reminders' ) ) {
 	 */
 	function pera_crm_client_view_bucket_reminders( array $reminders ): array {
 		$timezone      = wp_timezone();
-		$now_mysql     = current_time( 'mysql' );
-		$now_ts        = function_exists( 'pera_crm_parse_local_mysql_datetime_to_ts' )
-			? pera_crm_parse_local_mysql_datetime_to_ts( $now_mysql, $timezone )
-			: strtotime( $now_mysql );
-		$now_ts        = $now_ts > 0 ? $now_ts : current_time( 'timestamp' );
+		$now_ts        = time();
 		$today_local   = current_datetime();
 		$today_start   = $today_local->setTime( 0, 0, 0 )->getTimestamp();
 		$today_end     = $today_local->setTime( 23, 59, 59 )->getTimestamp();
@@ -432,11 +428,11 @@ if ( ! function_exists( 'pera_crm_client_view_bucket_reminders' ) ) {
 				? pera_crm_format_datetime_dmy_hm( $due_ts, $timezone )
 				: wp_date( 'd/m/y H:i', $due_ts, $timezone );
 
-			if ( $due_ts >= $today_start && $due_ts <= $today_end ) {
-				$buckets['today'][] = $row;
-			} elseif ( $due_ts < $now_ts ) {
+			if ( $due_ts < $now_ts ) {
 				$buckets['overdue'][] = $row;
-			} elseif ( $due_ts > $now_ts ) {
+			} elseif ( $due_ts >= $today_start && $due_ts <= $today_end ) {
+				$buckets['today'][] = $row;
+			} else {
 				$buckets['upcoming'][] = $row;
 			}
 		}
