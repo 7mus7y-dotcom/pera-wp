@@ -214,13 +214,13 @@ function peracrm_reminders_count_overdue_by_client($client_id)
         return $cache[$client_id];
     }
 
-    $now = current_time('timestamp');
+    $now = time();
 
     if (peracrm_reminders_table_exists()) {
         global $wpdb;
 
         $table = peracrm_table('crm_reminders');
-        $now_mysql = wp_date('Y-m-d H:i:s', $now);
+        $now_mysql = current_time('mysql');
         $query = $wpdb->prepare(
             "SELECT COUNT(*) FROM {$table} WHERE client_id = %d AND status = %s AND due_at < %s",
             $client_id,
