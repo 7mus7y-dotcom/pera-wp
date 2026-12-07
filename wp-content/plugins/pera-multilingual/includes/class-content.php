@@ -15,7 +15,6 @@ final class Pera_ML_Content {
 		// dependency on its main stylesheet cannot prevent the RTL CSS loading.
 		add_action( 'wp_enqueue_scripts', array( $this, 'rtl_style' ), 110 );
 		add_shortcode( 'pera_language_switcher', array( $this, 'language_switcher' ) );
-		add_action( 'save_post', array( $this, 'stale_post' ), 20, 3 );
 		add_action( 'edited_term', array( $this, 'stale_term' ), 20 );
 	}
 	private function translated( $id, $field, $source ) {
@@ -47,14 +46,6 @@ final class Pera_ML_Content {
 		if ( ! $language || 'rtl' !== $language['direction'] ) return;
 		$dependencies = wp_style_is( 'pera-main-css', 'enqueued' ) ? array( 'pera-main-css' ) : array();
 		wp_enqueue_style( 'pera-ml-rtl', PERA_ML_URL . 'assets/css/rtl.css', $dependencies, PERA_ML_VERSION );
-	}
-	public function stale_post( $post_id, $post = null, $update = false ) {
-		if ( ! $update || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_autosave( $post_id ) || wp_is_post_revision( $post_id ) ) return;
-		$post = $post instanceof WP_Post ? $post : get_post( $post_id );
-		if ( ! $post || in_array( $post->post_status, array( 'auto-draft', 'inherit', 'trash' ), true ) ) return;
-		$post_type = get_post_type_object( $post->post_type );
-		if ( ! $post_type || empty( $post_type->public ) ) return;
-		$this->storage->mark_object_stale( 'post', (int) $post_id );
 	}
 	public function stale_term( $term_id ) { $this->storage->mark_object_stale( 'term', (int) $term_id ); }
 	public function language_switcher( $args = array() ) {

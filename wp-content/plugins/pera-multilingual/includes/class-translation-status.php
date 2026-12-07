@@ -101,7 +101,8 @@ final class Pera_ML_Translation_Status {
 			$legacy = sanitize_key( $field );
 			if ( ! $row && $legacy !== $field && isset( $rows[ $legacy ] ) ) $row = $rows[ $legacy ];
 			if ( ! $row || '' === trim( (string) $row['translated_text'] ) ) { $result['missing'][] = $field; continue; }
-			$is_stale = 'stale' === $row['status'] || ! hash_equals( (string) $row['source_hash'], hash( 'sha256', (string) $source ) );
+			// Legacy post saves marked every row stale. Compare the canonical field source instead.
+			$is_stale = ! hash_equals( (string) $row['source_hash'], hash( 'sha256', (string) $source ) );
 			if ( $is_stale ) $result['stale'][] = $field; else $result['current']++;
 		}
 		$result['existing'] = $result['current'] + count( $result['stale'] );
