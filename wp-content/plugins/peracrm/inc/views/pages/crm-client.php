@@ -1179,7 +1179,7 @@ peracrm_frontend_render_shell_header();
                   <small class="crm-inline-status" data-crm-theme-portfolio-feedback aria-live="polite"></small>
                 </div>
 
-                <section class="crm-linked-workspace__relation">
+                <section class="crm-linked-workspace__relation" data-crm-view-scope>
                   <div class="crm-inline-form crm-inline-form--between crm-linked-workspace__relation-head">
                     <h5><?php esc_html_e( 'Offers in this portfolio', 'peracrm' ); ?></h5>
                     <?php if ( ! empty( $theme_portfolio_offers ) ) : ?>
@@ -1209,14 +1209,16 @@ peracrm_frontend_render_shell_header();
                       <?php
                     };
                     ?>
-                    <div class="peracrm-theme-portfolio-offers-views" data-crm-view-scope>
+                    <div class="peracrm-theme-portfolio-offers-views">
                       <div data-crm-view="cards">
                         <ul class="crm-list peracrm-linked-properties-grid">
                           <?php foreach ( $theme_portfolio_offers as $offer_row ) :
                             $offer_property_id = (int) ( $offer_row['property_id'] ?? 0 );
+                            $offer_preview = pera_crm_client_view_property_preview( $offer_property_id );
+                            $offer_thumbnail = (string) ( $offer_preview['thumbnail'] ?? '' );
                           ?>
                           <li class="peracrm-linked-properties-grid__item">
-                            <div class="crm-linked-property-row__header"><?php $render_offer_property_title( $offer_property_id ); ?><button type="button" class="btn btn--ghost btn--blue peracrm-linked-property-unlink-btn crm-icon-btn" data-crm-theme-portfolio-remove data-property-id="<?php echo esc_attr( (string) $offer_property_id ); ?>" aria-label="<?php esc_attr_e( 'Remove property', 'peracrm' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-broken-chain"></use></svg></button></div>
+                            <div class="crm-linked-property-row__header"><?php if ( '' !== $offer_thumbnail ) : ?><img class="peracrm-theme-portfolio-offer-thumbnail" src="<?php echo esc_url( $offer_thumbnail ); ?>" width="56" height="56" alt="" loading="lazy" decoding="async"><?php endif; ?><?php $render_offer_property_title( $offer_property_id ); ?><button type="button" class="btn btn--ghost btn--blue peracrm-linked-property-unlink-btn crm-icon-btn" data-crm-theme-portfolio-remove data-property-id="<?php echo esc_attr( (string) $offer_property_id ); ?>" aria-label="<?php esc_attr_e( 'Remove property', 'peracrm' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-broken-chain"></use></svg></button></div>
                             <div class="crm-portfolio-facts-summary" aria-label="<?php esc_attr_e( 'Theme offer facts summary', 'peracrm' ); ?>">
                               <p class="crm-portfolio-facts-summary__line"><span class="crm-portfolio-facts-summary__label"><?php esc_html_e( 'Type', 'peracrm' ); ?></span> <?php echo esc_html( (string) ( $offer_row['offer_type'] ?? '—' ) ); ?> <span aria-hidden="true">•</span> <span class="crm-portfolio-facts-summary__label"><?php esc_html_e( 'Floor', 'peracrm' ); ?></span> <?php echo esc_html( (string) ( $offer_row['floor'] ?? '—' ) ); ?></p>
                               <p class="crm-portfolio-facts-summary__line"><?php echo esc_html( '' !== (string) ( $offer_row['net_size'] ?? '' ) ? (string) $offer_row['net_size'] . 'm²' : '—' ); ?> / <?php echo esc_html( '' !== (string) ( $offer_row['gross_size'] ?? '' ) ? (string) $offer_row['gross_size'] . 'm²' : '—' ); ?> <span aria-hidden="true">•</span> <?php echo esc_html( $format_price_or_dash( (string) ( $offer_row['list_price'] ?? '' ) ) ); ?> / <?php echo esc_html( $format_price_or_dash( (string) ( $offer_row['cash_price'] ?? '' ) ) ); ?></p>
