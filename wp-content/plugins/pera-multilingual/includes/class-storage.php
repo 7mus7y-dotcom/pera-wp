@@ -67,6 +67,9 @@ final class Pera_ML_Storage {
 		}
 		if ( empty( $cached ) ) return null;
 		$cached['is_stale'] = '' !== $source && ! hash_equals( $cached['source_hash'], hash( 'sha256', $source ) );
+		if ( 'post' === $object_type && '' !== $source && in_array( $cached['status'] ?? '', array( 'current', 'stale' ), true ) ) {
+			$cached['status'] = $cached['is_stale'] ? 'stale' : 'current';
+		}
 		return $cached;
 	}
 
