@@ -1192,22 +1192,31 @@ peracrm_frontend_render_shell_header();
                   <?php if ( empty( $theme_portfolio_offers ) ) : ?>
                     <p><?php esc_html_e( 'No offers found for selected properties.', 'peracrm' ); ?></p>
                   <?php else : ?>
+                    <?php
+                    $offer_property_labels = array_column( $theme_portfolio_properties, 'label', 'property_id' );
+                    $render_offer_property_title = static function ( int $property_id ) use ( $offer_property_labels ): void {
+                      $label = (string) ( $offer_property_labels[ $property_id ] ?? '' );
+                      $title = '' !== $label ? $label : sprintf( __( 'Property #%d', 'peracrm' ), $property_id );
+                      $url = $property_id > 0 ? pera_crm_client_view_with_target_blog( static function () use ( $property_id ): string {
+                        return (string) get_permalink( $property_id );
+                      } ) : '';
+                      ?>
+                      <?php if ( '' !== $url ) : ?>
+                        <a class="crm-linked-property-link" href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $title ); ?></a>
+                      <?php else : ?>
+                        <span class="crm-linked-property-link"><?php echo esc_html( $title ); ?></span>
+                      <?php endif; ?>
+                      <?php
+                    };
+                    ?>
                     <div class="peracrm-theme-portfolio-offers-views" data-crm-view-scope>
                       <div data-crm-view="cards">
                         <ul class="crm-list peracrm-linked-properties-grid">
                           <?php foreach ( $theme_portfolio_offers as $offer_row ) :
                             $offer_property_id = (int) ( $offer_row['property_id'] ?? 0 );
-                            $offer_property_label = '';
-                            foreach ( $theme_portfolio_properties as $property_lookup ) {
-                              if ( (int) ( $property_lookup['property_id'] ?? 0 ) === $offer_property_id ) {
-                                $offer_property_label = (string) ( $property_lookup['label'] ?? '' );
-                                break;
-                              }
-                            }
-                            $offer_property_display = '' !== $offer_property_label ? $offer_property_label : sprintf( __( 'Property #%d', 'peracrm' ), $offer_property_id );
                           ?>
                           <li class="peracrm-linked-properties-grid__item">
-                            <div class="crm-linked-property-row__header"><span class="crm-linked-property-link"><?php echo esc_html( $offer_property_display ); ?></span><button type="button" class="btn btn--ghost btn--blue peracrm-linked-property-unlink-btn crm-icon-btn" data-crm-theme-portfolio-remove data-property-id="<?php echo esc_attr( (string) $offer_property_id ); ?>" aria-label="<?php esc_attr_e( 'Remove property', 'peracrm' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-broken-chain"></use></svg></button></div>
+                            <div class="crm-linked-property-row__header"><?php $render_offer_property_title( $offer_property_id ); ?><button type="button" class="btn btn--ghost btn--blue peracrm-linked-property-unlink-btn crm-icon-btn" data-crm-theme-portfolio-remove data-property-id="<?php echo esc_attr( (string) $offer_property_id ); ?>" aria-label="<?php esc_attr_e( 'Remove property', 'peracrm' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-broken-chain"></use></svg></button></div>
                             <div class="crm-portfolio-facts-summary" aria-label="<?php esc_attr_e( 'Theme offer facts summary', 'peracrm' ); ?>">
                               <p class="crm-portfolio-facts-summary__line"><span class="crm-portfolio-facts-summary__label"><?php esc_html_e( 'Type', 'peracrm' ); ?></span> <?php echo esc_html( (string) ( $offer_row['offer_type'] ?? '—' ) ); ?> <span aria-hidden="true">•</span> <span class="crm-portfolio-facts-summary__label"><?php esc_html_e( 'Floor', 'peracrm' ); ?></span> <?php echo esc_html( (string) ( $offer_row['floor'] ?? '—' ) ); ?></p>
                               <p class="crm-portfolio-facts-summary__line"><?php echo esc_html( '' !== (string) ( $offer_row['net_size'] ?? '' ) ? (string) $offer_row['net_size'] . 'm²' : '—' ); ?> / <?php echo esc_html( '' !== (string) ( $offer_row['gross_size'] ?? '' ) ? (string) $offer_row['gross_size'] . 'm²' : '—' ); ?> <span aria-hidden="true">•</span> <?php echo esc_html( $format_price_or_dash( (string) ( $offer_row['list_price'] ?? '' ) ) ); ?> / <?php echo esc_html( $format_price_or_dash( (string) ( $offer_row['cash_price'] ?? '' ) ) ); ?></p>
@@ -1238,16 +1247,9 @@ peracrm_frontend_render_shell_header();
                             <tbody>
                               <?php foreach ( $theme_portfolio_offers as $offer_row ) :
                                 $offer_property_id = (int) ( $offer_row['property_id'] ?? 0 );
-                                $offer_property_label = '';
-                                foreach ( $theme_portfolio_properties as $property_lookup ) {
-                                  if ( (int) ( $property_lookup['property_id'] ?? 0 ) === $offer_property_id ) {
-                                    $offer_property_label = (string) ( $property_lookup['label'] ?? '' );
-                                    break;
-                                  }
-                                }
                               ?>
                               <tr>
-                                <td class="crm-table__cell--primary"><?php echo esc_html( '' !== $offer_property_label ? $offer_property_label : sprintf( __( 'Property #%d', 'peracrm' ), $offer_property_id ) ); ?></td>
+                                <td class="crm-table__cell--primary"><?php $render_offer_property_title( $offer_property_id ); ?></td>
                                 <td><?php echo esc_html( (string) ( $offer_row['offer_type'] ?? '—' ) ); ?></td>
                                 <td><?php echo esc_html( (string) ( $offer_row['floor'] ?? '—' ) ); ?></td>
                                 <td><?php echo esc_html( '' !== (string) ( $offer_row['net_size'] ?? '' ) ? (string) $offer_row['net_size'] . 'm²' : '—' ); ?></td>
