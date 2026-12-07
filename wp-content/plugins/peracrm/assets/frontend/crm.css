@@ -6002,6 +6002,36 @@ body.crm-route #site-header.peracrm-shell-header.is-scrolled .peracrm-header-act
   flex: 0 0 auto;
 }
 
+.crm-page--client-view [data-crm-theme-portfolio] .peracrm-theme-portfolio-offers-toggle .btn[aria-pressed="true"] {
+  background: var(--brand, #002d72);
+  border-color: var(--brand, #002d72);
+  color: #ffffff;
+}
+
+.crm-page--client-view [data-crm-theme-portfolio] .peracrm-theme-portfolio-offers-toggle .btn[aria-pressed="false"] {
+  background: #ffffff;
+  border-color: #cfd8e3;
+  color: var(--brand, #002d72);
+}
+
+.crm-page--client-view [data-crm-theme-portfolio] .peracrm-theme-portfolio-offers-toggle .btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.crm-page--client-view .peracrm-theme-portfolio-offer-thumbnail {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.crm-page--client-view .peracrm-theme-portfolio-offer-thumbnail + .crm-linked-property-link {
+  flex: 1;
+  min-width: 0;
+}
+
 .crm-page--client-view .peracrm-theme-portfolio-offers-table__notes {
   width: 72px;
   min-width: 72px;
@@ -7309,16 +7339,16 @@ body.crm-route .crm-page--client-view .peracrm-linked-property-unlink-btn:hover 
     color: var(--btn-color, var(--brand, #002d72));
   }
 
-  .crm-page--client-view [data-crm-theme-portfolio] .peracrm-theme-portfolio-offers-toggle .btn--ghost {
-    background: var(--btn-color, var(--brand, #002d72));
-    border-color: var(--btn-color, var(--brand, #002d72));
-    color: #f8fafc;
+  .crm-page--client-view [data-crm-theme-portfolio] .peracrm-theme-portfolio-offers-toggle .btn[aria-pressed="true"] {
+    background: var(--brand, #002d72);
+    border-color: #7798c5;
+    color: #ffffff;
   }
 
-  .crm-page--client-view [data-crm-theme-portfolio] .peracrm-theme-portfolio-offers-toggle .btn--solid {
-    background: var(--btn-color, var(--brand, #002d72));
-    border-color: var(--btn-color, var(--brand, #002d72));
-    color: #f8fafc;
+  .crm-page--client-view [data-crm-theme-portfolio] .peracrm-theme-portfolio-offers-toggle .btn[aria-pressed="false"] {
+    background: #0b1220;
+    border-color: #64748b;
+    color: #cbd5e1;
   }
 
   .crm-page input:not([type="hidden"]),
