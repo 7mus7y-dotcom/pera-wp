@@ -157,20 +157,23 @@
       cfg.statuses[e.status]
     );
   }
-  function eventButton(e, zone, compact = false) {
-    const text = compact
-      ? local(e.start_at, zone).slice(11) +
-        " · " +
-        (e.restricted ? "Reserved" : e.title || cfg.types[e.type]) +
-        "\n" +
-        (e.restricted ? "" : e.client_name + "\n") +
-        e.advisor_name +
-        " · " +
-        cfg.statuses[e.status]
-      : summary(e, zone);
+  function eventButton(e, zone, compact = false, date = "") {
+    const description = summary(e, zone);
+    let text = description;
+    if (compact) {
+      const start = local(e.start_at, zone);
+      const label = e.restricted ? "Reserved" : e.title || cfg.types[e.type];
+      if (date) {
+        text = (start.slice(0, 10) === date ? start.slice(11) + " " : "") + label;
+      } else {
+        text = start.slice(11) + " · " + label + "\n" +
+          (e.restricted ? "" : e.client_name + "\n") +
+          e.advisor_name + " · " + cfg.statuses[e.status];
+      }
+    }
     const b = button(text, () => details(e.id), "appointment-event");
-    b.setAttribute("aria-label", summary(e, zone));
-    b.title = summary(e, zone);
+    b.setAttribute("aria-label", description);
+    b.title = description;
     b.dataset.status = e.status;
     return b;
   }
@@ -929,6 +932,11 @@
       f = filters.elements,
       content = $("[data-calendar-content]", calendar),
       message = $("[data-calendar-message]", calendar);
+    const monthLabel = new Intl.DateTimeFormat(document.documentElement.lang || "en", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
     let events = [],
       current,
       sequence = 0,
@@ -940,7 +948,9 @@
       current = period(f.date.value, f.view.value);
       message.textContent = "Loading…";
       $("[data-calendar-heading]", calendar).textContent =
-        current.start + " – " + addDays(current.end, -1);
+        f.view.value === "month"
+          ? monthLabel.format(day(current.start))
+          : current.start + " – " + addDays(current.end, -1);
       try {
         let offset = 0,
           all = [],
@@ -974,9 +984,8 @@
     }
     function render() {
       content.replaceChildren();
-      const mobile = matchMedia("(max-width: 680px)").matches;
       const view = f.view.value;
-      if (view === "list" || mobile) {
+      if (view === "list") {
         const list = el("div", undefined, "appointment-list");
         events.forEach((e) => {
           const row = el("div", undefined, "appointment-history-row");
@@ -995,6 +1004,12 @@
           current.start,
           -((day(current.start).getUTCDay() + 6) % 7),
         );
+        const today = local(new Date().toISOString(), f.timezone.value).slice(0, 10);
+        const datedEvents = events.map((event) => ({
+          event,
+          start: local(event.start_at, f.timezone.value).slice(0, 10),
+          end: local(new Date(event.end_at).getTime() - 1, f.timezone.value).slice(0, 10),
+        }));
         ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].forEach((d) =>
           grid.append(el("div", d, "appointment-month-heading")),
         );
@@ -1004,16 +1019,18 @@
           date = addDays(date, 1)
         ) {
           const cell = el("section", undefined, "appointment-month-day");
-          cell.append(el("h3", date.slice(5)));
-          events
-            .filter(
-              (e) =>
-                local(e.start_at, f.timezone.value).slice(0, 10) <= date &&
-                local(e.end_at, f.timezone.value).slice(0, 10) >= date,
-            )
-            .forEach((e) =>
-              cell.append(eventButton(e, f.timezone.value, true)),
-            );
+          const heading = el("h3", String(day(date).getUTCDate()));
+          if (date === today) heading.setAttribute("aria-current", "date");
+          cell.append(heading);
+          if (date < current.start || date >= current.end) {
+            cell.classList.add("appointment-month-day--outside");
+          } else {
+            datedEvents.forEach(({ event, start, end }) => {
+              if (start <= date && end >= date) {
+                cell.append(eventButton(event, f.timezone.value, true, date));
+              }
+            });
+          }
           grid.append(cell);
         }
         content.append(grid);
@@ -1109,7 +1126,6 @@
         load();
       },
     );
-    matchMedia("(max-width: 680px)").addEventListener("change", () => render());
     document.addEventListener("peracrm:appointment-saved", load);
     load();
     const query = new URLSearchParams(location.search);
