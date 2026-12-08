@@ -121,6 +121,21 @@ module.exports = async function ({ browser, evidence = "/evidence" }) {
       .click();
   await page.waitForFunction(() => !document.querySelector("dialog[open]"));
   await page.goto(target + "/crm/client/" + fixture.client + "/");
+  const timeline = page.locator('[data-crm-panel="timeline"]');
+  const bookingsFilter = timeline.getByRole("link", { name: "Appointments", exact: true });
+  const booking = timeline.locator(".crm-client-timeline__item")
+    .filter({ hasText: "Appointment made" })
+    .filter({ hasText: "Browser appointment" });
+  await booking.waitFor({ state: "attached" });
+  await bookingsFilter.click();
+  await bookingsFilter.and(timeline.locator('[aria-current="true"]')).waitFor();
+  assert.equal(
+    await timeline.locator(".crm-client-timeline__item .crm-chip").evaluateAll(
+      (chips) => chips.every((chip) => chip.textContent.trim() === "Appointment"),
+    ),
+    true,
+  );
+
   await page
     .locator("[data-appointment-history] .appointment-event")
     .first()
@@ -151,6 +166,11 @@ module.exports = async function ({ browser, evidence = "/evidence" }) {
       .getByRole("button", { name: "Confirm intentional overlap", exact: true })
       .click();
   await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+  await timeline.locator(".crm-client-timeline__item")
+    .filter({ hasText: "Appointment Updated" })
+    .filter({ hasText: "Browser appointment" })
+    .waitFor({ state: "attached" });
+  assert.equal(await bookingsFilter.getAttribute("aria-current"), "true");
   await page
     .locator('select[name="lead_pipeline_stage"]')
     .selectOption("viewing_arranged");
