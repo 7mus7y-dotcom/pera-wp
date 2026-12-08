@@ -688,7 +688,12 @@
   async function refreshClient(clientId, pipeline) {
     if (!$("[data-appointment-history]")) return;
     try {
-      const data = await api({ operation: "refresh", client_id: clientId });
+      const filter = $('[data-crm-timeline-filter][aria-current="true"]');
+      const data = await api({
+        operation: "refresh",
+        client_id: clientId,
+        timeline_filter: filter?.dataset.crmTimelineFilter,
+      });
       const parsed = new DOMParser();
       for (const name of pipeline ? ["status", "timeline"] : ["timeline"]) {
         const current = $('[data-crm-panel="' + name + '"]');
