@@ -243,3 +243,37 @@
   margin: 0;
   flex: 0 0 auto;
 }
+
+.crm-page--appointments .crm-layout__main {
+  min-width: 0;
+}
+.appointment-month-day--outside {
+  background: var(--surface-soft);
+}
+.appointment-month-day h3[aria-current="date"] {
+  width: fit-content;
+  padding-inline: 5px;
+  border-radius: 4px;
+  background: var(--surface-muted);
+  outline: 1px solid var(--brand);
+}
+.appointment-month-day .appointment-event {
+  padding: 4px;
+  line-height: 1.25;
+}
+@media (max-width: 680px) {
+  .appointment-month-heading {
+    padding: 4px 2px;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+  .appointment-month-day {
+    min-height: 64px;
+    padding: 2px;
+  }
+  .appointment-month-day .appointment-event {
+    padding: 3px 2px;
+    min-height: 28px;
+    font-size: 0.7rem;
+  }
+}
