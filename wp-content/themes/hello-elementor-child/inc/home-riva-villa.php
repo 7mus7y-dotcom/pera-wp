@@ -60,8 +60,8 @@ function pera_home_riva_villa(): void {
 				<?php echo $image; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress attachment markup. ?>
 				<div class="home-riva-villa__copy">
 					<p class="home-riva-villa__location">Riva, Beykoz</p>
-					<h2 id="home-riva-villa-title">Riva’da özel havuzlu satılık villa</h2>
-					<p>Orman, nehir ve deniz manzaralı, özel bahçeli ve 350 m² brüt kullanım alanına sahip 5+1 villa.</p>
+					<h2 id="home-riva-villa-title">Düşler Vadisi</h2>
+					<p>Özel havuzlu ve bahçeli 5+1 satılık villa. 350 m² brüt alan, orman, nehir ve deniz manzarası.</p>
 					<span class="pill pill--brand pill--sm">Villayı inceleyin &rarr;</span>
 				</div>
 			</a>
