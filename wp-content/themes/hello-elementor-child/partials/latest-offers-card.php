@@ -18,7 +18,7 @@ $type           = isset( $card['type'] ) ? (string) $card['type'] : '—';
 $floor          = isset( $card['floor'] ) ? (string) $card['floor'] : '';
 $net_sqm        = isset( $card['net_sqm'] ) ? (string) $card['net_sqm'] : '—';
 $gross_sqm      = isset( $card['gross_sqm'] ) ? (string) $card['gross_sqm'] : '—';
-$list_price     = isset( $card['list_price'] ) ? (string) $card['list_price'] : '—';
+$list_price     = trim( (string) ( $card['list_price'] ?? '' ) );
 $cash_price     = isset( $card['cash_price'] ) ? (string) $card['cash_price'] : '—';
 $notes          = isset( $card['notes'] ) ? (string) $card['notes'] : '';
 $floor_plan_url = isset( $card['floor_plan_url'] ) ? (string) $card['floor_plan_url'] : '';
@@ -49,7 +49,9 @@ $whatsapp_type  = 'citizenship_property_card' === $card_context ? 'citizenship_p
 
 	<div class="pera-latest-offer-card__summary">
 		<p class="pera-latest-offer-card__heading"><?php echo esc_html( pera_ml_ui( 'Apartment details', 'theme.partials.latest-offers-card.apartment_details' ) ); ?></p>
-		<p class="pera-latest-offer-card__list"><?php echo esc_html( sprintf( pera_ml_ui( 'List price: %s', 'theme.partials.latest-offers-card.list_price_value' ), $list_price ) ); ?></p>
+		<?php if ( '' !== $list_price && '—' !== $list_price ) : ?>
+			<p class="pera-latest-offer-card__list"><?php echo esc_html( sprintf( pera_ml_ui( 'List price: %s', 'theme.partials.latest-offers-card.list_price_value' ), $list_price ) ); ?></p>
+		<?php endif; ?>
 		<p class="pera-latest-offer-card__cash"><?php echo esc_html( sprintf( pera_ml_ui( 'Cash price: %s', 'theme.partials.latest-offers-card.cash_price_value' ), $cash_price ) ); ?></p>
 		<p class="pera-latest-offer-card__meta">
 			<span><?php echo esc_html( sprintf( pera_ml_ui( 'Type: %s', 'theme.partials.latest-offers-card.type_value' ), $type ) ); ?></span>
