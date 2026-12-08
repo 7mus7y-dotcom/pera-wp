@@ -187,6 +187,7 @@ module.exports = async function ({ browser, evidence = "/evidence" }) {
   for (const [name, width, height, dark] of [
     ["desktop", 1440, 1000, false],
     ["tablet", 820, 1000, false],
+    ["small-mobile", 320, 720, false],
     ["mobile", 390, 844, false],
     ["mobile-dark", 390, 844, true],
   ]) {
@@ -207,11 +208,28 @@ module.exports = async function ({ browser, evidence = "/evidence" }) {
       )),
       name + " horizontal overflow",
     );
+    assert(
+      await page.locator(".appointment-calendar-controls").evaluate((controls) => {
+        const row = controls.getBoundingClientRect();
+        const buttons = [...controls.querySelectorAll("button")].map(
+          (button) => button.getBoundingClientRect(),
+        );
+        return buttons.length === 4 && buttons.every(
+          (rect) => Math.abs(rect.top - buttons[0].top) < 1 && rect.right <= row.right + 1,
+        );
+      }),
+      name + " calendar navigation fits on one row",
+    );
     await page.screenshot({
       path: evidence + "/appointments-" + name + ".png",
       fullPage: true,
     });
   }
+  await page.locator(".appointment-month .appointment-event").first().click();
+  await dialog.getByRole("heading", { name: "Schedule", exact: true }).waitFor();
+  await dialog.getByRole("heading", { name: "Client", exact: true }).waitFor();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
   await page
     .getByRole("button", { name: "New appointment", exact: true })
     .click();
