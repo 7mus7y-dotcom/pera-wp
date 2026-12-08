@@ -317,7 +317,7 @@ if ( ! function_exists( 'pera_crm_client_view_prepare_timeline_items' ) ) {
 if ( ! function_exists( 'pera_crm_client_view_timeline_items' ) ) {
 	function pera_crm_client_view_timeline_items( int $client_id, string $filter = 'all', int $limit = 50 ): array {
 		$filter = sanitize_key( $filter );
-		if ( ! in_array( $filter, array( 'all', 'activity', 'notes', 'reminders' ), true ) ) {
+		if ( ! in_array( $filter, array( 'all', 'activity', 'notes', 'reminders', 'appointments' ), true ) ) {
 			$filter = 'all';
 		}
 
@@ -450,9 +450,9 @@ if ( ! function_exists( 'pera_crm_client_view_bucket_reminders' ) ) {
 }
 
 if ( ! function_exists( 'pera_crm_client_view_load_data' ) ) {
-	function pera_crm_client_view_load_data( int $client_id ): array {
+	function pera_crm_client_view_load_data( int $client_id, ?string $timeline_filter_override = null ): array {
 		return (array) pera_crm_client_view_with_target_blog(
-			static function () use ( $client_id ) {
+			static function () use ( $client_id, $timeline_filter_override ) {
 				$client  = get_post( $client_id );
 				$profile = function_exists( 'peracrm_client_get_profile' ) ? peracrm_client_get_profile( $client_id ) : array();
 				$party   = function_exists( 'peracrm_party_get' ) ? peracrm_party_get( $client_id ) : array();
@@ -494,7 +494,8 @@ if ( ! function_exists( 'pera_crm_client_view_load_data' ) ) {
 
 				$open_reminders = function_exists( 'peracrm_reminders_count_open_by_client' ) ? (int) peracrm_reminders_count_open_by_client( $client_id ) : 0;
 				$overdue        = function_exists( 'peracrm_reminders_count_overdue_by_client' ) ? (int) peracrm_reminders_count_overdue_by_client( $client_id ) : 0;
-				$timeline_filter = isset( $_GET['peracrm_timeline'] ) ? sanitize_key( wp_unslash( (string) $_GET['peracrm_timeline'] ) ) : 'all'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				$requested_filter = $timeline_filter_override ?? ( isset( $_GET['peracrm_timeline'] ) ? wp_unslash( (string) $_GET['peracrm_timeline'] ) : 'all' );
+				$timeline_filter = peracrm_timeline_sanitize_type( $requested_filter ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 				$timeline = pera_crm_client_view_timeline_items( $client_id, $timeline_filter, 50 );
 
 				$last_activity_ts = isset( $health['last_activity_ts'] ) ? (int) $health['last_activity_ts'] : 0;
@@ -1790,7 +1791,7 @@ if ( ! function_exists( 'pera_crm_property_search_ajax' ) ) {
 add_action( 'wp_ajax_pera_crm_property_search', 'pera_crm_property_search_ajax' );
 
 if ( ! function_exists( 'pera_crm_client_view_render_full_html' ) ) {
-	function pera_crm_client_view_render_full_html( int $client_id ): string {
+	function pera_crm_client_view_render_full_html( int $client_id, ?string $timeline_filter_override = null ): string {
 		$template = function_exists( 'peracrm_frontend_view_path' ) ? peracrm_frontend_view_path( 'pages/crm-client.php' ) : '';
 		if ( '' === $template || ! file_exists( $template ) ) {
 			return '';
