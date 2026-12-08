@@ -161,11 +161,13 @@ function peracrm_timeline_get_items($client_id, $limit = 50, $type = 'all')
         $reminders = peracrm_reminders_list_for_client($client_id, $limit, 0, null);
     }
 
-    if (($type === 'all' || $type === 'activity')
+    if (in_array($type, ['all', 'activity', 'appointments'], true)
         && function_exists('peracrm_activity_table_exists')
         && peracrm_activity_table_exists()
         && function_exists('peracrm_activity_list')) {
-        $activity = peracrm_activity_list($client_id, $limit, 0, null);
+        $activity = $type === 'appointments'
+            ? peracrm_activity_list($client_id, $limit, 0, 'appointment_', true)
+            : peracrm_activity_list($client_id, $limit);
     }
 
     $user_ids = peracrm_timeline_collect_user_ids($notes, $reminders, $activity);
@@ -204,7 +206,7 @@ function peracrm_timeline_get_items($client_id, $limit = 50, $type = 'all')
 function peracrm_timeline_sanitize_type($type)
 {
     $type = sanitize_key((string) $type);
-    $allowed = ['all', 'activity', 'notes', 'reminders'];
+    $allowed = ['all', 'activity', 'notes', 'reminders', 'appointments'];
 
     return in_array($type, $allowed, true) ? $type : 'all';
 }
@@ -250,7 +252,7 @@ function peracrm_timeline_missing_sources($type)
 {
     $messages = [];
 
-    if (($type === 'all' || $type === 'activity')
+    if (in_array($type, ['all', 'activity', 'appointments'], true)
         && (!function_exists('peracrm_activity_table_exists') || !peracrm_activity_table_exists())) {
         $messages[] = 'Activity table not available.';
     }
@@ -394,6 +396,7 @@ function peracrm_timeline_normalize_activity(array $event, array $user_map)
     }
 
     $event_type = isset($event['event_type']) ? (string) $event['event_type'] : '';
+    $is_appointment = strpos($event_type, 'appointment_') === 0;
     $title = function_exists('peracrm_admin_activity_label')
         ? peracrm_admin_activity_label($event_type)
         : ($event_type !== '' ? ucfirst($event_type) : 'Activity');
@@ -430,9 +433,11 @@ function peracrm_timeline_normalize_activity(array $event, array $user_map)
                 $enquiry_details_html = peracrm_timeline_render_enquiry_details($payload);
             }
 
-            if (strpos($event_type, 'appointment_') === 0) {
-                $title = ucwords(str_replace('_', ' ', $event_type));
-                $detail = '#' . (int)($payload['appointment_id'] ?? 0);
+            if ($is_appointment) {
+                $detail = trim((string) ($payload['title'] ?? ''));
+                if ($detail === '') {
+                    $detail = '#' . (int) ($payload['appointment_id'] ?? 0);
+                }
                 if (!empty($payload['start_at']) && !empty($payload['timezone'])) {
                     try {
                         $local = new DateTimeImmutable($payload['start_at'], new DateTimeZone('UTC'));
@@ -489,8 +494,14 @@ function peracrm_timeline_normalize_activity(array $event, array $user_map)
         }
     }
 
+    if ($is_appointment) {
+        $title = $event_type === 'appointment_created'
+            ? __('Appointment made', 'peracrm')
+            : ucwords(str_replace('_', ' ', $event_type));
+    }
+
     $item = [
-        'type' => 'activity',
+        'type' => $is_appointment ? 'appointment' : 'activity',
         'ts' => $timestamp,
         'title' => $title,
         'detail' => $detail,
@@ -498,7 +509,7 @@ function peracrm_timeline_normalize_activity(array $event, array $user_map)
         'icon' => 'activity',
     ];
 
-    if (!empty($payload_for_context)) {
+    if (!$is_appointment && !empty($payload_for_context)) {
         $item['event_payload'] = $payload_for_context;
     }
 
@@ -770,6 +781,7 @@ function peracrm_timeline_type_label($type)
         'activity' => 'Activity',
         'note' => 'Note',
         'reminder' => 'Reminder',
+        'appointment' => __('Appointment', 'peracrm'),
     ];
 
     return isset($labels[$type]) ? $labels[$type] : 'Item';

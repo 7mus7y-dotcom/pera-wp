@@ -7,7 +7,13 @@ peracrm_frontend_render_shell_header();
 <?php peracrm_frontend_render_partial('crm-header',['title'=>__('Appointments','peracrm'),'description'=>__('Shared team calendar','peracrm'),'active_view'=>'appointments']); ?>
 <section class="content-panel"><div class="content-panel-box border-dm crm-layout"><div class="crm-layout__main">
 <section class="crm-panel-surface crm-section" data-appointment-calendar>
-  <div class="appointment-toolbar"><button type="button" class="btn btn--solid btn--blue" data-appointment-new="0">New appointment</button><button type="button" class="btn btn--ghost btn--blue" data-calendar-prev aria-label="Previous period">←</button><button type="button" class="btn btn--ghost btn--blue" data-calendar-today>Today</button><button type="button" class="btn btn--ghost btn--blue" data-calendar-next aria-label="Next period">→</button><h2 class="crm-section__title" data-calendar-heading></h2></div>
+  <div class="appointment-toolbar appointment-calendar-controls" role="group" aria-label="Calendar navigation">
+    <button type="button" class="btn btn--solid btn--blue" data-appointment-new="0">New appointment</button>
+    <button type="button" class="btn btn--ghost btn--blue" data-calendar-prev aria-label="Previous period">←</button>
+    <button type="button" class="btn btn--ghost btn--blue" data-calendar-today>Today</button>
+    <button type="button" class="btn btn--ghost btn--blue" data-calendar-next aria-label="Next period">→</button>
+  </div>
+  <h2 class="crm-section__title appointment-calendar-heading" data-calendar-heading></h2>
   <form class="appointment-toolbar" data-calendar-filters>
     <label>View <select name="view"><option value="day">Day</option><option value="week">Week</option><option value="month" selected>Month</option><option value="list">List</option></select></label>
     <label>Date <input type="date" name="date" required></label>

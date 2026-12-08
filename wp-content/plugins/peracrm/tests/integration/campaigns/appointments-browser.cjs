@@ -121,6 +121,21 @@ module.exports = async function ({ browser, evidence = "/evidence" }) {
       .click();
   await page.waitForFunction(() => !document.querySelector("dialog[open]"));
   await page.goto(target + "/crm/client/" + fixture.client + "/");
+  const timeline = page.locator('[data-crm-panel="timeline"]');
+  const bookingsFilter = timeline.getByRole("link", { name: "Appointments", exact: true });
+  const booking = timeline.locator(".crm-client-timeline__item")
+    .filter({ hasText: "Appointment made" })
+    .filter({ hasText: "Browser appointment" });
+  await booking.waitFor({ state: "attached" });
+  await bookingsFilter.click();
+  await bookingsFilter.and(timeline.locator('[aria-current="true"]')).waitFor();
+  assert.equal(
+    await timeline.locator(".crm-client-timeline__item .crm-chip").evaluateAll(
+      (chips) => chips.every((chip) => chip.textContent.trim() === "Appointment"),
+    ),
+    true,
+  );
+
   await page
     .locator("[data-appointment-history] .appointment-event")
     .first()
@@ -151,6 +166,11 @@ module.exports = async function ({ browser, evidence = "/evidence" }) {
       .getByRole("button", { name: "Confirm intentional overlap", exact: true })
       .click();
   await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+  await timeline.locator(".crm-client-timeline__item")
+    .filter({ hasText: "Appointment Updated" })
+    .filter({ hasText: "Browser appointment" })
+    .waitFor({ state: "attached" });
+  assert.equal(await bookingsFilter.getAttribute("aria-current"), "true");
   await page
     .locator('select[name="lead_pipeline_stage"]')
     .selectOption("viewing_arranged");
@@ -187,6 +207,7 @@ module.exports = async function ({ browser, evidence = "/evidence" }) {
   for (const [name, width, height, dark] of [
     ["desktop", 1440, 1000, false],
     ["tablet", 820, 1000, false],
+    ["small-mobile", 320, 720, false],
     ["mobile", 390, 844, false],
     ["mobile-dark", 390, 844, true],
   ]) {
@@ -201,17 +222,37 @@ module.exports = async function ({ browser, evidence = "/evidence" }) {
     await page.evaluate(() => new Promise(resolve => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     }));
+    const overflow = await page.evaluate(() => {
+      if (document.documentElement.scrollWidth <= innerWidth + 1) return null;
+      const elements = [...document.querySelectorAll("body *")]
+        .filter((element) => element.getBoundingClientRect().right > innerWidth + 1)
+        .slice(0, 12)
+        .map((element) => element.id || element.getAttribute("class") || element.tagName);
+      return { viewport: innerWidth, page: document.documentElement.scrollWidth, elements };
+    });
+    assert.equal(overflow, null, name + " horizontal overflow: " + JSON.stringify(overflow));
     assert(
-      !(await page.evaluate(
-        () => document.documentElement.scrollWidth > innerWidth + 1,
-      )),
-      name + " horizontal overflow",
+      await page.locator(".appointment-calendar-controls").evaluate((controls) => {
+        const row = controls.getBoundingClientRect();
+        const buttons = [...controls.querySelectorAll("button")].map(
+          (button) => button.getBoundingClientRect(),
+        );
+        return buttons.length === 4 && buttons.every(
+          (rect) => Math.abs(rect.top - buttons[0].top) < 1 && rect.right <= row.right + 1,
+        );
+      }),
+      name + " calendar navigation fits on one row",
     );
     await page.screenshot({
       path: evidence + "/appointments-" + name + ".png",
       fullPage: true,
     });
   }
+  await page.locator(".appointment-month .appointment-event").first().click();
+  await dialog.getByRole("heading", { name: "Schedule", exact: true }).waitFor();
+  await dialog.getByRole("heading", { name: "Client", exact: true }).waitFor();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
   await page
     .getByRole("button", { name: "New appointment", exact: true })
     .click();

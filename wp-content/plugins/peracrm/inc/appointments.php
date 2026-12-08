@@ -22,7 +22,8 @@ function peracrm_appointments_ajax(): void
         if ($operation==='refresh') {
             $id=(int)($input['client_id']??0);
             if (!peracrm_user_can_access_client(get_current_user_id(),$id)) { return new WP_Error('forbidden','Access denied.'); }
-            $markup=pera_crm_client_view_render_full_html($id);
+            $filter = is_string($input['timeline_filter'] ?? null) ? $input['timeline_filter'] : null;
+            $markup=pera_crm_client_view_render_full_html($id, $filter);
             return ['status'=>pera_crm_client_view_extract_panel_html($markup,'status'),'timeline'=>pera_crm_client_view_extract_panel_html($markup,'timeline'),'workspace'=>peracrm_client_panels_fragments($markup)];
         }
         if ($operation==='client') {
