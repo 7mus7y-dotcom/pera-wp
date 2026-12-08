@@ -213,14 +213,45 @@
       input.append(o);
     });
   }
+  function detailIcon(name) {
+    const namespace = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(namespace, "svg");
+    const use = document.createElementNS(namespace, "use");
+    svg.setAttribute("class", "appointment-detail-icon");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    use.setAttribute("href", "#icon-" + name);
+    svg.append(use);
+    return svg;
+  }
+  function detailPanel(title, icon) {
+    const panel = el("section", undefined, "appointment-detail-panel");
+    const heading = el("h4", undefined, "appointment-detail-panel-heading");
+    heading.append(detailIcon(icon), title);
+    panel.append(heading);
+    return panel;
+  }
+  function detailLink(text, url, external = false) {
+    const link = el("a", text);
+    link.href = url;
+    if (external) {
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.append(detailIcon("external-open"));
+    }
+    return link;
+  }
   function ensureDialog() {
     if (dialog) return;
     dialog = el("dialog", undefined, "appointment-dialog crm-page");
     dialog.setAttribute("aria-labelledby", "appointment-dialog-title");
-    const header = el("header", undefined, "appointment-toolbar");
+    const header = el("header", undefined, "appointment-dialog-header");
     const h = el("h2", "Appointment");
     h.id = "appointment-dialog-title";
-    header.append(h, button("Close", close));
+    const dismiss = button("", close, "btn btn--ghost btn--blue appointment-dialog-close");
+    dismiss.setAttribute("aria-label", "Close");
+    dismiss.append(detailIcon("close"));
+    header.append(h, dismiss);
     dialog.append(header);
     const intro = el("div");
     intro.dataset.bookingIntro = "";
@@ -443,6 +474,7 @@
   async function openBooking(clientId = 0, opts = {}) {
     ensureDialog();
     if (!dialog.open) returnFocus = document.activeElement;
+    dialog.classList.remove("appointment-dialog--details");
     form.reset();
     form.hidden = false;
     feedback.replaceChildren();
@@ -687,70 +719,68 @@
     ensureDialog();
     if (!dialog.open) returnFocus = document.activeElement;
     form.hidden = true;
+    dialog.classList.add("appointment-dialog--details");
     const intro = $("[data-booking-intro]", dialog);
     intro.textContent = "Loading appointment…";
     if (!dialog.open) dialog.showModal();
     try {
       const e = await api({ operation: "get", id });
-      intro.replaceChildren(
-        el("h3", label(e)),
-        el(
-          "p",
-          when(e, e.timezone || cfg.timezone) +
-            " · " +
-            (e.timezone || cfg.timezone),
-        ),
-        el("p", e.advisor_name + " · " + cfg.statuses[e.status]),
+      const zone = e.timezone || cfg.timezone;
+      const start = local(e.start_at, zone);
+      const end = local(e.end_at, zone);
+      const dateLabel = new Intl.DateTimeFormat(document.documentElement.lang || "en", {
+        dateStyle: "medium",
+        timeZone: "UTC",
+      });
+      const startDate = dateLabel.format(day(start));
+      const endDate = dateLabel.format(day(end));
+      const endLabel = startDate === endDate ? end.slice(11) : endDate + " · " + end.slice(11);
+      const schedule = detailPanel("Schedule", "layout-grid");
+      schedule.append(
+        el("p", startDate + " · " + start.slice(11) + " – " + endLabel),
+        el("p", zone, "appointment-detail-muted"),
       );
+      const status = el("span", cfg.statuses[e.status], "appointment-detail-status");
+      status.dataset.status = e.status;
+      const heading = el("div", undefined, "appointment-detail-heading");
+      heading.append(el("h3", e.restricted ? label(e) : e.title || cfg.types[e.type]), status);
+      intro.replaceChildren(heading, schedule);
+      if (e.advisor_name) schedule.append(el("p", "Advisor: " + e.advisor_name));
       if (e.restricted) {
-        intro.append(
-          el("p", "Reserved team schedule. Client details are restricted."),
-        );
+        schedule.append(el("p", "Reserved team schedule. Client details are restricted."));
         return;
       }
-      if (e.participant_ids.length > 1)
-        intro.append(
-          el(
-            "p",
-            "Team: " +
-              e.participant_ids
-                .map(
-                  (id) =>
-                    cfg.staff.find((u) => Number(u.id) === id)?.name ||
-                    "Employee",
-                )
-                .join(", "),
-          ),
+      if (e.participant_ids.length > 1) {
+        const names = e.participant_ids.map(
+          (id) => cfg.staff.find((u) => Number(u.id) === id)?.name || "Employee",
         );
-      const link = el("a", "Open client");
-      link.href = e.client_url;
-      intro.append(link);
-      [
-        "location_name",
-        "address",
-        "hotel_name",
-        "internal_notes",
-        "outcome_notes",
-      ].forEach((k) => {
-        if (e[k]) intro.append(el("p", k.replaceAll("_", " ") + ": " + e[k]));
-      });
-      ["map_url", "meeting_url"].forEach((k) => {
-        if (e[k]) {
-          const a = el(
-            "a",
-            k === "map_url" ? "Open map" : "Join online meeting",
-          );
-          a.href = e[k];
-          a.target = "_blank";
-          a.rel = "noopener noreferrer";
-          intro.append(a);
+        schedule.append(el("p", "Team: " + names.join(", ")));
+      }
+      const client = detailPanel("Client", "user");
+      client.append(el("p", e.client_name), detailLink("Open client", e.client_url));
+      intro.append(client);
+      if (e.location_name || e.address || e.hotel_name || e.map_url || e.meeting_url) {
+        const location = detailPanel("Location", "map");
+        if (e.location_name) location.append(el("p", e.location_name));
+        if (e.address) location.append(el("p", e.address));
+        if (e.hotel_name && e.hotel_name !== e.location_name) {
+          location.append(el("p", "Hotel: " + e.hotel_name));
         }
-      });
-      e.properties.forEach((p) => {
-        const a = el("a", p.title);
-        a.href = p.url;
-        intro.append(a);
-      });
+        if (e.map_url) location.append(detailLink("Open map", e.map_url, true));
+        if (e.meeting_url) location.append(detailLink("Join online meeting", e.meeting_url, true));
+        intro.append(location);
+      }
+      if (e.internal_notes || e.outcome_notes) {
+        const notes = detailPanel("Notes", "notes");
+        if (e.internal_notes) notes.append(el("p", e.internal_notes, "appointment-detail-note"));
+        if (e.outcome_notes) notes.append(el("p", "Outcome: " + e.outcome_notes, "appointment-detail-note"));
+        intro.append(notes);
+      }
+      if (e.properties.length) {
+        const properties = detailPanel("Properties", "building");
+        e.properties.forEach((p) => properties.append(detailLink(p.title, p.url)));
+        intro.append(properties);
+      }
       if (e.can_manage) {
         const options = { ...opts.pipelineContext, row: e };
         const actions = el("div", undefined, "appointment-detail-actions");
