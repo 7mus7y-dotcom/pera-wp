@@ -222,12 +222,15 @@ module.exports = async function ({ browser, evidence = "/evidence" }) {
     await page.evaluate(() => new Promise(resolve => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     }));
-    assert(
-      !(await page.evaluate(
-        () => document.documentElement.scrollWidth > innerWidth + 1,
-      )),
-      name + " horizontal overflow",
-    );
+    const overflow = await page.evaluate(() => {
+      if (document.documentElement.scrollWidth <= innerWidth + 1) return null;
+      const elements = [...document.querySelectorAll("body *")]
+        .filter((element) => element.getBoundingClientRect().right > innerWidth + 1)
+        .slice(0, 12)
+        .map((element) => element.id || element.getAttribute("class") || element.tagName);
+      return { viewport: innerWidth, page: document.documentElement.scrollWidth, elements };
+    });
+    assert.equal(overflow, null, name + " horizontal overflow: " + JSON.stringify(overflow));
     assert(
       await page.locator(".appointment-calendar-controls").evaluate((controls) => {
         const row = controls.getBoundingClientRect();
