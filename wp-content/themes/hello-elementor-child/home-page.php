@@ -287,6 +287,28 @@ $water_view_url = add_query_arg(
   </div>
 </section>
 
+<div id="home-riva-villa-slot"></div>
+<script>
+(async function () {
+  const slot = document.getElementById('home-riva-villa-slot');
+  try {
+    const response = await fetch(<?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>, {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      body: new URLSearchParams({ action: 'pera_home_riva_villa' })
+    });
+    if (!response.ok) return;
+    const payload = await response.json();
+    if (payload.success && payload.data?.html) {
+      slot.replaceWith(document.createRange().createContextualFragment(payload.data.html));
+    }
+  } catch {
+    // Leave the homepage unchanged if the optional feature cannot load.
+  }
+}());
+</script>
+
 <script>
 (function () {
   const button = document.getElementById('home-featured-load');

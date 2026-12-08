@@ -10,3 +10,4 @@ require_once get_stylesheet_directory() . '/inc/theme-helpers.php';
 require_once get_stylesheet_directory() . '/inc/theme-modules.php';
 
 require_once get_stylesheet_directory() . '/inc/home-featured-load.php';
+require_once get_stylesheet_directory() . '/inc/home-riva-villa.php';
