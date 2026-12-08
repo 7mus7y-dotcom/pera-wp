@@ -61,8 +61,13 @@ function pera_home_riva_villa(): void {
 				<div class="home-riva-villa__copy">
 					<p class="home-riva-villa__location">Riva, Beykoz</p>
 					<h2 id="home-riva-villa-title">Düşler Vadisi</h2>
-					<p>Özel havuzlu ve bahçeli 5+1 satılık villa. 350 m² brüt alan, orman, nehir ve deniz manzarası.</p>
-					<span class="pill pill--brand pill--sm">Villayı inceleyin &rarr;</span>
+					<p class="home-riva-villa__intro">Orman, nehir ve deniz manzaralı satılık villa.</p>
+					<ul class="home-riva-villa__facts">
+						<li>5+1</li>
+						<li>350 m² brüt</li>
+						<li>Özel havuz ve bahçe</li>
+					</ul>
+					<span class="home-riva-villa__cta">Villayı inceleyin <span aria-hidden="true">&rarr;</span></span>
 				</div>
 			</a>
 		</div>
