@@ -390,37 +390,15 @@ peracrm_frontend_render_shell_header();
         $primary_source_label = ! empty( $source_pills ) ? (string) reset( $source_pills ) : __( 'Not captured', 'peracrm' );
         $next_step_label      = __( 'Add next reminder', 'peracrm' );
         $next_step_tone       = 'crm-chip--neutral';
-        $next_step_note       = static function ( array $reminder_row ): string {
-          $note = isset( $reminder_row['note'] ) ? trim( wp_strip_all_tags( (string) $reminder_row['note'] ) ) : '';
-
-          if ( '' === $note ) {
-            return '';
-          }
-
-          $note = preg_replace( '/\s+/', ' ', $note );
-          return function_exists( 'wp_html_excerpt' ) ? wp_html_excerpt( $note, 44, '…' ) : mb_strimwidth( $note, 0, 44, '…' );
-        };
 
         if ( ! empty( $overdue_task_rows ) ) {
-          $next_step_label = __( 'Overdue reminder', 'peracrm' );
+          $next_step_label = peracrm_reminder_type_short_label( $overdue_task_rows[0]['task_type'] ?? '' );
           $next_step_tone  = 'crm-chip--urgent';
-          $next_step_short = $next_step_note( (array) $overdue_task_rows[0] );
-          if ( '' !== $next_step_short ) {
-            $next_step_label = sprintf( __( 'Overdue reminder: %s', 'peracrm' ), $next_step_short );
-          }
         } elseif ( ! empty( $today_reminders ) ) {
-          $next_step_label = __( 'Due today reminder', 'peracrm' );
+          $next_step_label = peracrm_reminder_type_short_label( $today_reminders[0]['task_type'] ?? '' );
           $next_step_tone  = 'crm-chip--status';
-          $next_step_short = $next_step_note( (array) $today_reminders[0] );
-          if ( '' !== $next_step_short ) {
-            $next_step_label = sprintf( __( 'Due today reminder: %s', 'peracrm' ), $next_step_short );
-          }
         } elseif ( ! empty( $upcoming_rows ) ) {
-          $next_step_label = __( 'Upcoming reminder', 'peracrm' );
-          $next_step_short = $next_step_note( (array) $upcoming_rows[0] );
-          if ( '' !== $next_step_short ) {
-            $next_step_label = sprintf( __( 'Upcoming reminder: %s', 'peracrm' ), $next_step_short );
-          }
+          $next_step_label = peracrm_reminder_type_short_label( $upcoming_rows[0]['task_type'] ?? '' );
         }
 
         $summary_fact_items = array(
@@ -737,9 +715,7 @@ peracrm_frontend_render_shell_header();
                         ?>
                         <li class="<?php echo esc_attr( 0 === (int) $reminder_index ? 'crm-reminder-item crm-reminder-item--next' : 'crm-reminder-item' ); ?>" id="crm-client-reminder-<?php echo esc_attr( (string) $reminder_id ); ?>" data-crm-reminder-row data-reminder-id="<?php echo esc_attr( (string) $reminder_id ); ?>">
                           <div class="crm-reminder-item__type"><span class="crm-chip crm-chip--neutral crm-overview-work-type"><?php
-                            $reminder_type = peracrm_reminder_normalize_type( $reminder_row['task_type'] ?? '' );
-                            $reminder_types = peracrm_reminder_type_options();
-                            echo esc_html( $reminder_types[ $reminder_type ] ?? __( 'General follow-up', 'peracrm' ) );
+                            echo esc_html( peracrm_reminder_type_short_label( $reminder_row['task_type'] ?? '' ) );
                           ?></span></div>
                           <?php if ( '' !== $reminder_summary ) : ?>
                             <div class="crm-reminder-item__summary"><strong><?php echo esc_html( $reminder_summary ); ?></strong></div>
@@ -787,9 +763,7 @@ peracrm_frontend_render_shell_header();
                         ?>
                         <li class="<?php echo esc_attr( ( 0 === (int) $reminder_index && empty( $overdue_task_rows ) ) ? 'crm-reminder-item crm-reminder-item--next' : 'crm-reminder-item' ); ?>" id="crm-client-reminder-<?php echo esc_attr( (string) $reminder_id ); ?>" data-crm-reminder-row data-reminder-id="<?php echo esc_attr( (string) $reminder_id ); ?>">
                           <div class="crm-reminder-item__type"><span class="crm-chip crm-chip--neutral crm-overview-work-type"><?php
-                            $reminder_type = peracrm_reminder_normalize_type( $reminder_row['task_type'] ?? '' );
-                            $reminder_types = peracrm_reminder_type_options();
-                            echo esc_html( $reminder_types[ $reminder_type ] ?? __( 'General follow-up', 'peracrm' ) );
+                            echo esc_html( peracrm_reminder_type_short_label( $reminder_row['task_type'] ?? '' ) );
                           ?></span></div>
                           <?php if ( '' !== $reminder_summary ) : ?>
                             <div class="crm-reminder-item__summary"><strong><?php echo esc_html( $reminder_summary ); ?></strong></div>
