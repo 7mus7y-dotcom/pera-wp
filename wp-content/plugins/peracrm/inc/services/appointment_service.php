@@ -188,7 +188,7 @@ function peracrm_appointment_save(array $input)
                 }
                 if ($conflicts) { $events[]='overlap_confirmed'; }
                 foreach ($events as $event) {
-                    if (!peracrm_activity_insert($client,'appointment_'.$event,['appointment_id'=>$id,'actor_user_id'=>$actor,'start_at'=>$data['start_at'],'end_at'=>$data['end_at'],'timezone'=>$data['timezone'],'status'=>$data['status'],'previous_start'=>$old['start_at']??null,'previous_status'=>$old['status']??null,'advisor_id'=>$data['advisor_id'],'previous_advisor_id'=>$old['advisor_id']??null,'participant_ids'=>$data['participant_ids'],'previous_participant_ids'=>$old['participant_ids']??[],'property_ids'=>$data['property_ids'],'conflict_ids'=>array_values(array_unique(array_map('intval',array_column($conflicts,'id'))))])) { throw new RuntimeException('Unable to record appointment activity.'); }
+                    if (!peracrm_activity_insert($client,'appointment_'.$event,['appointment_id'=>$id,'title'=>$data['title'],'actor_user_id'=>$actor,'start_at'=>$data['start_at'],'end_at'=>$data['end_at'],'timezone'=>$data['timezone'],'status'=>$data['status'],'previous_start'=>$old['start_at']??null,'previous_status'=>$old['status']??null,'advisor_id'=>$data['advisor_id'],'previous_advisor_id'=>$old['advisor_id']??null,'participant_ids'=>$data['participant_ids'],'previous_participant_ids'=>$old['participant_ids']??[],'property_ids'=>$data['property_ids'],'conflict_ids'=>array_values(array_unique(array_map('intval',array_column($conflicts,'id'))))])) { throw new RuntimeException('Unable to record appointment activity.'); }
                 }
             }
             if (!empty($input['pipeline'])) {
