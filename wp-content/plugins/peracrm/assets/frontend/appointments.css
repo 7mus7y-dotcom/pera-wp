@@ -15,6 +15,8 @@
 }
 .appointment-toolbar select,
 .appointment-toolbar input {
+  box-sizing: border-box;
+  min-width: 0;
   max-width: 100%;
   min-height: 38px;
   border: 1px solid var(--border-muted);
@@ -110,6 +112,7 @@
 }
 .appointment-event {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   text-align: left;
   overflow-wrap: anywhere;
@@ -377,8 +380,20 @@ body.crm-route .appointment-dialog.crm-page {
   padding-top: 10px;
 }
 @media (max-width: 680px) {
+  .crm-page--appointments .crm-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .crm-page--appointments [data-appointment-calendar] {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+  }
   .appointment-calendar-controls {
     gap: clamp(3px, 1.2vw, 6px);
+  }
+  .appointment-calendar-controls > button.btn {
+    flex: 0 1 auto;
+    min-width: 0;
   }
   .appointment-calendar-controls > button.btn,
   .appointment-detail-actions > button.btn {
@@ -386,6 +401,16 @@ body.crm-route .appointment-dialog.crm-page {
     min-height: 32px;
     font-size: 0.75rem;
     line-height: 1.2;
+  }
+  .crm-page--appointments [data-calendar-filters] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .crm-page--appointments [data-calendar-filters] > :is(label:has([data-calendar-client-search]), [data-calendar-client-results], [data-calendar-clear-client]) {
+    grid-column: 1 / -1;
+  }
+  .crm-page--appointments [data-calendar-client-results]:empty {
+    display: none;
   }
   .crm-page--appointments .appointment-calendar-heading {
     font-size: 0.875rem;
