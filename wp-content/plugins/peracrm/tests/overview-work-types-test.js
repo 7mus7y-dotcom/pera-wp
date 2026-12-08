@@ -25,12 +25,25 @@ for (const [id,label] of Object.entries({
 assert.match(schema, /task_type VARCHAR\(32\) NOT NULL DEFAULT 'general_follow_up'/,'schema persists type with backwards-compatible default');
 assert.match(main, /PERACRM_SCHEMA_VERSION',\s*45/,'schema upgrade version');
 assert.match(rem, /function peracrm_reminder_normalize_type/,'type validation helper');
+for (const [id,label] of Object.entries({
+  general_follow_up:'Follow up',
+  prepare_portfolio:'Portfolio',
+  call:'Call',
+  email:'Email',
+  whatsapp:'WhatsApp'
+})) {
+  assert.ok(rem.includes("'"+id+"' => __('"+label+"'"), 'short pill label '+id);
+}
+assert.match(rem, /function peracrm_reminder_type_short_label/,'shared compact reminder label helper');
 assert.match(rem, /'task_type' => peracrm_reminder_normalize_type\(\$reminder\['task_type'\] \?\? ''\)/,'legacy fallback normalization');
 assert.match(rem, /peracrm_reminders_insert_table\(\$client_id, \$advisor_user_id, \$due_at, \$note, peracrm_reminder_normalize_type\(\$task_type\)\)/,'validated insert');
 assert.match(rem, /\(client_id, advisor_user_id, due_at, status, task_type, note, created_at, updated_at\)/, 'SQL insert persists type');
 assert.match(rem, /SELECT id, client_id, advisor_user_id, due_at, status, task_type, note, created_at, updated_at/, 'SQL queries include type');
 assert.match(client, /name="peracrm_task_type"/,'client reminder form accepts task type');
 assert.match(client, /peracrm_reminder_type_options\(\)/,'client options share enum');
+assert.doesNotMatch(client, /\$next_step_note/,'next-step pill does not derive its label from reminder notes');
+assert.match(client, /\$next_step_label = peracrm_reminder_type_short_label/,'next-step pill uses the reminder type');
+assert.match(client, /peracrm_reminder_type_short_label\( \$reminder_row\['task_type'\]/,'client reminder pills use compact type labels');
 assert.match(ajax, /peracrm_reminder_add\([\s\S]*?peracrm_task_type/, 'AJAX create saves type');
 assert.match(admin, /peracrm_reminder_add\([\s\S]*?peracrm_task_type/, 'fallback POST saves type');
 assert.match(data, /'task_type'\s*=>\s*peracrm_reminder_normalize_type/, 'dashboard task rows contain category');
@@ -40,6 +53,7 @@ assert.match(overview, /\$overdue_tasks = array_values\(\s*array_filter\(\s*\$ov
 assert.match(overview, /\$render_work_type_filters\( home_url\( '\/crm\/' \), \$work_type_filter, \$work_type_options, array\(\), __\( 'Filter priority work by task type', 'peracrm' \) \)/, 'Overview passes accessible label to shared navigation');
 assert.match(overview, /<nav class="crm-work-type-filters" aria-label="<\?php echo esc_attr\( \$accessible_label \); \?>"/, 'shared navigation renders accessible label');
 assert.match(overview, /crm-overview-work-type/, 'task rows show category');
+assert.match(overview, /peracrm_reminder_type_short_options\(\)/, 'Overview and Tasks pills use compact type labels');
 assert.match(overview, /'All', 'peracrm'/,'all categories reset');
 assert.match(css, /\.crm-page--overview \.crm-work-type-filters/, 'Overview filter spacing scoped appropriately');
 assert.match(css, /\.crm-page \.crm-work-type-filters \.crm-work-type-filter/, 'shared compact chips styled for both routes');
