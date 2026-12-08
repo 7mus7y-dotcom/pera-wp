@@ -25,7 +25,8 @@ module.exports = async function ({ browser, evidence = "/evidence" }) {
     .waitFor();
   await page.locator('[name="date"]').fill("2026-11-10");
   await page.locator('[name="date"]').dispatchEvent("change");
-  await page.locator(".appointment-positioned").first().waitFor();
+  await page.locator(".appointment-month .appointment-event").first().waitFor();
+  assert.equal(await page.locator('[data-calendar-filters] [name="view"]').inputValue(), "month");
   for (const view of ["day", "week", "month", "list"]) {
     await page
       .locator('[data-calendar-filters] [name="view"]')
@@ -195,11 +196,7 @@ module.exports = async function ({ browser, evidence = "/evidence" }) {
       .locator("[data-calendar-message]")
       .filter({ hasText: /appointments ·/ })
       .waitFor();
-    // Resize dispatches the calendar media-query render asynchronously. The
-    // message above can already be visible while the 600px desktop grid remains.
-    if (width <= 680) {
-      await page.locator("[data-calendar-content] .appointment-list").waitFor();
-    }
+    await page.locator(".appointment-month .appointment-event").first().waitFor();
     // Also let the shared header/search resize handlers complete their frame.
     await page.evaluate(() => new Promise(resolve => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
