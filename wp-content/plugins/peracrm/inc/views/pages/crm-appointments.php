@@ -9,7 +9,7 @@ peracrm_frontend_render_shell_header();
 <section class="crm-panel-surface crm-section" data-appointment-calendar>
   <div class="appointment-toolbar"><button type="button" class="btn btn--solid btn--blue" data-appointment-new="0">New appointment</button><button type="button" class="btn btn--ghost btn--blue" data-calendar-prev aria-label="Previous period">←</button><button type="button" class="btn btn--ghost btn--blue" data-calendar-today>Today</button><button type="button" class="btn btn--ghost btn--blue" data-calendar-next aria-label="Next period">→</button><h2 class="crm-section__title" data-calendar-heading></h2></div>
   <form class="appointment-toolbar" data-calendar-filters>
-    <label>View <select name="view"><option value="day">Day</option><option value="week" selected>Week</option><option value="month">Month</option><option value="list">List</option></select></label>
+    <label>View <select name="view"><option value="day">Day</option><option value="week">Week</option><option value="month" selected>Month</option><option value="list">List</option></select></label>
     <label>Date <input type="date" name="date" required></label>
     <label>Timezone <select name="timezone"><?php foreach(timezone_identifiers_list() as $tz): ?><option <?php selected($tz,'Europe/Istanbul'); ?>><?php echo esc_html($tz); ?></option><?php endforeach; ?></select></label>
     <label>Advisor <select name="advisor_id"><option value="">All advisors</option></select></label>
