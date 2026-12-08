@@ -70,6 +70,37 @@ add_action(
 
 		acf_add_local_field_group(
 			array(
+				'key'    => 'group_property_type_featured_guides',
+				'title'  => 'Featured guides',
+				'fields' => array(
+					array(
+						'key'           => 'field_property_type_featured_guide_links',
+						'label'         => 'Featured guide links',
+						'name'          => 'featured_guide_links',
+						'type'          => 'relationship',
+						'post_type'     => array( 'post' ),
+						'post_status'   => array( 'publish' ),
+						'filters'       => array( 'search', 'taxonomy' ),
+						'elements'      => array( 'featured_image' ),
+						'max'           => 3,
+						'return_format' => 'id',
+						'instructions'  => 'Select up to three guide articles. Drag to set their display order.',
+					),
+				),
+				'location' => array(
+					array(
+						array(
+							'param'    => 'taxonomy',
+							'operator' => '==',
+							'value'    => 'property_type',
+						),
+					),
+				),
+			)
+		);
+
+		acf_add_local_field_group(
+			array(
 				'key'    => 'group_district_archive_content',
 				'title'  => 'District Archive Content',
 				'fields' => array(

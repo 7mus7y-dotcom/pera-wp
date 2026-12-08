@@ -559,6 +559,33 @@ if ( ! $is_filtered_search && ( $qo instanceof WP_Term ) && ! is_wp_error( $qo )
     <!-- FILTER BAR + RESULTS WRAPPER -->
     <section class="section section-soft property-archive-intro-panel">
         <div class="container overlap-hero-archive">
+            <?php
+            $featured_guides = array();
+            if ( is_tax( 'property_type' ) && ! is_paged() && function_exists( 'pera_get_category_featured_guide_post_ids' ) ) {
+                $featured_guides = array_filter(
+                    pera_get_category_featured_guide_post_ids( get_queried_object() ),
+                    static function ( $post_id ) {
+                        $guide = get_post( $post_id );
+                        return $guide instanceof WP_Post && 'post' === $guide->post_type && '' === $guide->post_password;
+                    }
+                );
+                $featured_guides = array_slice( $featured_guides, 0, 3 );
+            }
+            ?>
+            <?php if ( $featured_guides ) : ?>
+                <section class="content-panel-box" aria-labelledby="property-type-featured-guides">
+                    <h2 id="property-type-featured-guides"><?php echo esc_html( pera_ml_ui( 'Start with these guides', 'theme.template.archive.start_with_these_guides' ) ); ?></h2>
+                    <div class="cards-slider cards-slider--snap cards-slider--grid-lg archive-featured-guides">
+                        <?php foreach ( $featured_guides as $guide_id ) : ?>
+                            <?php
+                            set_query_var( 'pera_featured_guide_card_args', array( 'post_id' => $guide_id, 'card_classes' => 'slider-card' ) );
+                            get_template_part( 'parts/post-card-featured-guide' );
+                            ?>
+                        <?php endforeach; ?>
+                        <?php set_query_var( 'pera_featured_guide_card_args', null ); ?>
+                    </div>
+                </section>
+            <?php endif; ?>
             <div class="property-filters-wrapper">
                 <header class="section-header">
                             <h2><?php echo esc_html( $listings_section_heading ); ?></h2>
