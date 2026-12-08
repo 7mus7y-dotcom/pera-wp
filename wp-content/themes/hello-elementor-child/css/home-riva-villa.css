@@ -1,46 +1,111 @@
-.home-riva-villa__link {
+.home-riva-villa .home-riva-villa__link {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   padding: 0;
   overflow: hidden;
-  color: inherit;
+  border: 0;
+  border-radius: 22px;
+  background: #102a24;
+  color: #fff;
   text-decoration: none;
+}
+
+.home-riva-villa__link:focus-visible {
+  outline: 3px solid var(--brand, #043673);
+  outline-offset: 4px;
 }
 
 .home-riva-villa__image {
   display: block;
   width: 100%;
-  min-width: 0;
-  aspect-ratio: 16 / 9;
+  height: auto;
+  aspect-ratio: 4 / 3;
   object-fit: cover;
+  object-position: center 43%;
 }
 
 .home-riva-villa__copy {
-  min-width: 0;
-  align-self: center;
-  padding: clamp(18px, 4vw, 44px);
+  padding: clamp(22px, 4.5vw, 60px);
 }
 
 .home-riva-villa__copy h2 {
-  margin-block: 0 10px;
+  margin: 0;
+  color: inherit;
+  font-size: clamp(2.2rem, 6vw, 5rem);
+  line-height: 1.02;
+  letter-spacing: -.045em;
 }
 
 .home-riva-villa__location {
-  margin-block: 0 6px;
+  margin: 0 0 10px;
+  color: #f1dcae;
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.home-riva-villa__intro {
+  margin: 12px 0 0;
+  font-size: clamp(.95rem, 1.6vw, 1.125rem);
+}
+
+.home-riva-villa__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 18px 0 22px;
+  padding: 14px 0 0;
+  border-top: 1px solid rgb(255 255 255 / .35);
+  list-style: none;
+  font-size: .875rem;
   font-weight: 600;
 }
 
-.home-riva-villa__link:hover .pill,
-.home-riva-villa__link:focus-visible .pill {
-  text-decoration: underline;
+.home-riva-villa__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 17px;
+  border-radius: 999px;
+  background: #f5e6c8;
+  color: #102a24;
+  font-size: .9rem;
+  font-weight: 700;
 }
 
-@media (min-width: 720px) {
-  .home-riva-villa__link {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+.home-riva-villa__link:is(:hover, :focus-visible) .home-riva-villa__cta {
+  background: #fff;
+}
+
+@media (min-width: 800px) {
+  .home-riva-villa .home-riva-villa__link {
+    min-height: clamp(440px, 45vw, 560px);
+    align-items: end;
+  }
+
+  .home-riva-villa__image,
+  .home-riva-villa__link::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
   }
 
   .home-riva-villa__image {
-    height: 100%;
+    z-index: -2;
+  }
+
+  .home-riva-villa__link::after {
+    z-index: -1;
+    content: "";
+    background: linear-gradient(0deg, rgb(8 24 20 / .96), rgb(8 24 20 / .58) 40%, transparent 76%);
+    pointer-events: none;
+  }
+
+  .home-riva-villa__copy {
+    max-width: 700px;
   }
 }
