@@ -54,7 +54,11 @@ $whatsapp_type  = 'citizenship_property_card' === $card_context ? 'citizenship_p
 		<?php endif; ?>
 		<p class="pera-latest-offer-card__cash"><?php echo esc_html( sprintf( pera_ml_ui( 'Cash price: %s', 'theme.partials.latest-offers-card.cash_price_value' ), $cash_price ) ); ?></p>
 		<p class="pera-latest-offer-card__meta">
-			<span><?php echo esc_html( sprintf( pera_ml_ui( 'Type: %s', 'theme.partials.latest-offers-card.type_value' ), $type ) ); ?></span>
+			<?php if ( ctype_digit( $type ) ) : ?>
+				<span><?php echo esc_html( sprintf( pera_ml_ui( 'Type: %s bed', 'theme.partials.latest-offers-card.type_bed_value' ), $type ) ); ?></span>
+			<?php else : ?>
+				<span><?php echo esc_html( sprintf( pera_ml_ui( 'Type: %s', 'theme.partials.latest-offers-card.type_value' ), $type ) ); ?></span>
+			<?php endif; ?>
 			<span aria-hidden="true">•</span>
 			<span><?php echo esc_html( sprintf( pera_ml_ui( 'Net: %s', 'theme.partials.latest-offers-card.net_value' ), $net_sqm ) ); ?></span>
 			<span aria-hidden="true">•</span>
