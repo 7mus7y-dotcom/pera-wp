@@ -59,4 +59,7 @@ assert.match(overview, /peracrm_reminder_type_short_options\(\)/, 'Overview and 
 assert.match(overview, /'All', 'peracrm'/,'all categories reset');
 assert.match(css, /\.crm-page--overview \.crm-work-type-filters/, 'Overview filter spacing scoped appropriately');
 assert.match(css, /\.crm-page \.crm-work-type-filters \.crm-work-type-filter/, 'shared compact chips styled for both routes');
+assert.match(css, /\.crm-page--client-view \.crm-client-next-step\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/, 'overdue and upcoming summary panels remain in two columns');
+assert.match(css, /\.crm-page--client-view \.crm-client-next-step__item--focus\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/, 'next-step summary remains full width below reminder counts');
+assert.doesNotMatch(css, /\.crm-page--client-view \.crm-client-next-step\s*\{[^}]*grid-template-columns:\s*1fr/, 'mobile styles do not stack the reminder summary panels');
 console.log('PASS reminder task categories: schema, persistence, validation, frontend creation, Overview filtering.');
