@@ -277,3 +277,123 @@
     font-size: 0.7rem;
   }
 }
+
+.appointment-calendar-controls {
+  flex-wrap: nowrap;
+}
+.appointment-calendar-controls > .btn {
+  flex: 0 0 auto;
+  margin: 0;
+  white-space: nowrap;
+}
+.crm-page--appointments .appointment-calendar-heading {
+  margin: 0 0 12px;
+}
+body.crm-route .appointment-dialog.crm-page {
+  box-sizing: border-box;
+  padding: clamp(12px, 3vw, 22px);
+}
+.appointment-dialog.appointment-dialog--details {
+  width: min(540px, calc(100vw - 16px));
+}
+.appointment-dialog-header,
+.appointment-detail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.appointment-dialog-header h2,
+.appointment-detail-heading h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+.appointment-detail-heading h3 {
+  overflow-wrap: anywhere;
+}
+.appointment-dialog button.appointment-dialog-close {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 auto;
+}
+.appointment-detail-icon {
+  width: 1em;
+  height: 1em;
+  flex: 0 0 auto;
+}
+.appointment-detail-status {
+  padding: 4px 8px;
+  border: 1px solid var(--border-muted);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.appointment-detail-panel {
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border-muted);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.appointment-detail-panel-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: inherit;
+  line-height: 1.4;
+}
+.appointment-detail-panel p {
+  margin: 0;
+}
+.appointment-detail-panel a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 4px 12px 0 0;
+  color: inherit;
+  text-decoration: underline;
+}
+.appointment-detail-muted {
+  color: var(--text-soft);
+}
+.appointment-detail-note {
+  white-space: pre-wrap;
+}
+.appointment-detail-actions {
+  border-top: 1px solid var(--border-muted);
+  padding-top: 10px;
+}
+@media (max-width: 680px) {
+  .appointment-calendar-controls {
+    gap: clamp(3px, 1.2vw, 6px);
+  }
+  .appointment-calendar-controls > button.btn,
+  .appointment-detail-actions > button.btn {
+    padding: 5px 8px;
+    min-height: 32px;
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+  .crm-page--appointments .appointment-calendar-heading {
+    font-size: 0.875rem;
+  }
+  .crm-page--appointments .appointment-toolbar label,
+  .crm-page--appointments .appointment-toolbar select,
+  .crm-page--appointments .appointment-toolbar input,
+  .crm-page--appointments [data-calendar-message] {
+    font-size: 0.8125rem;
+  }
+}
