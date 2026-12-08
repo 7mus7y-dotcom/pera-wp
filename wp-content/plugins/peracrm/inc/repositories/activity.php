@@ -32,7 +32,7 @@ function peracrm_activity_insert($client_id, $event_type, $payload = null)
     return (int) $wpdb->insert_id;
 }
 
-function peracrm_activity_list($client_id, $limit = 50, $offset = 0, $event_type = null)
+function peracrm_activity_list($client_id, $limit = 50, $offset = 0, $event_type = null, bool $match_prefix = false)
 {
     $client_id = (int) $client_id;
     $limit = (int) $limit;
@@ -52,10 +52,12 @@ function peracrm_activity_list($client_id, $limit = 50, $offset = 0, $event_type
     $table = peracrm_table('crm_activity');
 
     if ($event_type) {
+        $operator = $match_prefix ? 'LIKE' : '=';
+        $event_type = $match_prefix ? $wpdb->esc_like($event_type) . '%' : $event_type;
         $query = $wpdb->prepare(
             "SELECT id, client_id, event_type, event_payload, created_at
              FROM {$table}
-             WHERE client_id = %d AND event_type = %s
+             WHERE client_id = %d AND event_type {$operator} %s
              ORDER BY created_at DESC
              LIMIT %d OFFSET %d",
             $client_id,
