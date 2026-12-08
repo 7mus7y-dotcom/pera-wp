@@ -136,7 +136,7 @@ add_action( 'wp_enqueue_scripts', function () {
 /* =========================
    2) slider.css
    Rule: home, single-property, single-post, contact, about-new, rent-with-pera, single-bodrum-property
-   NOT on property archives / general archives
+   Also used by featured guides on blog and first-page property-type archives.
 ========================= */
 
 $is_single_bodrum_property = is_singular( 'bodrum-property' );
@@ -148,6 +148,7 @@ $needs_slider = (
   $is_single_bodrum_property ||
   $is_single_post ||
   $is_featured_guides_archive ||
+  ( is_tax( 'property_type' ) && ! is_paged() ) ||
   $is_contact_page ||
   $is_about_new ||
   is_page_template( 'page-rent-with-pera.php' ) ||
