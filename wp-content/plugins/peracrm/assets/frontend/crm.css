@@ -5710,8 +5710,7 @@ body.crm-route #site-header.peracrm-shell-header.is-scrolled .peracrm-header-act
 @media (max-width: 1080px) {
   .crm-page--client-view .crm-client-task-groups,
   .crm-page--client-view .crm-summary-header__kpis,
-  .crm-page--client-view .crm-summary-header__context-list,
-  .crm-page--client-view .crm-client-next-step {
+  .crm-page--client-view .crm-summary-header__context-list {
     grid-template-columns: 1fr;
   }
 

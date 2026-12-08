@@ -42,7 +42,9 @@ assert.match(rem, /SELECT id, client_id, advisor_user_id, due_at, status, task_t
 assert.match(client, /name="peracrm_task_type"/,'client reminder form accepts task type');
 assert.match(client, /peracrm_reminder_type_options\(\)/,'client options share enum');
 assert.doesNotMatch(client, /\$next_step_note/,'next-step pill does not derive its label from reminder notes');
-assert.match(client, /\$next_step_label = peracrm_reminder_type_short_label/,'next-step pill uses the reminder type');
+assert.match(client, /Overdue reminder: %s[\s\S]*?peracrm_reminder_type_short_label/,'overdue next-step pill includes the reminder type');
+assert.match(client, /Due today reminder: %s[\s\S]*?peracrm_reminder_type_short_label/,'today next-step pill includes the reminder type');
+assert.match(client, /Upcoming reminder: %s[\s\S]*?peracrm_reminder_type_short_label/,'upcoming next-step pill includes the reminder type');
 assert.match(client, /peracrm_reminder_type_short_label\( \$reminder_row\['task_type'\]/,'client reminder pills use compact type labels');
 assert.match(ajax, /peracrm_reminder_add\([\s\S]*?peracrm_task_type/, 'AJAX create saves type');
 assert.match(admin, /peracrm_reminder_add\([\s\S]*?peracrm_task_type/, 'fallback POST saves type');
@@ -57,4 +59,7 @@ assert.match(overview, /peracrm_reminder_type_short_options\(\)/, 'Overview and 
 assert.match(overview, /'All', 'peracrm'/,'all categories reset');
 assert.match(css, /\.crm-page--overview \.crm-work-type-filters/, 'Overview filter spacing scoped appropriately');
 assert.match(css, /\.crm-page \.crm-work-type-filters \.crm-work-type-filter/, 'shared compact chips styled for both routes');
+assert.match(css, /\.crm-page--client-view \.crm-client-next-step\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/, 'overdue and upcoming summary panels remain in two columns');
+assert.match(css, /\.crm-page--client-view \.crm-client-next-step__item--focus\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/, 'next-step summary remains full width below reminder counts');
+assert.doesNotMatch(css, /\.crm-page--client-view \.crm-client-next-step\s*\{[^}]*grid-template-columns:\s*1fr/, 'mobile styles do not stack the reminder summary panels');
 console.log('PASS reminder task categories: schema, persistence, validation, frontend creation, Overview filtering.');

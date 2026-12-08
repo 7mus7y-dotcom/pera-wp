@@ -392,13 +392,22 @@ peracrm_frontend_render_shell_header();
         $next_step_tone       = 'crm-chip--neutral';
 
         if ( ! empty( $overdue_task_rows ) ) {
-          $next_step_label = peracrm_reminder_type_short_label( $overdue_task_rows[0]['task_type'] ?? '' );
+          $next_step_label = sprintf(
+            __( 'Overdue reminder: %s', 'peracrm' ),
+            peracrm_reminder_type_short_label( $overdue_task_rows[0]['task_type'] ?? '' )
+          );
           $next_step_tone  = 'crm-chip--urgent';
         } elseif ( ! empty( $today_reminders ) ) {
-          $next_step_label = peracrm_reminder_type_short_label( $today_reminders[0]['task_type'] ?? '' );
+          $next_step_label = sprintf(
+            __( 'Due today reminder: %s', 'peracrm' ),
+            peracrm_reminder_type_short_label( $today_reminders[0]['task_type'] ?? '' )
+          );
           $next_step_tone  = 'crm-chip--status';
         } elseif ( ! empty( $upcoming_rows ) ) {
-          $next_step_label = peracrm_reminder_type_short_label( $upcoming_rows[0]['task_type'] ?? '' );
+          $next_step_label = sprintf(
+            __( 'Upcoming reminder: %s', 'peracrm' ),
+            peracrm_reminder_type_short_label( $upcoming_rows[0]['task_type'] ?? '' )
+          );
         }
 
         $summary_fact_items = array(
