@@ -71,8 +71,67 @@ add_action(
 		acf_add_local_field_group(
 			array(
 				'key'    => 'group_property_type_featured_guides',
-				'title'  => 'Featured guides',
+				'title'  => 'Property Type Landing Page',
 				'fields' => array(
+					array(
+						'key'   => 'field_property_type_archive_h1',
+						'label' => 'Archive H1',
+						'name'  => 'archive_h1',
+						'type'  => 'text',
+					),
+					array(
+						'key'   => 'field_property_type_archive_subtitle',
+						'label' => 'Hero intro',
+						'name'  => 'archive_subtitle',
+						'type'  => 'textarea',
+						'rows'  => 2,
+					),
+					array(
+						'key'   => 'field_property_type_featured_links_heading',
+						'label' => 'Featured guides heading',
+						'name'  => 'featured_links_heading',
+						'type'  => 'text',
+					),
+					array(
+						'key'   => 'field_property_type_featured_links_intro',
+						'label' => 'Featured guides intro',
+						'name'  => 'featured_links_intro',
+						'type'  => 'textarea',
+						'rows'  => 2,
+					),
+					array(
+						'key'   => 'field_property_type_archive_listings_heading',
+						'label' => 'Listings heading',
+						'name'  => 'archive_listings_heading',
+						'type'  => 'text',
+					),
+					array(
+						'key'   => 'field_property_type_archive_body_content',
+						'label' => 'Bottom buyer guidance',
+						'name'  => 'archive_body_content',
+						'type'  => 'wysiwyg',
+						'toolbar' => 'basic',
+						'media_upload' => 0,
+					),
+					array(
+						'key'   => 'field_property_type_archive_cta_heading',
+						'label' => 'Enquiry heading',
+						'name'  => 'archive_cta_heading',
+						'type'  => 'text',
+					),
+					array(
+						'key'   => 'field_property_type_archive_cta_text',
+						'label' => 'Enquiry text',
+						'name'  => 'archive_cta_text',
+						'type'  => 'textarea',
+						'rows'  => 2,
+					),
+					array(
+						'key'   => 'field_property_type_archive_cta_button_label',
+						'label' => 'Enquiry button label',
+						'name'  => 'archive_cta_button_label',
+						'type'  => 'text',
+					),
 					array(
 						'key'           => 'field_property_type_featured_guide_links',
 						'label'         => 'Featured guide links',

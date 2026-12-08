@@ -327,6 +327,23 @@ $district_archive_subtitle           = '';
 $district_archive_body               = '';
 $generic_archive_subtitle            = '';
 $generic_archive_body                = '';
+$property_type_landing_field = static function ( string $field ) use ( $qo ): string {
+    if ( ! ( $qo instanceof WP_Term ) || 'property_type' !== $qo->taxonomy ) {
+        return '';
+    }
+
+    $source = get_term_meta( $qo->term_id, $field, true );
+    if ( ! is_string( $source ) || '' === trim( $source ) ) {
+        return '';
+    }
+
+    return trim( function_exists( 'pera_ml_term_meta' ) ? (string) pera_ml_term_meta( $qo, 'meta:' . $field, $source ) : $source );
+};
+
+$listings_section_heading = $property_type_landing_field( 'archive_listings_heading' ) ?: $listings_section_heading;
+$property_type_enquiry_heading = $property_type_landing_field( 'archive_cta_heading' );
+$property_type_enquiry_text = $property_type_landing_field( 'archive_cta_text' );
+$property_type_enquiry_label = $property_type_landing_field( 'archive_cta_button_label' );
 
 if ( $qo instanceof WP_Term ) {
   $term_description_raw = function_exists( 'pera_ml_term' ) ? pera_ml_term( $qo, 'description' ) : term_description( $qo );
@@ -574,7 +591,11 @@ if ( ! $is_filtered_search && ( $qo instanceof WP_Term ) && ! is_wp_error( $qo )
             ?>
             <?php if ( $featured_guides ) : ?>
                 <section class="content-panel-box" aria-labelledby="property-type-featured-guides">
-                    <h2 id="property-type-featured-guides"><?php echo esc_html( pera_ml_ui( 'Start with these guides', 'theme.template.archive.start_with_these_guides' ) ); ?></h2>
+                    <h2 id="property-type-featured-guides"><?php echo esc_html( $property_type_landing_field( 'featured_links_heading' ) ?: pera_ml_ui( 'Start with these guides', 'theme.template.archive.start_with_these_guides' ) ); ?></h2>
+                    <?php $featured_guides_intro = $property_type_landing_field( 'featured_links_intro' ); ?>
+                    <?php if ( '' !== $featured_guides_intro ) : ?>
+                        <p class="lead"><?php echo esc_html( $featured_guides_intro ); ?></p>
+                    <?php endif; ?>
                     <div class="cards-slider cards-slider--snap cards-slider--grid-lg archive-featured-guides">
                         <?php foreach ( $featured_guides as $guide_id ) : ?>
                             <?php
@@ -1368,6 +1389,29 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
     </div>
   </section>
 <?php endif; ?>
+
+<?php if ( ! $is_filtered_search && ! is_paged() && ( $property_type_enquiry_heading !== '' || $property_type_enquiry_text !== '' || $property_type_enquiry_label !== '' ) ) : ?>
+  <?php
+  $consultancy_url = home_url( '/book-a-consultancy/' );
+  $consultancy_url = function_exists( 'pera_ml_url' ) ? pera_ml_url( $consultancy_url ) : $consultancy_url;
+  ?>
+  <section class="archive-cta section section-soft">
+    <div class="container">
+      <?php if ( $property_type_enquiry_heading !== '' ) : ?>
+        <div class="section-header"><h2><?php echo esc_html( $property_type_enquiry_heading ); ?></h2></div>
+      <?php endif; ?>
+      <?php if ( $property_type_enquiry_text !== '' ) : ?>
+        <div class="entry-content"><?php echo wp_kses_post( wpautop( $property_type_enquiry_text ) ); ?></div>
+      <?php endif; ?>
+      <div class="article-cta-actions">
+        <a class="btn btn--solid btn--green" href="<?php echo esc_url( $consultancy_url ); ?>">
+          <?php echo esc_html( $property_type_enquiry_label ?: pera_ml_ui( 'Book a Consultancy', 'theme.template.archive_property.book_a_consultancy' ) ); ?>
+        </a>
+      </div>
+    </div>
+  </section>
+<?php endif; ?>
+
 </main>
 
 <script>

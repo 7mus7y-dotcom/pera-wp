@@ -45,6 +45,9 @@ final class Pera_ML_Fields {
 		if ( in_array( $taxonomy, self::supported_taxonomies(), true ) ) $fields[] = 'meta:pera_term_excerpt';
 		if ( in_array( $taxonomy, array( 'region', 'property_tags' ), true ) ) $fields = array_merge( $fields, array( 'meta:archive_subtitle', 'meta:archive_body_content' ) );
 		if ( 'district' === $taxonomy ) $fields = array_merge( $fields, array( 'meta:district_archive_subtitle', 'meta:district_archive_body' ) );
+		if ( 'property_type' === $taxonomy ) {
+			$fields = array_merge( $fields, array( 'meta:archive_subtitle', 'meta:featured_links_heading', 'meta:featured_links_intro', 'meta:archive_listings_heading', 'meta:archive_body_content', 'meta:archive_cta_heading', 'meta:archive_cta_text', 'meta:archive_cta_button_label' ) );
+		}
 		if ( 'property_tags' === $taxonomy ) $fields[] = 'meta:archive_h1_title';
 		return apply_filters( 'pera_ml_taxonomy_translatable_fields', $fields, $taxonomy );
 	}
