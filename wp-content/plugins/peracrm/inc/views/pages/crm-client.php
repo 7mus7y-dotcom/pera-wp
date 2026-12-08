@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $client_id = function_exists( 'pera_crm_client_view_get_client_id' ) ? pera_crm_client_view_get_client_id() : (int) get_query_var( 'pera_crm_client_id', 0 );
 $access    = function_exists( 'pera_crm_client_view_access_state' ) ? pera_crm_client_view_access_state( $client_id ) : array( 'allowed' => false, 'message' => __( 'Access denied.', 'peracrm' ) );
-$data      = ! empty( $access['allowed'] ) && function_exists( 'pera_crm_client_view_load_data' ) ? pera_crm_client_view_load_data( $client_id ) : array();
+$data      = ! empty( $access['allowed'] ) && function_exists( 'pera_crm_client_view_load_data' ) ? pera_crm_client_view_load_data( $client_id, $timeline_filter_override ?? null ) : array();
 
 $hidden_panels = !empty($access['allowed']) ? peracrm_client_panels_hidden($client_id) : [];
 
@@ -953,7 +953,7 @@ peracrm_frontend_render_shell_header();
                                 <span class="crm-chip crm-chip--neutral"><?php echo esc_html( (string) $note_created_at ); ?></span>
                               </div>
                               <?php
-                              $note_type_labels = array( 'phone_call' => __( 'Phone call made', 'peracrm' ), 'email_sent' => __( 'Email sent', 'peracrm' ), 'wa_sent' => __( 'WA sent', 'peracrm' ), 'options_sent' => __( 'Options sent', 'peracrm' ), 'general' => __( 'General', 'peracrm' ) );
+                              $note_type_labels = array( 'phone_call' => __( 'Phone call', 'peracrm' ), 'email_sent' => __( 'Email', 'peracrm' ), 'wa_sent' => __( 'WhatsApp', 'peracrm' ), 'options_sent' => __( 'Options sent', 'peracrm' ), 'general' => __( 'General', 'peracrm' ) );
                               $note_type = (string) ( $note['activity_type'] ?? '' );
                               $note_type_icons = array(
                                 'phone_call'   => 'icon-phone-call',
@@ -1036,10 +1036,10 @@ peracrm_frontend_render_shell_header();
                   <div class="crm-note-fields" data-crm-note-fields>
                     <label><?php esc_html_e( 'Note type', 'peracrm' ); ?>
                       <select name="peracrm_note_type" data-crm-note-type required>
-                        <option value=""><?php esc_html_e( 'Select activity type', 'peracrm' ); ?></option>
-                        <option value="phone_call"><?php esc_html_e( 'Phone call made', 'peracrm' ); ?></option>
-                        <option value="email_sent"><?php esc_html_e( 'Email sent', 'peracrm' ); ?></option>
-                        <option value="wa_sent"><?php esc_html_e( 'WA sent', 'peracrm' ); ?></option>
+                        <option value=""><?php esc_html_e( 'Select note type', 'peracrm' ); ?></option>
+                        <option value="phone_call"><?php esc_html_e( 'Phone call', 'peracrm' ); ?></option>
+                        <option value="email_sent"><?php esc_html_e( 'Email', 'peracrm' ); ?></option>
+                        <option value="wa_sent"><?php esc_html_e( 'WhatsApp', 'peracrm' ); ?></option>
                         <option value="options_sent"><?php esc_html_e( 'Options sent', 'peracrm' ); ?></option>
                         <option value="general"><?php esc_html_e( 'General', 'peracrm' ); ?></option>
                       </select>
@@ -1291,7 +1291,7 @@ peracrm_frontend_render_shell_header();
                   <h3 class="crm-section__title"><?php esc_html_e( 'Activity and timeline', 'peracrm' ); ?></h3>
                 </div>
                 <div class="crm-section__actions crm-client-timeline__filters">
-                  <?php foreach ( array( 'all' => 'All', 'activity' => 'Activity', 'notes' => 'Notes', 'reminders' => 'Reminders' ) as $key => $label ) : $url = add_query_arg( 'peracrm_timeline', $key, $frontend_url ); ?>
+                  <?php foreach ( array( 'all' => 'All', 'activity' => 'Activity', 'notes' => 'Notes', 'reminders' => 'Reminders', 'appointments' => __( 'Appointments', 'peracrm' ) ) as $key => $label ) : $url = add_query_arg( 'peracrm_timeline', $key, $frontend_url ); ?>
                     <a class="crm-chip <?php echo esc_attr( $timeline_filter === $key ? 'crm-chip--selected' : 'crm-chip--neutral' ); ?>" href="<?php echo esc_url( $url ); ?>" data-crm-timeline-filter="<?php echo esc_attr( $key ); ?>"<?php if ( $timeline_filter === $key ) : ?> aria-current="true"<?php endif; ?>><?php echo esc_html( $label ); ?></a>
                   <?php endforeach; ?>
                 </div>
