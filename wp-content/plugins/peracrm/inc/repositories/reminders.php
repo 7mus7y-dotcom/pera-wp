@@ -31,6 +31,27 @@ function peracrm_reminder_type_options(): array
         'whatsapp' => __('WhatsApp', 'peracrm'),
     ];
 }
+
+/** Compact labels used when a reminder type is rendered inside a pill. */
+function peracrm_reminder_type_short_options(): array
+{
+    return [
+        'general_follow_up' => __('Follow up', 'peracrm'),
+        'prepare_portfolio' => __('Portfolio', 'peracrm'),
+        'call' => __('Call', 'peracrm'),
+        'email' => __('Email', 'peracrm'),
+        'whatsapp' => __('WhatsApp', 'peracrm'),
+    ];
+}
+
+function peracrm_reminder_type_short_label($type): string
+{
+    $type = peracrm_reminder_normalize_type($type);
+    $labels = peracrm_reminder_type_short_options();
+
+    return $labels[$type] ?? __('Follow up', 'peracrm');
+}
+
 function peracrm_reminder_normalize_type($type): string
 {
     $type = sanitize_key((string) $type);
