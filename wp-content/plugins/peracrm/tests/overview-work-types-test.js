@@ -42,7 +42,9 @@ assert.match(rem, /SELECT id, client_id, advisor_user_id, due_at, status, task_t
 assert.match(client, /name="peracrm_task_type"/,'client reminder form accepts task type');
 assert.match(client, /peracrm_reminder_type_options\(\)/,'client options share enum');
 assert.doesNotMatch(client, /\$next_step_note/,'next-step pill does not derive its label from reminder notes');
-assert.match(client, /\$next_step_label = peracrm_reminder_type_short_label/,'next-step pill uses the reminder type');
+assert.match(client, /Overdue reminder: %s[\s\S]*?peracrm_reminder_type_short_label/,'overdue next-step pill includes the reminder type');
+assert.match(client, /Due today reminder: %s[\s\S]*?peracrm_reminder_type_short_label/,'today next-step pill includes the reminder type');
+assert.match(client, /Upcoming reminder: %s[\s\S]*?peracrm_reminder_type_short_label/,'upcoming next-step pill includes the reminder type');
 assert.match(client, /peracrm_reminder_type_short_label\( \$reminder_row\['task_type'\]/,'client reminder pills use compact type labels');
 assert.match(ajax, /peracrm_reminder_add\([\s\S]*?peracrm_task_type/, 'AJAX create saves type');
 assert.match(admin, /peracrm_reminder_add\([\s\S]*?peracrm_task_type/, 'fallback POST saves type');
