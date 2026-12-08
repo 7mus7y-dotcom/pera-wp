@@ -74,7 +74,7 @@ $activity      = is_array( $crm_dashboard['activity'] ?? null ) ? $crm_dashboard
 $todays_tasks  = is_array( $crm_dashboard['todays_tasks'] ?? null ) ? $crm_dashboard['todays_tasks'] : array();
 $overdue_tasks = is_array( $crm_dashboard['overdue_tasks'] ?? null ) ? $crm_dashboard['overdue_tasks'] : array();
 
-$work_type_options = function_exists( 'peracrm_reminder_type_options' ) ? peracrm_reminder_type_options() : array();
+$work_type_options = function_exists( 'peracrm_reminder_type_short_options' ) ? peracrm_reminder_type_short_options() : array();
 $work_type_filter  = isset( $_GET['task_type'] ) ? sanitize_key( wp_unslash( (string) $_GET['task_type'] ) ) : '';
 if ( ! isset( $work_type_options[ $work_type_filter ] ) ) {
     $work_type_filter = '';
@@ -194,9 +194,9 @@ $render_overview_task_rows = static function ( array $tasks, string $empty_messa
 					<p class="crm-row-list__summary">
                         <?php
                         $work_type = function_exists( 'peracrm_reminder_normalize_type' ) ? peracrm_reminder_normalize_type( $task['task_type'] ?? '' ) : 'general_follow_up';
-                        $work_types = function_exists( 'peracrm_reminder_type_options' ) ? peracrm_reminder_type_options() : array();
+                        $work_types = function_exists( 'peracrm_reminder_type_short_options' ) ? peracrm_reminder_type_short_options() : array();
                         ?>
-                        <span class="crm-chip crm-chip--neutral crm-overview-work-type"><?php echo esc_html( $work_types[ $work_type ] ?? __( 'General follow-up', 'peracrm' ) ); ?></span>
+                        <span class="crm-chip crm-chip--neutral crm-overview-work-type"><?php echo esc_html( $work_types[ $work_type ] ?? __( 'Follow up', 'peracrm' ) ); ?></span>
 						<?php echo esc_html( (string) ( $task['reminder_note'] ?? '' ) ); ?>
 						<?php if ( ! empty( $task['has_note'] ) && ! empty( $task['note_preview'] ) ) : ?>
 							<span class="crm-task-note-wrap" data-crm-note-wrap>
@@ -681,9 +681,9 @@ peracrm_frontend_render_shell_header();
                     <p class="crm-row-list__summary">
                       <?php
                         $task_category = peracrm_reminder_normalize_type( $task['task_type'] ?? '' );
-                        $task_categories = peracrm_reminder_type_options();
+                        $task_categories = peracrm_reminder_type_short_options();
                       ?>
-                      <span class="crm-chip crm-chip--neutral crm-overview-work-type"><?php echo esc_html( $task_categories[ $task_category ] ?? __( 'General follow-up', 'peracrm' ) ); ?></span>
+                      <span class="crm-chip crm-chip--neutral crm-overview-work-type"><?php echo esc_html( $task_categories[ $task_category ] ?? __( 'Follow up', 'peracrm' ) ); ?></span>
                       <?php echo esc_html( '' !== (string) ( $task['note'] ?? '' ) ? (string) $task['note'] : __( 'No task note yet.', 'peracrm' ) ); ?>
                     </p>
                     <div class="crm-meta-line">
@@ -786,11 +786,11 @@ peracrm_frontend_render_shell_header();
                 <?php if ( empty( $task_rows ) ) : ?>
                 <tr class="crm-table__empty"><td colspan="6"><?php echo esc_html__( 'No open tasks found.', 'peracrm' ); ?></td></tr>
                 <?php else : ?>
-                  <?php $task_categories = peracrm_reminder_type_options(); ?>
+                  <?php $task_categories = peracrm_reminder_type_short_options(); ?>
                   <?php foreach ( $task_rows as $task ) : ?>
                   <?php
                   $task_category = peracrm_reminder_normalize_type( $task['task_type'] ?? '' );
-                  $task_label = $task_categories[ $task_category ] ?? __( 'General follow-up', 'peracrm' );
+                  $task_label = $task_categories[ $task_category ] ?? __( 'Follow up', 'peracrm' );
                   $task_is_overdue = ! empty( $task['is_overdue'] );
                   $task_due_is_today = ! $task_is_overdue && ! empty( $task['due_ts'] )
                     && wp_date( 'Y-m-d', (int) $task['due_ts'] ) === wp_date( 'Y-m-d' );
