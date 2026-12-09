@@ -1844,12 +1844,9 @@ button.pill:focus-visible {
   .offcanvas-preferences {
     justify-content: right;
   }
-  .offcanvas-preferences :is(.header-language-switcher__list, .pera-currency-selector__list) {
-    position: static;
-    width: auto;
-    padding: 0;
-    border: 0;
-    box-shadow: none;
+  .offcanvas-preferences .pera-currency-selector__list {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
   }
 }
 
