@@ -32,6 +32,9 @@ const fixture = `<style>${css}</style><style>
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   const bar = page.locator('[data-property-sticky-summary]');
+  const floatingAttributes = () => page.locator('#floating-whatsapp').evaluate(element =>
+    [...element.attributes].filter(attribute => attribute.name !== 'hidden').map(({name, value}) => [name, value])
+  );
   async function scroll(y) { await page.evaluate(y => scrollTo(0, y), y); await page.waitForTimeout(130); }
   async function visible(value) { await (value ? bar.waitFor({state:'visible'}) : bar.waitFor({state:'hidden'})); }
   for (const width of [320, 375, 430, 1024, 1280, 1440]) {
@@ -44,7 +47,7 @@ const fixture = `<style>${css}</style><style>
         window.waClicks = 0;
         originalWhatsApp.addEventListener('click', e => { e.preventDefault(); window.waClicks++; });
       });
-      const attributes = await page.locator('#floating-whatsapp').evaluate(e => e.outerHTML);
+      const attributes = await floatingAttributes();
       await page.evaluate(() => {
         localStorage.clear();
         window.PeraCurrencyConfig = { storageKey:'pera_currency', state:'fresh', supported:{USD:{symbol:'$',rounding:1},EUR:{symbol:'€',rounding:1}}, rates:{EUR:0.9} };
@@ -75,7 +78,7 @@ const fixture = `<style>${css}</style><style>
         assert.equal(await page.locator('#floating-whatsapp').isHidden(), true, 'global floating control hidden while sticky mobile action is visible');
         assert.equal(await bar.locator('.property-sticky-summary__whatsapp').getAttribute('href'), 'https://wa.me/905347014444');
         assert(await bar.locator('.property-sticky-summary__whatsapp').evaluate(e => e.classList.contains('btn--green')), 'shared green button variant retained');
-        assert.equal(await page.locator('#floating-whatsapp').evaluate(e => e.outerHTML), attributes, 'all URL and tracking attributes preserved');
+        assert.deepEqual(await floatingAttributes(), attributes, 'all URL and tracking attributes preserved');
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no document overflow');
         assert(await bar.evaluate(e => [...e.querySelectorAll('a')].every(a => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })), 'actions fit');
       } else {
