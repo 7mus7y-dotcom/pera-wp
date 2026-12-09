@@ -134,8 +134,18 @@ function peracrm_campaign_render($model, $format = 'review_v1')
 /** Permanent corporate links; no recipient tracking or private tokens. */
 function peracrm_campaign_footer_links()
 {
+    $whatsapp = peracrm_with_target_blog(static function () {
+        if (function_exists('pera_get_whatsapp_url')) {
+            return pera_get_whatsapp_url();
+        }
+
+        $configured_url = peracrm_whatsapp_url_from_phone(get_option('pera_whatsapp_number', ''));
+        // Standalone CRM keeps the website default when no number is configured.
+        return $configured_url ?: peracrm_whatsapp_url_from_phone('905452054356');
+    });
+
     return [
-        'WhatsApp'=>'https://wa.me/905452054356',
+        'WhatsApp'=>$whatsapp,
         'Instagram'=>'https://www.instagram.com/peraproperty/',
         'YouTube'=>'https://www.youtube.com/channel/UCCCiEx5X14mJizqXcsYh1fQ',
         'Facebook'=>'https://www.facebook.com/perapropertycom/',

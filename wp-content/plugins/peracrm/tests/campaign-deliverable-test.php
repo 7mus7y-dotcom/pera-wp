@@ -9,7 +9,21 @@ $deliverable_model['blocks']=[
     ['type'=>'property','title'=>'Property','excerpt'=>'Property summary','language'=>'en','url'=>'https://example.org/property','image'=>'','alt'=>'','property'=>['summary'=>'2 beds · Size 80 m² · Price USD 200,000']],
     ['type'=>'cta','label'=>'Read "more" & enjoy','url'=>'https://example.org/contact'],
 ];
+campaign_expect(!function_exists('pera_get_whatsapp_url'), 'theme helper absent in standalone CRM');
+$default_whatsapp = 'https://wa.me/905452054356';
+campaign_expect(peracrm_campaign_footer_links()['WhatsApp'] === $default_whatsapp, 'standalone CRM keeps the default WhatsApp destination when unset');
+peracrm_with_target_blog(static function () { update_option('pera_whatsapp_number', '   '); });
+campaign_expect(peracrm_campaign_footer_links()['WhatsApp'] === $default_whatsapp, 'standalone CRM uses the default for blank input');
+update_option('pera_whatsapp_number', '905551234567');
+peracrm_with_target_blog(static function () {
+    update_option('pera_whatsapp_number', '+90 (534) 701-4444');
+});
+$expected_whatsapp = 'https://wa.me/905347014444';
+campaign_expect(peracrm_campaign_footer_links()['WhatsApp'] === $expected_whatsapp, 'standalone CRM reads the configured target-site number');
+require dirname($root, 2).'/themes/hello-elementor-child/inc/whatsapp-helpers.php';
+campaign_expect(esc_url_raw('https://wa.me/'.pera_get_default_whatsapp_number()) === $default_whatsapp, 'standalone CRM and theme defaults agree');
 $output=peracrm_campaign_render($deliverable_model,'deliverable_v2');
+campaign_expect(str_contains($output['html'], 'href="'.$expected_whatsapp.'" aria-label="WhatsApp Pera Property"') && str_contains($output['text'], 'WhatsApp: '.$expected_whatsapp), 'campaign footer uses the target-site setting in HTML and plain text');
 campaign_expect(str_contains($output['html'],'pera-email-logo.png') && str_contains($output['html'],'alt="Pera Property"') && !str_contains($output['html'],'PERA · Property &amp; perspective'), 'PNG logo replaces text masthead');
 campaign_expect(!str_contains($output['html'],esc_html($deliverable_model['sender'])) && !str_contains($output['text'],$deliverable_model['sender']) && !str_contains($output['html'],'Reply-to:'), 'sender and reply-to stay out of message body');
 campaign_expect(strpos($output['html'],'pera-email-logo.png')<strpos($output['html'],'<h2'), 'branded header retains subject');
