@@ -68,6 +68,37 @@ $duplicate=peracrm_campaign_draft_duplicate($draft['id']);
 preview_expect(!is_wp_error($duplicate) && $duplicate['document']['blocks']===$reloaded['document']['blocks'],'duplication preserves references/rules');
 preview_expect(is_wp_error(peracrm_campaign_draft_save($draft['id'],0,$document)),'new block saves retain stale protection');
 $render_tokens_before=peracrm_with_target_blog(static function () { global $wpdb;return (int)$wpdb->get_var('SELECT COUNT(*) FROM '.peracrm_table('peracrm_subscriber_tokens')); });
+// The default-theme install exercises the standalone fallback in both topologies.
+preview_expect(!function_exists('pera_get_whatsapp_url'), 'footer fixture runs without the Pera theme helper');
+$footer_model=['template_version'=>1,'subject'=>'Social footer','preheader'=>'','language'=>'en','introduction'=>'','main_text'=>'','sender'=>'Fixture <sender@example.test>','footer'=>'Fixture address','blocks'=>[],'notices'=>[]];
+if (is_multisite()) {
+    update_option('pera_whatsapp_number', '905551234567');
+}
+try {
+    foreach (['905452054356', '905347014444'] as $configured=>$number) {
+        peracrm_with_target_blog(static function () use ($configured) {
+            if ($configured) {
+                update_option('pera_whatsapp_number', '+90 (534) 701-4444');
+            } else {
+                delete_option('pera_whatsapp_number');
+            }
+        });
+        $expected_whatsapp='https://wa.me/'.$number;
+        $preview=peracrm_campaign_render($footer_model);
+        $delivery=peracrm_campaign_render($footer_model, 'deliverable_v2');
+        foreach ([$preview,$delivery] as $rendered) {
+            preview_expect(substr_count($rendered['html'], '/email-social-')===5, 'five corporate social icons with WhatsApp number '.$number);
+            preview_expect(str_contains($rendered['text'], 'WhatsApp: '.$expected_whatsapp), 'correct plain-text WhatsApp destination '.$number);
+        }
+        preview_expect(str_contains($delivery['html'], 'href="'.$expected_whatsapp.'" aria-label="WhatsApp Pera Property"'), 'deliverable WhatsApp icon links to '.$number);
+        preview_expect(!str_contains($preview['html'], 'href="'.$expected_whatsapp.'"'), 'preview WhatsApp icon stays inert');
+    }
+} finally {
+    peracrm_with_target_blog(static function () { delete_option('pera_whatsapp_number'); });
+    if (is_multisite()) {
+        delete_option('pera_whatsapp_number');
+    }
+}
 $output=peracrm_campaign_render(peracrm_campaign_render_model($document));
 preview_expect($render_tokens_before===peracrm_with_target_blog(static function () { global $wpdb;return (int)$wpdb->get_var('SELECT COUNT(*) FROM '.peracrm_table('peracrm_subscriber_tokens')); }),'renderer issues no preference tokens');
 preview_expect(str_contains($output['html'],'USD 350,000') && str_contains($output['text'],'USD 350,000') && str_contains($output['text'],'{{recipient_unsubscribe_url}}') && !preg_match('/<(?:script|form|a|iframe)\b/i',$output['html']),'one HTML/plain text model, inert preview and placeholders');
