@@ -26,7 +26,7 @@ $function      = substr( $helper_source, $start );
 
 selector_expect( false !== $start, 'currency renderer exists' );
 selector_expect( false !== strpos( $header_source, "pera_render_header_language_switcher( 'desktop' ); ?>\n\n      <?php pera_render_currency_selector( 'header' )" ), 'desktop order is language then currency' );
-selector_expect( false !== strpos( $header_source, "pera_render_header_language_switcher( 'mobile' ); ?>\n\n    <?php pera_render_currency_selector( 'offcanvas' )" ), 'off-canvas order is language then currency then navigation' );
+selector_expect( false !== strpos( $header_source, "pera_render_header_language_switcher( 'mobile' ); ?>\n      <?php pera_render_currency_selector( 'offcanvas' )" ), 'off-canvas order is language then currency then navigation' );
 
 eval( '?><?php ' . $function );
 ob_start();
@@ -45,17 +45,13 @@ foreach ( array( 'header', 'offcanvas' ) as $context ) {
 	selector_expect( false === strpos( $html, '>TRY<' ), "{$context}: unsupported option is absent" );
 	selector_expect( false !== strpos( $html, 'data-pera-currency-option="USD" aria-current="true" class="is-active"' ), "{$context}: neutral SSR state is USD" );
 	selector_expect( false === strpos( $html, 'role="listbox"' ) && false === strpos( $html, 'role="option"' ) && false === strpos( $html, 'aria-selected' ), "{$context}: selector uses disclosure button semantics" );
-	if ( 'header' === $context ) {
-		preg_match( '/<button class="pera-currency-selector__trigger".*?<\/button>/s', $html, $trigger_match );
-		$trigger = isset( $trigger_match[0] ) ? $trigger_match[0] : '';
-		selector_expect( false !== strpos( $trigger, 'aria-label="Select currency"' ), 'header: trigger has an accessible label' );
-		selector_expect( false !== strpos( $trigger, '<svg class="icon" aria-hidden="true">' ) && false !== strpos( $trigger, '#icon-currency' ), 'header: trigger renders the currency sprite icon' );
-		selector_expect( false !== strpos( $trigger, 'pera-currency-selector__chevron' ), 'header: trigger retains its chevron' );
-		selector_expect( false === strpos( $trigger, '>USD<' ) && false === strpos( $trigger, 'data-pera-currency-code' ), 'header: trigger does not visibly render a currency code' );
-	} else {
-		selector_expect( false === strpos( $html, '<svg' ) && false === strpos( $html, 'icon-currency' ), 'offcanvas: currency selector remains textual' );
-		selector_expect( false !== strpos( $html, 'pera-currency-selector__title">Currency</span>' ), 'offcanvas: Currency title remains visible' );
-	}
+	preg_match( '/<button class="pera-currency-selector__trigger".*?<\/button>/s', $html, $trigger_match );
+	$trigger = $trigger_match[0] ?? '';
+	selector_expect( false !== strpos( $trigger, 'aria-label="Select currency"' ), "{$context}: trigger has an accessible label" );
+	selector_expect( false !== strpos( $trigger, '#icon-currency' ), "{$context}: trigger reuses the currency sprite icon" );
+	selector_expect( false !== strpos( $trigger, 'pera-currency-selector__chevron' ), "{$context}: trigger has a chevron" );
+	selector_expect( false !== strpos( $trigger, 'aria-controls="pera-currency-options-' . $context . '"' ), "{$context}: trigger points to its own options" );
+	selector_expect( ( 'offcanvas' === $context ) === ( false !== strpos( $trigger, 'data-pera-currency-code>USD</bdi>' ) ), "{$context}: only the drawer displays the currency code in the trigger" );
 	selector_expect( false === strpos( $html, '(selected)' ) && false === strpos( $html, 'data-pera-currency-selected-text' ) && false === strpos( $html, 'data-pera-currency-selected-label' ), "{$context}: selected label plumbing is absent" );
 }
 
@@ -65,7 +61,7 @@ selector_expect( false !== strpos( $js_source, "event.key === 'Escape'" ), 'Esca
 selector_expect( false !== strpos( $js_source, "option.setAttribute('aria-current', 'true')" ) && false !== strpos( $js_source, "option.removeAttribute('aria-current')" ), 'selection synchronizes aria-current' );
 selector_expect( false === strpos( $js_source, 'aria-selected' ), 'JavaScript does not advertise listbox selection semantics' );
 selector_expect( false === strpos( $js_source, 'currency-selected-text' ) && false === strpos( $js_source, 'currency-selected-label' ), 'JavaScript has no selected label plumbing' );
-selector_expect( false === strpos( $js_source, 'data-pera-currency-code' ), 'JavaScript does not query the removed visible currency code' );
+selector_expect( false !== strpos( $js_source, 'visibleCode.textContent = code' ), 'the drawer trigger updates from the effective currency' );
 selector_expect( false !== strpos( $js_source, "trigger.setAttribute('aria-label'" ), 'JavaScript continues to announce the active currency on the trigger' );
 selector_expect( false === strpos( $js_source, 'localStorage') && false === strpos( $js_source, 'location.reload') && false === strpos( $js_source, 'location.href'), 'selector creates no persistence, reload, or navigation state' );
 selector_expect( false !== strpos( $css_source, '.pera-currency-selector__list button.is-active { font-weight: 700; text-decoration: underline;' ), 'active option remains bold and underlined' );

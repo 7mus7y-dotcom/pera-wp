@@ -1692,35 +1692,6 @@ button.pill:focus-visible {
   outline: 2px solid #ffed00;
   outline-offset: 2px;
 }
-.header-language-switcher--mobile {
-  margin: -12px 0 24px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-}
-.header-language-switcher__title {
-  display: block;
-  margin-bottom: 8px;
-  color: rgba(255, 255, 255, 0.75);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.header-language-switcher--mobile .header-language-switcher__list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2xs) var(--space-sm);
-  padding: 0;
-}
-.header-language-switcher--mobile .header-language-switcher__list a {
-  min-height: 0;
-  padding: var(--space-2xs) var(--space-xs);
-}
-
-.header-language-switcher--mobile .header-language-switcher__title,
-.header-language-switcher--mobile .header-language-switcher__list li {
-  text-align: right;
-}
-
 /* Pera Currency uses the same compact disclosure language without sharing state. */
 .pera-currency-selector { position: relative; font-size: 0.78rem; line-height: 1.2; }
 #site-header .pera-currency-selector__trigger {
@@ -1791,52 +1762,94 @@ button.pill:focus-visible {
 .pera-currency-selector__list button.is-active { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .pera-currency-selector__trigger:focus-visible,
 .pera-currency-selector__list button:focus-visible { outline: 2px solid #ffed00; outline-offset: 2px; }
-.pera-currency-selector--offcanvas {
-  margin: -12px 0 24px;
-  padding-block-end: 14px;
-  border-block-end: 1px solid rgba(255, 255, 255, 0.2);
-}
-.pera-currency-selector__title {
-  display: block;
-  margin-block-end: 8px;
-  color: rgba(255, 255, 255, 0.75);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.pera-currency-selector--offcanvas .pera-currency-selector__title {
-  text-align: right;
-}
-.pera-currency-selector--offcanvas .pera-currency-selector__list {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2xs) var(--space-sm);
-}
-.pera-currency-selector--offcanvas .pera-currency-selector__list button {
-  min-width: 0;
-  padding: var(--space-2xs) var(--space-xs);
-  line-height: 1.25;
-  text-align: right;
-  white-space: nowrap;
-}
-
 @media (max-width: 640px) {
   .pera-currency-selector--header .pera-currency-selector__list { inset-inline-start: auto; inset-inline-end: 0; }
 }
 
-/* Match the off-canvas menu's desktop layout breakpoint. */
-@media (width > 900px) {
-  .offcanvas-nav .header-language-switcher--mobile .header-language-switcher__title,
-  .offcanvas-nav .header-language-switcher--mobile .header-language-switcher__list li,
-  .offcanvas-nav .pera-currency-selector--offcanvas .pera-currency-selector__title {
-    text-align: left;
-  }
+/* Compact preference controls in the public navigation drawer. */
+.offcanvas-preferences {
+  display: flex;
+  align-items: flex-start;
+  justify-content: left;
+  gap: var(--space-sm);
+  margin: -12px 0 var(--space-md);
+  padding-block-end: var(--space-xs);
+  border-block-end: 1px solid rgba(255, 255, 255, 0.2);
+}
+.offcanvas-preferences:not(:has(button)) {
+  display: none;
+}
+.offcanvas-preferences :is(.header-language-switcher__toggle, .pera-currency-selector__trigger) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.offcanvas-preferences .icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.offcanvas-preferences :is(.header-language-switcher__toggle, .pera-currency-selector__trigger):hover,
+.offcanvas-preferences button[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.1);
+}
+.offcanvas-preferences :is(.header-language-switcher__list, .pera-currency-selector__list) {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  z-index: 2;
+  display: none;
+  min-width: 100%;
+  width: max-content;
+  box-sizing: border-box;
+  padding: 4px;
+  border: 1px solid var(--glass-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--brand);
+  box-shadow: var(--glass-shadow-soft);
+}
+.offcanvas-preferences .is-open :is(.header-language-switcher__list, .pera-currency-selector__list),
+.offcanvas-preferences .header-language-switcher:not(.is-enhanced):focus-within .header-language-switcher__list {
+  display: block;
+}
+.offcanvas-preferences :is(.header-language-switcher__list a, .pera-currency-selector__list button) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  text-align: start;
+}
+.offcanvas-preferences :is(a[aria-current="page"], button.is-active) {
+  text-decoration: none;
+}
+.offcanvas-preferences :is(a[aria-current="page"], button.is-active)::after {
+  content: "✓" / "";
+  margin-inline-start: auto;
+}
 
-  .offcanvas-nav .header-language-switcher--mobile .header-language-switcher__list,
-  .offcanvas-nav .pera-currency-selector--offcanvas .pera-currency-selector__list {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: left;
+@media (max-width: 768px) {
+  .offcanvas-preferences {
+    justify-content: right;
+  }
+  .offcanvas-preferences :is(.header-language-switcher__list, .pera-currency-selector__list) {
+    position: static;
+    width: auto;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
   }
 }
 

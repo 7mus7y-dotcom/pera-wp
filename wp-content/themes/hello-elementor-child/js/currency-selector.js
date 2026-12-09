@@ -19,6 +19,8 @@
     Array.prototype.forEach.call(selectors(), function (selector) {
       var trigger = selector.querySelector('[data-pera-currency-trigger]');
       if (trigger) trigger.setAttribute('aria-label', (selector.getAttribute('data-pera-currency-label') || 'Currency') + ': ' + code);
+      var visibleCode = selector.querySelector('[data-pera-currency-code]');
+      if (visibleCode) visibleCode.textContent = code;
       Array.prototype.forEach.call(selector.querySelectorAll('[data-pera-currency-option]'), function (option) {
         var active = option.getAttribute('data-pera-currency-option') === code;
         option.classList.toggle('is-active', active);
@@ -48,7 +50,15 @@
         });
       });
       selector.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') { close(selector, true); }
+        if (event.key === 'Escape' && selector.classList.contains('is-open')) {
+          event.stopPropagation();
+          close(selector, true);
+        }
+      });
+      selector.addEventListener('focusout', function () {
+        window.setTimeout(function () {
+          if (!selector.contains(document.activeElement)) close(selector);
+        }, 0);
       });
     });
     document.addEventListener('click', function (event) {
