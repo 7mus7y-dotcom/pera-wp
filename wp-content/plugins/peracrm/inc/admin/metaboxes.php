@@ -1055,19 +1055,23 @@ function peracrm_render_crm_status_metabox($post)
 
     $party = function_exists('peracrm_party_get') ? peracrm_party_get($post->ID) : peracrm_party_default_status();
     $profile = function_exists('peracrm_client_get_profile') ? peracrm_client_get_profile($post->ID) : [];
-    $stage_options = function_exists('peracrm_party_stage_options')
-        ? peracrm_party_stage_options($profile['client_type'] ?? '')
-        : [];
+    $client_type = ($profile['client_type'] ?? '') ?: get_post_meta($post->ID, 'peracrm_client_type', true);
+    $is_agent = $client_type === 'agent';
+    $stage_options = $is_agent ? peracrm_agent_partnership_stage_options() : peracrm_party_stage_options($client_type);
+    $stage = $is_agent ? peracrm_agent_partnership_stage_get($post->ID, $party['lead_pipeline_stage']) : $party['lead_pipeline_stage'];
+    if ($is_agent && $stage === '') {
+        $stage_options = ['' => __('Select partnership stage', 'peracrm')] + $stage_options;
+    }
     $is_client = function_exists('peracrm_party_is_client') ? peracrm_party_is_client($post->ID) : false;
 
     echo '<p><strong>Derived type:</strong> ' . ($is_client ? '<span class="dashicons-before dashicons-yes-alt">Client</span>' : 'Lead') . '</p>';
 
     wp_nonce_field('peracrm_save_party_status', 'peracrm_save_party_status_nonce');
 
-    echo '<p><label for="peracrm-lead-stage">Lead Pipeline Stage</label></p>';
-    echo '<select name="lead_pipeline_stage" id="peracrm-lead-stage" class="widefat">';
+    echo '<p><label for="peracrm-lead-stage">' . esc_html($is_agent ? __('Partnership stage', 'peracrm') : __('Lead Pipeline Stage', 'peracrm')) . '</label></p>';
+    echo '<select name="' . ($is_agent ? 'partnership_stage' : 'lead_pipeline_stage') . '" id="peracrm-lead-stage" class="widefat">';
     foreach ($stage_options as $value => $label) {
-        echo '<option value="' . esc_attr($value) . '"' . selected($party['lead_pipeline_stage'], $value, false) . '>' . esc_html($label) . '</option>';
+        echo '<option value="' . esc_attr($value) . '"' . selected($stage, $value, false) . '>' . esc_html($label) . '</option>';
     }
     echo '</select>';
 

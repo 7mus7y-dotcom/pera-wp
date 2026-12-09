@@ -1978,25 +1978,7 @@ if ( ! function_exists( 'pera_crm_client_action_ajax' ) ) {
 			pera_crm_client_action_ajax_json( $ok, $ok ? __( 'Profile saved.', 'peracrm' ) : __( 'Unable to save profile.', 'peracrm' ), $client_id, 'profile', $ok ? 200 : 400 );
 		} elseif ( 'status' === $type ) {
 			check_admin_referer( 'peracrm_save_party_status' );
-			$status_payload = array( 'lead_stage_updated_at' => function_exists( 'peracrm_now_mysql' ) ? peracrm_now_mysql() : current_time( 'mysql' ) );
-			if ( isset( $_POST['lead_pipeline_stage'] ) ) {
-				$status_payload['lead_pipeline_stage'] = sanitize_key( wp_unslash( (string) $_POST['lead_pipeline_stage'] ) );
-			}
-			if ( isset( $_POST['engagement_state'] ) ) {
-				$status_payload['engagement_state'] = sanitize_key( wp_unslash( (string) $_POST['engagement_state'] ) );
-			}
-			if ( isset( $_POST['disposition'] ) ) {
-				$status_payload['disposition'] = sanitize_key( wp_unslash( (string) $_POST['disposition'] ) );
-			}
-			$ok = function_exists( 'peracrm_party_upsert_status' ) ? (bool) peracrm_party_upsert_status( $client_id, $status_payload ) : false;
-			if ( $ok && isset( $_POST['peracrm_client_type'] ) && function_exists( 'peracrm_client_update_profile' ) ) {
-				$ok = (bool) peracrm_client_update_profile(
-					$client_id,
-					array(
-						'client_type' => sanitize_key( wp_unslash( (string) $_POST['peracrm_client_type'] ) ),
-					)
-				) && $ok;
-			}
+			$ok = peracrm_party_save_status_form( $client_id, wp_unslash( $_POST ) );
 			pera_crm_client_action_ajax_json( $ok, $ok ? __( 'Status saved.', 'peracrm' ) : __( 'Unable to save status.', 'peracrm' ), $client_id, 'status', $ok ? 200 : 400 );
 		} elseif ( 'note' === $type ) {
 			check_admin_referer( 'peracrm_add_note', 'peracrm_add_note_nonce' );

@@ -52,6 +52,73 @@ function peracrm_party_stage_options($client_type = '')
     return $stages;
 }
 
+function peracrm_agent_partnership_stage_options()
+{
+    return [
+        'new_enquiry' => __('New enquiry', 'peracrm'),
+        'contacted' => __('Contacted', 'peracrm'),
+        'terms_under_discussion' => __('Terms under discussion', 'peracrm'),
+        'terms_agreed' => __('Terms agreed', 'peracrm'),
+        'working_together' => __('Working together', 'peracrm'),
+        'closed' => __('Closed', 'peracrm'),
+    ];
+}
+
+function peracrm_agent_partnership_stage_get($client_id, $lead_stage)
+{
+    $stage = (string) get_post_meta($client_id, '_peracrm_partnership_stage', true);
+    if (isset(peracrm_agent_partnership_stage_options()[$stage])) {
+        return $stage;
+    }
+
+    // Only carry over stages whose meaning is shared by both workflows.
+    return in_array($lead_stage, ['new_enquiry', 'contacted'], true) ? $lead_stage : '';
+}
+
+function peracrm_party_save_status_form($client_id, array $input)
+{
+    $client_type = array_key_exists('peracrm_client_type', $input)
+        ? sanitize_key($input['peracrm_client_type'])
+        : null;
+    if ($client_type !== null && !isset(peracrm_client_type_options()[$client_type])) {
+        $client_type = '';
+    }
+
+    $current_type = get_post_meta($client_id, '_peracrm_client_type', true)
+        ?: get_post_meta($client_id, 'peracrm_client_type', true);
+    $is_agent = ($client_type ?? $current_type) === 'agent';
+    $partnership_stage = $is_agent ? sanitize_key($input['partnership_stage'] ?? '') : '';
+    if ($partnership_stage !== '' && !isset(peracrm_agent_partnership_stage_options()[$partnership_stage])) {
+        return false;
+    }
+
+    $party = peracrm_party_get($client_id);
+    $payload = [
+        'lead_pipeline_stage' => $is_agent ? $party['lead_pipeline_stage'] : ($input['lead_pipeline_stage'] ?? $party['lead_pipeline_stage']),
+        'engagement_state' => $input['engagement_state'] ?? $party['engagement_state'],
+        'disposition' => $input['disposition'] ?? $party['disposition'],
+    ];
+    if ($is_agent) {
+        $payload['lead_stage_updated_at'] = $party['lead_stage_updated_at'];
+    }
+
+    if (!peracrm_party_upsert_status($client_id, $payload)) {
+        return false;
+    }
+
+    if ($partnership_stage !== '' && get_post_meta($client_id, '_peracrm_partnership_stage', true) !== $partnership_stage
+        && !update_post_meta($client_id, '_peracrm_partnership_stage', $partnership_stage)) {
+        return false;
+    }
+    if ($client_type === '') {
+        delete_post_meta($client_id, '_peracrm_client_type');
+    } elseif ($client_type !== null) {
+        update_post_meta($client_id, '_peracrm_client_type', $client_type);
+    }
+
+    return true;
+}
+
 function peracrm_party_engagement_options()
 {
     return [

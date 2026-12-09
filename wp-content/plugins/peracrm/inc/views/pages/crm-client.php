@@ -110,16 +110,17 @@ $status_label       = isset( $engagement_options[ $engagement_key ] )
 $advisor_label = $assigned_user instanceof WP_User ? (string) $assigned_user->display_name : __( 'Unassigned', 'peracrm' );
 $link_label    = $linked_user instanceof WP_User ? sprintf( __( 'Linked (%s)', 'peracrm' ), (string) $linked_user->user_login ) : __( 'Not linked', 'peracrm' );
 
-$client_type_value = sanitize_key( (string) ( $profile['client_type'] ?? '' ) );
+$client_type_value = sanitize_key( (string) ( ( $profile['client_type'] ?? '' ) ?: get_post_meta( $client_id, 'peracrm_client_type', true ) ) );
+$is_agent = 'agent' === $client_type_value;
 $show_buyer_requirements = ! in_array( $client_type_value, array( 'seller', 'landlord', 'agent' ), true );
 $party_stages       = function_exists( 'peracrm_party_stage_options' ) ? (array) peracrm_party_stage_options( $client_type_value ) : array();
 $lead_pipeline_stage_key   = isset( $party['lead_pipeline_stage'] ) ? sanitize_key( (string) $party['lead_pipeline_stage'] ) : '';
-$lead_pipeline_stage_label = isset( $party_stages[ $lead_pipeline_stage_key ] ) ? (string) $party_stages[ $lead_pipeline_stage_key ] : '';
-if ( '' === $lead_pipeline_stage_label && '' !== $lead_pipeline_stage_key ) {
-	$lead_pipeline_stage_label = ucwords( str_replace( '_', ' ', $lead_pipeline_stage_key ) );
-}
-if ( '' === $lead_pipeline_stage_label ) {
-	$lead_pipeline_stage_label = __( '—', 'peracrm' );
+$stage_field = $is_agent ? 'partnership_stage' : 'lead_pipeline_stage';
+$status_stage_options = $is_agent ? peracrm_agent_partnership_stage_options() : $party_stages;
+$status_stage = $is_agent ? peracrm_agent_partnership_stage_get( $client_id, $lead_pipeline_stage_key ) : $lead_pipeline_stage_key;
+$status_stage_label = $status_stage_options[ $status_stage ] ?? '';
+if ( '' === $status_stage_label ) {
+	$status_stage_label = $is_agent ? __( 'Stage needs review', 'peracrm' ) : ( $status_stage === '' ? '—' : ucwords( str_replace( '_', ' ', $status_stage ) ) );
 }
 $disposition_opts   = function_exists( 'peracrm_party_disposition_options' ) ? (array) peracrm_party_disposition_options() : array();
 $deal_stage_options = function_exists( 'peracrm_deal_stage_options' ) ? (array) peracrm_deal_stage_options() : array();
@@ -452,7 +453,7 @@ peracrm_frontend_render_shell_header();
           <p class="crm-client-sticky-name__title"><?php echo esc_html( $client_title_name ); ?></p>
           <div class="crm-client-sticky-name__meta">
             <span class="crm-chip crm-chip--status"><?php echo esc_html( $status_label ); ?></span>
-            <span class="crm-chip crm-chip--neutral"><?php echo esc_html( $lead_pipeline_stage_label ); ?></span>
+            <span class="crm-chip crm-chip--neutral"><?php echo esc_html( $status_stage_label ); ?></span>
             <?php if ( $show_buyer_requirements || isset( $client_type_options[ $client_type_value ] ) ) : ?>
               <span class="crm-chip crm-chip--neutral"><?php echo esc_html( $show_buyer_requirements ? __( 'Buyer', 'peracrm' ) : $client_type_options[ $client_type_value ] ); ?></span>
             <?php endif; ?>
@@ -659,7 +660,17 @@ peracrm_frontend_render_shell_header();
                   <input type="hidden" name="peracrm_redirect" value="<?php echo esc_url( $frontend_url ); ?>" />
                   <input type="hidden" name="form_context" value="status" />
                   <div class="crm-status-grid crm-form-grid">
-                    <div class="crm-field crm-field--half"><label><?php esc_html_e( 'Lead pipeline stage', 'peracrm' ); ?></label><select name="lead_pipeline_stage"><?php foreach ( $party_stages as $value => $label ) : ?><option value="<?php echo esc_attr( (string) $value ); ?>" <?php selected( (string) ( $party['lead_pipeline_stage'] ?? '' ), (string) $value ); ?>><?php echo esc_html( (string) $label ); ?></option><?php endforeach; ?></select></div>
+                    <div class="crm-field crm-field--half">
+                      <label for="crm-status-stage"><?php echo esc_html( $is_agent ? __( 'Partnership stage', 'peracrm' ) : __( 'Lead pipeline stage', 'peracrm' ) ); ?></label>
+                      <select id="crm-status-stage" name="<?php echo esc_attr( $stage_field ); ?>">
+                        <?php if ( $is_agent && '' === $status_stage ) : ?>
+                          <option value=""><?php esc_html_e( 'Select partnership stage', 'peracrm' ); ?></option>
+                        <?php endif; ?>
+                        <?php foreach ( $status_stage_options as $value => $label ) : ?>
+                          <option value="<?php echo esc_attr( $value ); ?>" <?php selected( $status_stage, $value ); ?>><?php echo esc_html( $label ); ?></option>
+                        <?php endforeach; ?>
+                      </select>
+                    </div>
                     <div class="crm-field crm-field--half"><label><?php esc_html_e( 'Lead status', 'peracrm' ); ?></label><select name="engagement_state"><?php foreach ( $engagement_options as $value => $label ) : ?><option value="<?php echo esc_attr( (string) $value ); ?>" <?php selected( (string) ( $party['engagement_state'] ?? '' ), (string) $value ); ?>><?php echo esc_html( (string) $label ); ?></option><?php endforeach; ?></select></div>
                     <div class="crm-field crm-field--half"><label><?php esc_html_e( 'Client type', 'peracrm' ); ?></label><select name="peracrm_client_type"><option value=""><?php esc_html_e( 'Select type', 'peracrm' ); ?></option><?php foreach ( $client_type_options as $type_key => $type_label ) : ?><option value="<?php echo esc_attr( (string) $type_key ); ?>" <?php selected( $client_type_value, (string) $type_key ); ?>><?php echo esc_html( (string) $type_label ); ?></option><?php endforeach; ?></select></div>
                     <div class="crm-field crm-field--half"><label><?php esc_html_e( 'Disposition', 'peracrm' ); ?></label><select name="disposition"><?php foreach ( $disposition_opts as $value => $label ) : ?><option value="<?php echo esc_attr( (string) $value ); ?>" <?php selected( (string) ( $party['disposition'] ?? '' ), (string) $value ); ?>><?php echo esc_html( (string) $label ); ?></option><?php endforeach; ?></select></div>
@@ -1361,7 +1372,7 @@ peracrm_frontend_render_shell_header();
               <input type="hidden" name="lead_pipeline_stage" value="<?php echo esc_attr( $lead_pipeline_stage_key ); ?>" />
               <input type="hidden" name="engagement_state" value="dormant" />
               <input type="hidden" name="disposition" value="<?php echo esc_attr( (string) ( $party['disposition'] ?? 'none' ) ); ?>" />
-              <input type="hidden" name="peracrm_client_type" value="<?php echo esc_attr( (string) ( $profile['client_type'] ?? '' ) ); ?>" />
+              <input type="hidden" name="peracrm_client_type" value="<?php echo esc_attr( $client_type_value ); ?>" />
               <button type="submit" class="btn btn--ghost btn--blue"><?php esc_html_e( 'Make it dormant', 'peracrm' ); ?></button>
             </form>
           <?php endif; ?><button type="button" class="btn btn--ghost btn--blue" data-crm-danger-close="crm-client-danger-dialog"><?php esc_html_e( 'No (Close)', 'peracrm' ); ?></button></div></dialog>

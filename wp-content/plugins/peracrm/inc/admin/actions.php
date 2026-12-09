@@ -2833,34 +2833,38 @@ function peracrm_handle_save_party_status_on_post_save($post_id, $post, $update)
         return;
     }
 
-    $allowed_stage_values = function_exists('peracrm_pipeline_allowed_stage_values')
-        ? peracrm_pipeline_allowed_stage_values()
-        : (function_exists('peracrm_party_stage_options')
-            ? array_map('sanitize_key', array_keys((array) peracrm_party_stage_options()))
-            : ['new_enquiry']);
+    if (isset($_POST['partnership_stage'])) {
+        $status_saved = peracrm_party_save_status_form($post_id, wp_unslash($_POST));
+    } else {
+        $allowed_stage_values = function_exists('peracrm_pipeline_allowed_stage_values')
+            ? peracrm_pipeline_allowed_stage_values()
+            : (function_exists('peracrm_party_stage_options')
+                ? array_map('sanitize_key', array_keys((array) peracrm_party_stage_options()))
+                : ['new_enquiry']);
 
-    $lead_pipeline_stage = isset($_POST['lead_pipeline_stage']) ? sanitize_key(wp_unslash($_POST['lead_pipeline_stage'])) : '';
-    $engagement_state = isset($_POST['engagement_state']) ? sanitize_key(wp_unslash($_POST['engagement_state'])) : '';
-    $disposition = isset($_POST['disposition']) ? sanitize_key(wp_unslash($_POST['disposition'])) : '';
-    if ($lead_pipeline_stage === '' || !in_array($lead_pipeline_stage, $allowed_stage_values, true)) {
-        $lead_pipeline_stage = function_exists('peracrm_party_default_status')
-            ? (string) (peracrm_party_default_status()['lead_pipeline_stage'] ?? 'new_enquiry')
-            : 'new_enquiry';
-    }
+        $lead_pipeline_stage = isset($_POST['lead_pipeline_stage']) ? sanitize_key(wp_unslash($_POST['lead_pipeline_stage'])) : '';
+        $engagement_state = isset($_POST['engagement_state']) ? sanitize_key(wp_unslash($_POST['engagement_state'])) : '';
+        $disposition = isset($_POST['disposition']) ? sanitize_key(wp_unslash($_POST['disposition'])) : '';
+        if ($lead_pipeline_stage === '' || !in_array($lead_pipeline_stage, $allowed_stage_values, true)) {
+            $lead_pipeline_stage = function_exists('peracrm_party_default_status')
+                ? (string) (peracrm_party_default_status()['lead_pipeline_stage'] ?? 'new_enquiry')
+                : 'new_enquiry';
+        }
 
-    $saved = peracrm_party_upsert_status($post_id, [
-        'lead_pipeline_stage' => $lead_pipeline_stage,
-        'engagement_state' => $engagement_state,
-        'disposition' => $disposition,
-        'lead_stage_updated_at' => peracrm_now_mysql(),
-    ]);
+        $saved = peracrm_party_upsert_status($post_id, [
+            'lead_pipeline_stage' => $lead_pipeline_stage,
+            'engagement_state' => $engagement_state,
+            'disposition' => $disposition,
+            'lead_stage_updated_at' => peracrm_now_mysql(),
+        ]);
 
-    $status_saved = (bool) $saved;
-    if ($status_saved && function_exists('peracrm_party_get')) {
-        $party = peracrm_party_get($post_id);
-        $status_saved = sanitize_key((string) ($party['lead_pipeline_stage'] ?? '')) === $lead_pipeline_stage
-            && sanitize_key((string) ($party['engagement_state'] ?? '')) === $engagement_state
-            && sanitize_key((string) ($party['disposition'] ?? '')) === $disposition;
+        $status_saved = (bool) $saved;
+        if ($status_saved && function_exists('peracrm_party_get')) {
+            $party = peracrm_party_get($post_id);
+            $status_saved = sanitize_key((string) ($party['lead_pipeline_stage'] ?? '')) === $lead_pipeline_stage
+                && sanitize_key((string) ($party['engagement_state'] ?? '')) === $engagement_state
+                && sanitize_key((string) ($party['disposition'] ?? '')) === $disposition;
+        }
     }
 
     if (!isset($GLOBALS['peracrm_party_status_save_ok']) || !is_array($GLOBALS['peracrm_party_status_save_ok'])) {
@@ -2925,28 +2929,7 @@ function peracrm_handle_save_party_status()
         exit;
     }
 
-    $status_payload = [
-        'lead_stage_updated_at' => peracrm_now_mysql(),
-    ];
-    if (isset($_POST['lead_pipeline_stage'])) {
-        $status_payload['lead_pipeline_stage'] = wp_unslash($_POST['lead_pipeline_stage']);
-    }
-    if (isset($_POST['engagement_state'])) {
-        $status_payload['engagement_state'] = wp_unslash($_POST['engagement_state']);
-    }
-    if (isset($_POST['disposition'])) {
-        $status_payload['disposition'] = wp_unslash($_POST['disposition']);
-    }
-
-    $saved = peracrm_party_upsert_status($client_id, $status_payload);
-
-    $client_type_options = function_exists('peracrm_client_type_options') ? (array) peracrm_client_type_options() : [];
-    $client_type = isset($_POST['peracrm_client_type']) ? sanitize_key(wp_unslash($_POST['peracrm_client_type'])) : '';
-    if ($client_type === '' || !isset($client_type_options[$client_type])) {
-        delete_post_meta($client_id, '_peracrm_client_type');
-    } else {
-        update_post_meta($client_id, '_peracrm_client_type', $client_type);
-    }
+    $saved = peracrm_party_save_status_form($client_id, wp_unslash($_POST));
 
     wp_safe_redirect(add_query_arg([
         'peracrm_notice' => $saved ? 'profile_saved' : 'profile_failed',

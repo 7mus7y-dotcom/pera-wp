@@ -1882,22 +1882,7 @@ if ( ! function_exists( 'pera_crm_get_pipeline_view_data' ) ) {
 		$stage           = isset( $_GET['stage'] ) ? sanitize_key( wp_unslash( (string) $_GET['stage'] ) ) : '';
 		$advisor         = isset( $_GET['advisor'] ) ? absint( wp_unslash( (string) $_GET['advisor'] ) ) : 0;
 		$include_inactive = isset( $_GET['include_inactive'] ) && '1' === (string) wp_unslash( $_GET['include_inactive'] );
-		$client_group     = isset( $_GET['client_group'] ) ? sanitize_key( wp_unslash( (string) $_GET['client_group'] ) ) : 'buyers';
-		$client_group_options = array(
-			'buyers'   => __( 'Buyers', 'peracrm' ),
-			'seller'   => __( 'Seller', 'peracrm' ),
-			'landlord' => __( 'Landlord', 'peracrm' ),
-			'agent'    => __( 'Agent', 'peracrm' ),
-		);
-		if ( ! isset( $client_group_options[ $client_group ] ) ) {
-			$client_group = 'buyers';
-		}
-		$client_group_types = array(
-			'buyers'   => array( '', 'buyer', 'buyers', 'citizenship', 'investor', 'lifestyle' ),
-			'seller'   => array( 'seller' ),
-			'landlord' => array( 'landlord' ),
-			'agent'    => array( 'agent' ),
-		);
+		$buyer_types = array( 'buyer', 'buyers', 'citizenship', 'investor', 'lifestyle' );
 		$active_filter   = pera_crm_get_request_filter( array( 'unassigned', 'stale', 'new72', 'open_scope' ) );
 
 		$stages = pera_crm_get_pipeline_stages();
@@ -2014,7 +1999,7 @@ if ( ! function_exists( 'pera_crm_get_pipeline_view_data' ) ) {
 		}
 
 		if ( $advisor > 0 ) {
-			$query_args['meta_query'] = array(
+			$query_args['meta_query'][] = array(
 				'relation' => 'OR',
 				array(
 					'key'     => 'assigned_advisor_user_id',
@@ -2028,6 +2013,21 @@ if ( ! function_exists( 'pera_crm_get_pipeline_view_data' ) ) {
 				),
 			);
 		}
+
+		// Match the canonical client type first and fall back to the legacy field.
+		$query_args['meta_query'][] = array(
+			'relation' => 'OR',
+			array( 'key' => '_peracrm_client_type', 'value' => $buyer_types, 'compare' => 'IN' ),
+			array(
+				'relation' => 'AND',
+				array( 'key' => 'peracrm_client_type', 'value' => $buyer_types, 'compare' => 'IN' ),
+				array(
+					'relation' => 'OR',
+					array( 'key' => '_peracrm_client_type', 'compare' => 'NOT EXISTS' ),
+					array( 'key' => '_peracrm_client_type', 'value' => '' ),
+				),
+			),
+		);
 
 		$clients = get_posts( $query_args );
 		$ids     = array_values( array_filter( array_map( 'intval', wp_list_pluck( (array) $clients, 'ID' ) ) ) );
@@ -2069,7 +2069,7 @@ if ( ! function_exists( 'pera_crm_get_pipeline_view_data' ) ) {
 			if ( '' === $client_type ) {
 				$client_type = sanitize_key( (string) get_post_meta( $client_id, 'peracrm_client_type', true ) );
 			}
-			if ( ! in_array( $client_type, $client_group_types[ $client_group ], true ) ) {
+			if ( ! in_array( $client_type, $buyer_types, true ) ) {
 				continue;
 			}
 			$assigned   = function_exists( 'peracrm_client_get_assigned_advisor_id' ) ? (int) peracrm_client_get_assigned_advisor_id( $client_id ) : 0;
@@ -2137,8 +2137,6 @@ if ( ! function_exists( 'pera_crm_get_pipeline_view_data' ) ) {
 				'stage'           => $stage,
 				'advisor'         => $advisor,
 				'include_inactive' => $include_inactive,
-				'client_group'    => $client_group,
-				'client_group_options' => $client_group_options,
 				'advisor_options' => $advisor_options,
 				'stage_options'   => $stages,
 			),
