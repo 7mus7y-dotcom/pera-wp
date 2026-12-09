@@ -12,6 +12,9 @@ assert.ok(start >= 0 && end > start, 'pipeline loader located');
 const pipeline = data.slice(start,end);
 assert.match(pipeline, /isset\(\s*\$_GET\['include_inactive'\]\s*\)\s*&&\s*'1' === \(string\) wp_unslash\(\s*\$_GET\['include_inactive'\]\s*\)/, 'explicit opt-in required');
 assert.match(pipeline, /!\s*\$include_inactive\s*&&\s*in_array\(\s*\$engagement,\s*array\(\s*'closed',\s*'dormant'\s*\),\s*true\s*\)/, 'closed and dormant omitted by default');
+assert.match(pipeline, /\$buyer_types = array\(\s*'buyer',\s*'buyers',\s*'citizenship',\s*'investor',\s*'lifestyle'\s*\)/, 'only buyer types are eligible');
+assert.doesNotMatch(pipeline, /\$_GET\['client_group'\]/, 'old category URLs cannot reopen non-buyer lanes');
+assert.doesNotMatch(view, /crm-pipeline-client-type-toggle/, 'non-buyer category links are removed');
 const filter = pipeline.indexOf("if ( ! $include_inactive && in_array(");
 const add = pipeline.indexOf("$board[ $stage_key ]['items'][]");
 assert.ok(filter > 0 && add > filter, 'exclusion before row inserted');
@@ -22,7 +25,7 @@ assert.match(pipeline, /'engagement_state'\s*=>\s*\$engagement/, 'engagement kep
 assert.match(pipeline, /'post__in'\s*\]/, 'existing permission scope retained');
 assert.match(view, /name="include_inactive"\s+value="1"/, 'toggle uses GET');
 assert.match(view, /checked\(\s*\$include_inactive\s*\)/, 'toggle retains state');
-assert.match(view, /array\(\s*'q',\s*'stage',\s*'advisor',\s*'client_group'\s*\)/, 'other filters and selected category preserved');
+assert.match(view, /array\(\s*'q',\s*'stage',\s*'advisor'\s*\)/, 'search, stage and advisor filters are preserved');
 assert.match(view, /onchange="this\.form\.submit\(\)"/, 'toggle applies without JS assets');
 assert.match(css, /\.crm-page--pipeline \.crm-pipeline-visibility-filter/, 'scoped styling');
 assert.match(view, /class="crm-pipeline-inactive-toggle"/, 'switch uses scoped markup');
