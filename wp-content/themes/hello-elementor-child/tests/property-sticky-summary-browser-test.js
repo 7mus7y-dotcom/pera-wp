@@ -73,7 +73,7 @@ const fixture = `<style>${css}</style><style>
         assert.equal(await bar.locator('.property-sticky-summary__whatsapp').count(), 1);
         assert.equal(await page.locator('#floating-whatsapp').count(), 1);
         assert.equal(await page.locator('#floating-whatsapp').isHidden(), true, 'global floating control hidden while sticky mobile action is visible');
-        assert.equal(await bar.locator('.property-sticky-summary__whatsapp').getAttribute('href'), 'https://wa.me/905452054356');
+        assert.equal(await bar.locator('.property-sticky-summary__whatsapp').getAttribute('href'), 'https://wa.me/905347014444');
         assert(await bar.locator('.property-sticky-summary__whatsapp').evaluate(e => e.classList.contains('btn--green')), 'shared green button variant retained');
         assert.equal(await page.locator('#floating-whatsapp').evaluate(e => e.outerHTML), attributes, 'all URL and tracking attributes preserved');
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no document overflow');

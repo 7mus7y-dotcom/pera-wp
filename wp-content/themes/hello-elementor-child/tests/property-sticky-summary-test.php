@@ -9,6 +9,8 @@ function sanitize_text_field( $value ) { return $value; }
 function wp_unslash( $value ) { return $value; }
 function pera_ml_ui( $text, $key ) { return $text; }
 function esc_html( $text ) { return htmlspecialchars( $text, ENT_QUOTES ); }
+function get_option( $name, $default = false ) { return 'pera_whatsapp_number' === $name ? '905347014444' : $default; }
+function esc_url_raw( $text ) { return $text; }
 function esc_url( $text ) { return esc_html( $text ); }
 function esc_attr( $text ) { return esc_html( $text ); }
 function number_format_i18n( $number ) { return number_format( $number ); }
@@ -21,6 +23,7 @@ function wp_enqueue_script() { $GLOBALS['enqueues']++; }
 function check_summary( $condition, $label ) { if ( ! $condition ) { throw new Exception( $label ); } }
 $theme = dirname( __DIR__ );
 require $theme . '/inc/v2-units-index.php';
+require $theme . '/inc/whatsapp-helpers.php';
 $template = file_get_contents( $theme . '/single-property.php' );
 $start = strpos( $template, "  <?php\n  wp_enqueue_script" );
 $end = strpos( $template, '<!-- =====================================' . "\n  OVERVIEW", $start );
@@ -34,7 +37,7 @@ function render_summary( $section, $mode = 'single', $price = 299000, $size = '6
     $selected_size_text = $size;
     $hero_bed_label_v2 = $beds;
     $title = 'Large Furnished Studio · Bomonti';
-    $wa_url = 'https://wa.me/905452054356';
+    $wa_url = pera_get_whatsapp_url();
     $GLOBALS['enqueues'] = 0;
     ob_start(); eval( '?>' . $section ); return ob_get_clean();
 }

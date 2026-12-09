@@ -107,13 +107,15 @@ $cases = array(
 	array( array( 'kind' => 'fallback', 'title' => 'Search results', 'request' => '/tr/unusual/?q=home&token=private' ), 'generic', array( 'Search results', '/tr/unusual/?q=home' ) ),
 );
 
+wa_expect( 'https://wa.me/' . pera_get_default_whatsapp_number() === pera_get_whatsapp_url(), 'unset option uses the existing default' );
+$GLOBALS['wa_options']['pera_whatsapp_number'] = '+90 (534) 701-4444';
 foreach ( $cases as $index => $case ) {
 	wa_set( $case[0] );
 	$context = pera_get_whatsapp_context();
 	wa_expect( $case[1] === $context['page_type'], "case {$index} page type" );
 	foreach ( $case[2] as $needle ) wa_expect( false !== strpos( $context['message_text'], $needle ), "case {$index} contains {$needle}" );
 	foreach ( $case[3] ?? array() as $needle ) wa_expect( false === strpos( $context['message_text'], $needle ), "case {$index} excludes canonical {$needle}" );
-	wa_expect( 0 === strpos( $context['whatsapp_url'], 'https://wa.me/905452054356?text=' ), "case {$index} uses configured builder/default number" );
+	wa_expect( 0 === strpos( $context['whatsapp_url'], 'https://wa.me/905347014444?text=' ), "case {$index} uses the configured number" );
 	wa_expect( $context['message_text'] === rawurldecode( substr( $context['whatsapp_url'], strpos( $context['whatsapp_url'], '?text=' ) + 6 ) ), "case {$index} message encoding round trips" );
 }
 
@@ -136,13 +138,13 @@ wa_set( array( 'kind' => 'fallback', 'title' => '', 'request' => '/nothing/' ) )
 $fallback = pera_get_whatsapp_context();
 wa_expect( false === strpos( $fallback['message_text'], '“”' ) && false !== strpos( $fallback['message_text'], '/nothing/' ), 'untitled fallback has clean punctuation and current URL' );
 
-$GLOBALS['wa_options']['pera_whatsapp_number'] = '+90 (555) 123-4567';
-wa_expect( 'https://wa.me/905551234567?text=Hello%20%26%20welcome' === pera_get_whatsapp_url( 'Hello & welcome' ), 'configured WhatsApp number and encoding remain unchanged' );
+wa_expect( 'https://wa.me/905347014444?text=Hello%20%26%20welcome' === pera_get_whatsapp_url( 'Hello & welcome' ), 'configured WhatsApp number and encoding remain unchanged' );
 
 wa_set( array( 'kind' => 'post', 'post_type' => 'post', 'id' => 88, 'title' => 'Translated tooltip', 'request' => '/blog/article/' ) );
 ob_start();
 pera_floating_whatsapp_button();
 $button = ob_get_clean();
+wa_expect( false !== strpos( $button, 'href="https://wa.me/905347014444?text=' ), 'floating button renders the configured destination' );
 wa_expect( false !== strpos( $button, 'data-page-type="blog-article"' ) && false !== strpos( $button, 'data-post-title="Translated tooltip"' ), 'context metadata is rendered and escaped' );
 wa_expect( in_array( 'theme.whatsapp.floating_button_label', $GLOBALS['wa_translation_keys'], true ), 'tooltip uses translation key' );
 wa_expect( false !== strpos( file_get_contents( $theme . '/inc/whatsapp.php' ), 'floating-whatsapp__tooltip"><?php echo esc_html( $floating_label ); ?>' ), 'tooltip renders the translated accessible label' );

@@ -134,8 +134,16 @@ function peracrm_campaign_render($model, $format = 'review_v1')
 /** Permanent corporate links; no recipient tracking or private tokens. */
 function peracrm_campaign_footer_links()
 {
-    return [
-        'WhatsApp'=>'https://wa.me/905452054356',
+    $whatsapp = peracrm_with_target_blog(static function () {
+        if (function_exists('pera_get_whatsapp_url')) {
+            return pera_get_whatsapp_url();
+        }
+
+        return peracrm_whatsapp_url_from_phone(get_option('pera_whatsapp_number', ''));
+    });
+
+    $links = $whatsapp !== '' ? ['WhatsApp'=>$whatsapp] : [];
+    return $links + [
         'Instagram'=>'https://www.instagram.com/peraproperty/',
         'YouTube'=>'https://www.youtube.com/channel/UCCCiEx5X14mJizqXcsYh1fQ',
         'Facebook'=>'https://www.facebook.com/perapropertycom/',
