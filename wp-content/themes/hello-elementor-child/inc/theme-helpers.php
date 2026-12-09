@@ -870,20 +870,22 @@ function pera_render_header_language_switcher( $context = 'desktop' ) {
   $current_code = $router->current_language();
   $request_uri = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( (string) $_SERVER['REQUEST_URI'] ) : '/';
   $current_url = home_url( $request_uri );
-  $is_mobile   = 'mobile' === $context;
+  $is_offcanvas = 'mobile' === $context;
+  $list_id = 'pera-language-options-' . $context;
+  $label = pera_ml_ui( 'Select language', 'theme.inc.theme-helpers.select_language' );
+  $current_name = $languages[ $current_code ]['native_name'] ?? ( $registry->get( $current_code )['native_name'] ?? $current_code );
   ?>
   <nav class="header-language-switcher header-language-switcher--<?php echo esc_attr( $context ); ?>" aria-label="<?php echo esc_attr( pera_ml_ui( 'Select language', 'theme.inc.theme-helpers.select_language' ) ); ?>">
-    <?php if ( ! $is_mobile ) : ?>
-      <button class="header-language-switcher__toggle" type="button" aria-expanded="false" aria-haspopup="true" aria-label="<?php echo esc_attr( pera_ml_ui( 'Select language', 'theme.inc.theme-helpers.select_language' ) ); ?>">
-        <svg class="icon" aria-hidden="true">
-          <use href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg#icon-language' ); ?>"></use>
-        </svg>
-        <span class="header-language-switcher__chevron" aria-hidden="true">▾</span>
-      </button>
-    <?php else : ?>
-      <span class="header-language-switcher__title"><?php echo esc_html( pera_ml_ui( 'Language', 'theme.inc.theme-helpers.language' ) ); ?></span>
-    <?php endif; ?>
-    <ul class="header-language-switcher__list">
+    <button class="header-language-switcher__toggle" type="button" aria-expanded="false" aria-controls="<?php echo esc_attr( $list_id ); ?>" aria-label="<?php echo esc_attr( $is_offcanvas ? $label . ': ' . $current_name : $label ); ?>">
+      <svg class="icon" aria-hidden="true">
+        <use href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg#icon-language' ); ?>"></use>
+      </svg>
+      <?php if ( $is_offcanvas ) : ?>
+        <bdi lang="<?php echo esc_attr( $current_code ); ?>"><?php echo esc_html( $current_name ); ?></bdi>
+      <?php endif; ?>
+      <span class="header-language-switcher__chevron" aria-hidden="true">▾</span>
+    </button>
+    <ul id="<?php echo esc_attr( $list_id ); ?>" class="header-language-switcher__list">
       <?php foreach ( $languages as $code => $language ) : ?>
         <li>
           <a
@@ -911,16 +913,15 @@ function pera_render_currency_selector( $context = 'header' ) {
   $list_id      = 'pera-currency-options-' . $context;
   ?>
   <div class="pera-currency-selector pera-currency-selector--<?php echo esc_attr( $context ); ?>" data-pera-currency-selector data-pera-currency-label="<?php echo esc_attr( pera_ml_ui( 'Currency', 'theme.inc.theme-helpers.currency' ) ); ?>">
-    <?php if ( $is_offcanvas ) : ?>
-      <span class="pera-currency-selector__title"><?php echo esc_html( pera_ml_ui( 'Currency', 'theme.inc.theme-helpers.currency' ) ); ?></span>
-    <?php else : ?>
-      <button class="pera-currency-selector__trigger" type="button" aria-expanded="false" aria-controls="<?php echo esc_attr( $list_id ); ?>" aria-label="<?php echo esc_attr( pera_ml_ui( 'Select currency', 'theme.inc.theme-helpers.select_currency' ) ); ?>" data-pera-currency-trigger>
-        <svg class="icon" aria-hidden="true">
-          <use href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg#icon-currency' ); ?>"></use>
-        </svg>
-        <span class="pera-currency-selector__chevron" aria-hidden="true">▾</span>
-      </button>
-    <?php endif; ?>
+    <button class="pera-currency-selector__trigger" type="button" aria-expanded="false" aria-controls="<?php echo esc_attr( $list_id ); ?>" aria-label="<?php echo esc_attr( pera_ml_ui( 'Select currency', 'theme.inc.theme-helpers.select_currency' ) ); ?>" data-pera-currency-trigger>
+      <svg class="icon" aria-hidden="true">
+        <use href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg#icon-currency' ); ?>"></use>
+      </svg>
+      <?php if ( $is_offcanvas ) : ?>
+        <bdi data-pera-currency-code>USD</bdi>
+      <?php endif; ?>
+      <span class="pera-currency-selector__chevron" aria-hidden="true">▾</span>
+    </button>
     <div id="<?php echo esc_attr( $list_id ); ?>" class="pera-currency-selector__list" aria-label="<?php echo esc_attr( pera_ml_ui( 'Select currency', 'theme.inc.theme-helpers.select_currency' ) ); ?>">
       <?php foreach ( $codes as $code ) : ?>
         <button type="button" dir="ltr" data-pera-currency-option="<?php echo esc_attr( $code ); ?>"<?php echo 'USD' === $code ? ' aria-current="true" class="is-active"' : ''; ?>><?php echo esc_html( $code ); ?></button>

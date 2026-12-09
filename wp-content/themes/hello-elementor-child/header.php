@@ -159,9 +159,10 @@ $new_leads_count            = $show_new_leads_pill && function_exists( 'pera_crm
              aria-label="<?php echo esc_attr( pera_ml_ui( 'Close menu', 'theme.template.header.aria_label.close_menu' ) ); ?>">&times;</button>
     </div>
 
-    <?php pera_render_header_language_switcher( 'mobile' ); ?>
-
-    <?php pera_render_currency_selector( 'offcanvas' ); ?>
+    <div class="offcanvas-preferences">
+      <?php pera_render_header_language_switcher( 'mobile' ); ?>
+      <?php pera_render_currency_selector( 'offcanvas' ); ?>
+    </div>
 
     <div class="offcanvas-main">
 

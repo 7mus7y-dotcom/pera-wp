@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', function () {
 
   /* Header language disclosure: links remain navigable without JavaScript. */
-  document.querySelectorAll('.header-language-switcher--desktop').forEach(function (switcher) {
+  document.querySelectorAll('.header-language-switcher').forEach(function (switcher) {
     var toggle = switcher.querySelector('.header-language-switcher__toggle');
     if (!toggle) return;
 
@@ -19,7 +19,8 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     switcher.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && switcher.classList.contains('is-open')) {
+        event.stopPropagation();
         closeSwitcher();
         toggle.focus();
       }
