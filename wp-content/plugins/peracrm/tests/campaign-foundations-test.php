@@ -60,7 +60,9 @@ function wp_json_encode($v) { return json_encode($v); }
 function is_email($v) { return filter_var($v, FILTER_VALIDATE_EMAIL); }
 function is_wp_error($v) { return $v instanceof WP_Error; }
 function sanitize_text_field($v) { return trim(strip_tags($v)); }
-function sanitize_textarea_field($value) { return trim(strip_tags((string) $value)); }
+if (!function_exists('sanitize_textarea_field')) {
+    function sanitize_textarea_field($value) { return trim(strip_tags((string) $value)); }
+}
 function peracrm_user_can_access_client($actor, $id) { return in_array($actor, [1, 2], true) && $id > 0 && !in_array($id, $GLOBALS['campaign_denied_clients'] ?? [], true); }
 function peracrm_find_all_client_ids_by_email($email) { return $GLOBALS['campaign_matches']; }
 function get_posts($args) { return $GLOBALS['campaign_legacy']; }
