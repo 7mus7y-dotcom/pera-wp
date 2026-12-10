@@ -490,6 +490,7 @@ function peracrm_ingest_enquiry(array $payload, array $context = [])
                 'is_duplicate_replay' => $is_duplicate_replay,
                 'submission_id' => $submission_id,
                 'retry_fingerprint' => $fingerprint,
+                'page_url' => $page_url,
             ]);
         }
 

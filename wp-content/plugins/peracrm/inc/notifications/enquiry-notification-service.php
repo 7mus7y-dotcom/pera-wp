@@ -65,15 +65,33 @@ function peracrm_enquiry_notifications_log_attempt(array $event, $channel, $reci
 
 function peracrm_enquiry_notifications_admin_email()
 {
-    $candidate = get_option('admin_email');
+    $candidate = get_option('peracrm_enquiry_notification_email', 'info@peraproperty.com');
     $candidate = sanitize_email((string) $candidate);
 
     if ($candidate !== '' && is_email($candidate)) {
         return $candidate;
     }
 
-    return '';
+    return 'info@peraproperty.com';
 }
+
+function peracrm_enquiry_notifications_save_email()
+{
+    if (!peracrm_admin_user_can_manage()) {
+        wp_die('Unauthorized');
+    }
+    check_admin_referer('peracrm_enquiry_notification_email');
+    $email = sanitize_email(wp_unslash($_POST['notification_email'] ?? ''));
+    if (!is_email($email)) {
+        wp_die('Invalid notification email address.');
+    }
+    peracrm_with_target_blog(static function () use ($email) {
+        update_option('peracrm_enquiry_notification_email', $email);
+    });
+    wp_safe_redirect(add_query_arg(['post_type' => 'crm_client', 'page' => 'peracrm-whatsapp'], admin_url('edit.php')));
+    exit;
+}
+add_action('admin_post_peracrm_save_enquiry_notification_email', 'peracrm_enquiry_notifications_save_email');
 
 function peracrm_enquiry_notifications_handle_test_send()
 {

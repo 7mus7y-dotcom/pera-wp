@@ -32,6 +32,8 @@ class PeraCRM_Email_Provider
             'Phone: ' . sanitize_text_field((string) ($event['phone'] ?? '')),
             'Email: ' . sanitize_email((string) ($event['email'] ?? '')),
             'Interested in: ' . sanitize_text_field((string) ($event['interest'] ?? '')),
+            'Message: ' . sanitize_textarea_field((string) ($event['message'] ?? '')),
+            'Source page: ' . esc_url_raw((string) ($event['page_url'] ?? '')),
             'Form: ' . sanitize_text_field((string) ($event['form_name'] ?? '')),
             'Client ID: ' . (int) ($event['client_id'] ?? 0),
             'CRM: ' . esc_url_raw((string) ($event['client_url'] ?? '')),

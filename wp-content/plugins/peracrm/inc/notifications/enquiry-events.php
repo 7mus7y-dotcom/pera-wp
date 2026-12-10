@@ -53,6 +53,8 @@ function peracrm_enquiry_notifications_build_event(array $outcome)
         'phone' => sanitize_text_field((string) ($payload['phone'] ?? '')),
         'email' => sanitize_email((string) ($payload['email'] ?? '')),
         'interest' => peracrm_enquiry_notifications_pick_interest($payload),
+        'message' => sanitize_textarea_field((string) ($payload['message'] ?? '')),
+        'page_url' => esc_url_raw((string) ($outcome['page_url'] ?? $payload['page_url'] ?? '')),
         'form_name' => sanitize_text_field((string) ($context['form_name'] ?? $context['form_id'] ?? '')),
         'source_label' => peracrm_enquiry_notifications_source_label($source),
         'client_url' => peracrm_enquiry_notifications_client_url((int) ($outcome['client_id'] ?? 0)),
