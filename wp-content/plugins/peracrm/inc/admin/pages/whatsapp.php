@@ -100,7 +100,14 @@ function peracrm_render_whatsapp_page()
     echo '</section>';
 
     echo '<section class="peracrm-whatsapp-admin__section peracrm-whatsapp-admin__section--enquiry-test">';
-    echo '<h2>' . esc_html__('Enquiry notification test', 'peracrm') . '</h2>';
+    echo '<h2>' . esc_html__('Enquiry notifications', 'peracrm') . '</h2>';
+    echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+    wp_nonce_field('peracrm_enquiry_notification_email');
+    echo '<input type="hidden" name="action" value="peracrm_save_enquiry_notification_email" />';
+    echo '<label for="notification_email">' . esc_html__('Staff notification email', 'peracrm') . '</label> ';
+    echo '<input type="email" required class="regular-text" id="notification_email" name="notification_email" value="' . esc_attr(peracrm_with_target_blog(static function () { return peracrm_enquiry_notifications_admin_email(); })) . '" />';
+    submit_button(__('Save notification email', 'peracrm'), 'secondary');
+    echo '</form>';
     echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="peracrm-whatsapp-admin__form peracrm-whatsapp-admin__form--test">';
     wp_nonce_field('peracrm_enquiry_notification_test');
     echo '<input type="hidden" name="action" value="peracrm_test_enquiry_notifications" />';
