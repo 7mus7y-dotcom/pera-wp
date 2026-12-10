@@ -43,8 +43,25 @@ final class Pera_Manage {
 
     public static function login_redirect( $redirect_to, $requested_redirect_to, $user ) {
         if ( ! $user instanceof WP_User || ! user_can( $user, self::ACCESS_CAP ) ) return $redirect_to;
-        if ( is_string( $requested_redirect_to ) && '' !== trim( $requested_redirect_to ) ) return $redirect_to;
-        return home_url( '/manage/' );
+        // Public login forms submit their legacy client landing pages as explicit targets.
+        // Treat those as defaults for staff, but preserve genuine deep links.
+        $dashboard = home_url( '/manage/' );
+        if ( ! is_string( $requested_redirect_to ) || '' === trim( $requested_redirect_to ) ) return $dashboard;
+
+        $target = wp_validate_redirect( $requested_redirect_to, '' );
+        if ( '' === $target ) return $dashboard;
+
+        $path = wp_parse_url( $target, PHP_URL_PATH );
+        $home_path = trailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) );
+        if ( is_string( $path ) && 0 === strpos( $path, $home_path ) ) {
+            $relative = trim( substr( $path, strlen( $home_path ) ), '/' );
+            // Match canonical and language-prefixed client landing routes only.
+            if ( preg_match( '~^(?:[a-z]{2,3}(?:-[a-zA-Z]{2,8})*/)?(?:my-favourites|client-portal)$~i', $relative ) ) {
+                return $dashboard;
+            }
+        }
+
+        return $redirect_to;
     }
 
     private static function request_section(): string {
