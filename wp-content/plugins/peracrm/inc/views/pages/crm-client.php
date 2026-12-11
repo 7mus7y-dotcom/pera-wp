@@ -635,6 +635,20 @@ peracrm_frontend_render_shell_header();
                         <input type="number" min="0" step="1" name="peracrm_bedrooms" value="<?php echo esc_attr( (string) ( $profile['bedrooms'] ?? '' ) ); ?>" />
                       </div>
                       <?php endif; ?>
+                      <?php if ( in_array( $client_type_value, array( 'citizenship', 'investor', 'lifestyle' ), true ) ) : ?>
+                      <fieldset class="crm-checkbox-group crm-field crm-field--inline">
+                        <legend><?php esc_html_e( 'Property type', 'peracrm' ); ?></legend>
+                        <input type="hidden" name="peracrm_property_types_present" value="1" />
+                        <div class="crm-checkbox-group__options">
+                          <?php foreach ( array( 'apartment' => __( 'Apartment', 'peracrm' ), 'villa' => __( 'Villa', 'peracrm' ), 'land' => __( 'Land', 'peracrm' ) ) as $type_key => $type_label ) : ?>
+                          <label class="crm-checkbox-option crm-chip crm-chip--xs">
+                            <input type="checkbox" name="peracrm_property_types[]" value="<?php echo esc_attr( $type_key ); ?>" <?php checked( in_array( $type_key, (array) ( $profile['property_types'] ?? array() ), true ) ); ?> />
+                            <span><?php echo esc_html( $type_label ); ?></span>
+                          </label>
+                          <?php endforeach; ?>
+                        </div>
+                      </fieldset>
+                      <?php endif; ?>
                       <div class="crm-field crm-field--inline crm-field--actions">
                         <button type="submit" class="btn btn--solid btn--blue"><?php esc_html_e( 'Save profile', 'peracrm' ); ?></button>
                       </div>
