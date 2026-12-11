@@ -179,6 +179,7 @@ function peracrm_client_get_profile($client_id)
             'budget_min_usd' => '',
             'budget_max_usd' => '',
             'bedrooms' => '',
+            'property_types' => [],
             'phone' => '',
             'email' => '',
         ];
@@ -191,6 +192,7 @@ function peracrm_client_get_profile($client_id)
         'budget_min_usd' => get_post_meta($client_id, '_peracrm_budget_min_usd', true),
         'budget_max_usd' => get_post_meta($client_id, '_peracrm_budget_max_usd', true),
         'bedrooms' => get_post_meta($client_id, '_peracrm_bedrooms', true),
+        'property_types' => (array) get_post_meta($client_id, '_peracrm_property_types', true),
         'phone' => get_post_meta($client_id, '_peracrm_phone', true),
         'email' => get_post_meta($client_id, '_peracrm_email', true),
     ];
@@ -357,6 +359,11 @@ function peracrm_client_update_profile($client_id, $data)
     }
 
     $fields = [];
+    $effective_type = array_key_exists('client_type', $data) ? $client_type : get_post_meta($client_id, '_peracrm_client_type', true);
+    if (array_key_exists('property_types', $data) && in_array($effective_type, ['citizenship', 'investor', 'lifestyle'], true)) {
+        $types = array_values(array_intersect(['apartment', 'villa', 'land'], (array) $data['property_types']));
+        $fields['_peracrm_property_types'] = $types ?: '';
+    }
     if (array_key_exists('status', $data)) {
         $fields['_peracrm_status'] = $status;
     }
