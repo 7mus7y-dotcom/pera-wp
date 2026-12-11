@@ -310,7 +310,7 @@ if ( $key_size_text === '' && is_array( $selected_v2_unit ) ) {
 }
 
 /**
- * Other types (projects only):
+ * Other types (multiple bedroom types):
  * Must list ALL bed types as INTEGERS (for pill display).
  * Uses $v2_units_by_beds aggregation ("one row per bed type").
  */
@@ -328,6 +328,7 @@ if ( ! empty( $v2_units_by_beds ) && is_array( $v2_units_by_beds ) ) {
 // De-dupe + sort numerically
 $key_other_beds = array_values( array_unique( $key_other_beds ) );
 sort( $key_other_beds );
+if ( count( $key_other_beds ) < 2 ) { $key_other_beds = array(); }
 
 // Remove currently selected bed count from other types (optional but usually desired)
 if ( $key_beds_int > 0 ) {
@@ -341,7 +342,8 @@ $has_facts_v2 = (
   $key_size_text !== '' ||
   ( ! empty( $district ) && ! is_wp_error( $district ) ) ||
   $ready_label !== '' ||
-  ( $is_project && ! $is_resale && ( ! empty( $key_other_beds ) || $number_of_units > 0 || $compound_size > 0 ) )
+  ! empty( $key_other_beds ) ||
+  ( $is_project && ! $is_resale && ( $number_of_units > 0 || $compound_size > 0 ) )
 );
 
 
@@ -813,7 +815,7 @@ $luxury_has_image = $luxury_preview && ( $hero_img_id || $hero_img_url );
 
   <?php
   wp_enqueue_script( 'pera-property-sticky-summary', get_stylesheet_directory_uri() . '/js/property-sticky-summary.js', array(), pera_get_asset_version( '/js/property-sticky-summary.js' ), true );
-  $has_sticky_unit_links = $is_project && ! $is_resale && ! empty( $key_other_beds );
+  $has_sticky_unit_links = ! empty( $key_other_beds );
   ?>
   <aside class="card-shell property-sticky-summary"<?php if ( $has_sticky_unit_links ) : ?> data-property-sticky-unit-links<?php endif; ?> data-property-sticky-summary hidden inert aria-label="<?php echo esc_attr( pera_ml_ui( 'Property summary', 'theme.template.single_property.property_summary' ) ); ?>">
     <div class="property-sticky-summary__inner">
@@ -996,10 +998,8 @@ $luxury_has_image = $luxury_preview && ( $hero_img_id || $hero_img_url );
                     <?php endif; ?>
             
             
-                    <?php if ( $is_project && ! $is_resale ) : ?>
-            
-                      <!-- =========================
-                           4) OTHER TYPES (projects only) — row of numeric pills
+                    <!-- =========================
+                           4) OTHER TYPES (multiple bedroom types) — row of numeric pills
                       ========================== -->
                       <?php if ( ! empty( $key_other_beds ) ) : ?>
                         <div class="property-fact">
@@ -1017,6 +1017,7 @@ $luxury_has_image = $luxury_preview && ( $hero_img_id || $hero_img_url );
                         </div>
                         <?php endif; ?>
                         
+                        <?php if ( $is_project && ! $is_resale ) : ?>
                         <!-- =========================
                              5) UNITS (projects only)
                         ========================== -->
