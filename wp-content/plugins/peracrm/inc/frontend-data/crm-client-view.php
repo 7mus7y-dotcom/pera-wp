@@ -215,6 +215,54 @@ if ( ! function_exists( 'pera_crm_client_view_render_citizenship_summary' ) ) {
 	}
 }
 
+if ( ! function_exists( 'pera_crm_client_view_render_submission_summary' ) ) {
+	function pera_crm_client_view_render_submission_summary( array $payload ): string {
+		$raw = is_array( $payload['raw_fields'] ?? null ) ? $payload['raw_fields'] : array();
+		// Only customer-facing answers belong in this panel. Technical metadata stays in activity.
+		$labels = array(
+			'name' => 'Name', 'email' => 'Email', 'phone' => 'Phone',
+			'consultancy_type' => 'Consultancy type', 'language' => 'Preferred language',
+			'interest' => 'Interest', 'budget_range' => 'Budget range',
+			'timeline' => 'Purchase timeline', 'area_preference' => 'Preferred areas',
+			'intent' => 'Purpose', 'location' => 'Property location',
+			'details' => 'Property details', 'expectations' => 'Price / rent expectations',
+			'contact_method' => 'Preferred contact', 'preferred_contact' => 'Preferred contact',
+			'property_title' => 'Property', 'consent' => 'Consent to contact',
+			'message' => 'Client message', 'notes' => 'Consultancy notes',
+		);
+		$format = static function ( $value ) use ( &$format ): string {
+			if ( is_array( $value ) ) {
+				return implode( ', ', array_filter( array_map( $format, $value ), 'strlen' ) );
+			}
+			return is_bool( $value ) ? ( $value ? 'Yes' : 'No' ) : ( is_scalar( $value ) ? trim( (string) $value ) : '' );
+		};
+		$fields = '';
+		$messages = '';
+		$seen = array();
+		foreach ( $labels as $key => $label ) {
+			$value = '';
+			foreach ( array( $payload, $raw ) as $source ) {
+				foreach ( array( $key, 'sr_' . $key, 'fav_' . $key ) as $alias ) {
+					$value = $format( $source[ $alias ] ?? '' );
+					if ( '' !== $value ) { break 2; }
+				}
+			}
+			if ( '' === $value ) { continue; }
+			if ( 'consent' === $key ) {
+				$value = in_array( strtolower( $value ), array( '1', 'yes', 'true', 'on' ), true ) ? 'Yes' : ( in_array( strtolower( $value ), array( '0', 'no', 'false', 'off' ), true ) ? 'No' : $value );
+			}
+			if ( isset( $seen[ $label ] ) && $seen[ $label ] === $value ) { continue; }
+			$seen[ $label ] = $value;
+			if ( in_array( $key, array( 'message', 'notes', 'details' ), true ) ) {
+				$messages .= '<div class="crm-citizenship-summary__message"><strong>' . esc_html( $label ) . '</strong><p>' . nl2br( esc_html( $value ) ) . '</p></div>';
+			} else {
+				$fields .= '<div class="crm-citizenship-summary__field"><dt>' . esc_html( $label ) . '</dt><dd>' . esc_html( $value ) . '</dd></div>';
+			}
+		}
+		return '<div class="crm-citizenship-summary">' . ( '' !== $fields ? '<dl class="crm-citizenship-summary__fields">' . $fields . '</dl>' : '' ) . $messages . '</div>';
+	}
+}
+
 if ( ! function_exists( 'pera_crm_client_view_render_enquiry_details' ) ) {
 	function pera_crm_client_view_render_enquiry_details( array $payload, bool $full_access = false ): string {
 		if ( $full_access && function_exists( 'peracrm_timeline_render_enquiry_details' ) ) {
@@ -646,7 +694,7 @@ if ( ! function_exists( 'pera_crm_client_view_enquiry_category' ) ) {
             return __( 'Favourites', 'peracrm' );
         }
         if ( 'consultancy' === $context ) {
-            return __( 'Consultancy', 'peracrm' );
+            return __( 'Book a consultancy', 'peracrm' );
         }
         if ( 'property_enquiry' === $context || 'property' === $context || ! empty( $payload['property_id'] ) ) {
             return __( 'Property enquiry', 'peracrm' );
