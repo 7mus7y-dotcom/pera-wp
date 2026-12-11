@@ -620,6 +620,20 @@ peracrm_frontend_render_shell_header();
                         </div>
                       </fieldset>
                     </div>
+                    <?php if ( in_array( $client_type_value, array( 'citizenship', 'investor', 'lifestyle' ), true ) ) : ?>
+                    <fieldset class="crm-checkbox-group crm-checkbox-group--preferred-contact crm-field">
+                      <legend><?php esc_html_e( 'Property type', 'peracrm' ); ?></legend>
+                      <input type="hidden" name="peracrm_property_types_present" value="1" />
+                      <div class="crm-checkbox-group__options crm-checkbox-group__options--preferred-contact">
+                        <?php foreach ( array( 'apartment' => __( 'Apartment', 'peracrm' ), 'villa' => __( 'Villa', 'peracrm' ), 'land' => __( 'Land', 'peracrm' ) ) as $property_type_key => $property_type_label ) : ?>
+                        <label class="crm-checkbox-option crm-checkbox-option--preferred-contact crm-chip crm-chip--xs">
+                          <input type="checkbox" name="peracrm_property_types[]" value="<?php echo esc_attr( $property_type_key ); ?>" <?php checked( in_array( $property_type_key, (array) ( $profile['property_types'] ?? array() ), true ) ); ?> />
+                          <span><?php echo esc_html( $property_type_label ); ?></span>
+                        </label>
+                        <?php endforeach; ?>
+                      </div>
+                    </fieldset>
+                    <?php endif; ?>
                     <div class="crm-keyfacts-grid crm-form-grid crm-form-grid--keyfacts">
                       <?php if ( $show_buyer_requirements ) : ?>
                       <div class="crm-field crm-field--half">
