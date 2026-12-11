@@ -860,8 +860,8 @@ peracrm_frontend_render_shell_header();
                         if ( $is_citizenship ) {
                           $detail_html = pera_crm_client_view_render_citizenship_summary( $payload );
                         } else {
-                          $detail_html = function_exists( 'pera_crm_client_view_render_enquiry_details' )
-                            ? pera_crm_client_view_render_enquiry_details( $payload, function_exists( 'pera_crm_client_view_has_full_timeline_details_access' ) && pera_crm_client_view_has_full_timeline_details_access() )
+                          $detail_html = function_exists( 'pera_crm_client_view_render_submission_summary' )
+                            ? pera_crm_client_view_render_submission_summary( $payload )
                             : '';
                         }
                       ?>
