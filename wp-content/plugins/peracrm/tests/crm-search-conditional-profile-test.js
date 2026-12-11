@@ -21,3 +21,12 @@ for (const name of ['peracrm_budget_min_usd', 'peracrm_budget_max_usd', 'peracrm
   assert.match(actions, new RegExp("if \\( isset\\( \\$_POST\\['" + name + "'\\] \\) \\)"));
 }
 console.log('PASS CRM search-only workspace and conditional buyer requirements regression assertions');
+
+assert.match(profile, /in_array\( \$client_type_value, array\( 'citizenship', 'investor', 'lifestyle' \), true \)/);
+assert.match(profile, /name="peracrm_property_types_present"/);
+assert.match(profile, /name="peracrm_property_types\[\]"/);
+assert.match(actions, /isset\( \$_POST\['peracrm_property_types_present'\] \)/);
+const helpers = read('inc/helpers.php');
+assert.match(helpers, /array_intersect\(\['apartment', 'villa', 'land'\]/);
+assert.match(helpers, /array_key_exists\('property_types', \$data\)/);
+assert.match(read('inc/admin/actions.php'), /isset\(\$_POST\['peracrm_property_types_present'\]\)/);

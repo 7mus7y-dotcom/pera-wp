@@ -1998,6 +1998,9 @@ if ( ! function_exists( 'pera_crm_client_action_ajax' ) ) {
 			if ( isset( $_POST['peracrm_budget_max_usd'] ) ) {
 				$data['budget_max_usd'] = (float) wp_unslash( (string) $_POST['peracrm_budget_max_usd'] );
 			}
+			if ( isset( $_POST['peracrm_property_types_present'] ) ) {
+				$data['property_types'] = wp_unslash( $_POST['peracrm_property_types'] ?? array() );
+			}
 			if ( isset( $_POST['peracrm_bedrooms'] ) ) {
 				$data['bedrooms'] = absint( wp_unslash( (string) $_POST['peracrm_bedrooms'] ) );
 			}

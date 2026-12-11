@@ -179,6 +179,7 @@ function peracrm_client_get_profile($client_id)
             'budget_min_usd' => '',
             'budget_max_usd' => '',
             'bedrooms' => '',
+            'property_types' => [],
             'phone' => '',
             'email' => '',
         ];
@@ -191,9 +192,15 @@ function peracrm_client_get_profile($client_id)
         'budget_min_usd' => get_post_meta($client_id, '_peracrm_budget_min_usd', true),
         'budget_max_usd' => get_post_meta($client_id, '_peracrm_budget_max_usd', true),
         'bedrooms' => get_post_meta($client_id, '_peracrm_bedrooms', true),
+        'property_types' => peracrm_normalize_property_types(get_post_meta($client_id, '_peracrm_property_types', true)),
         'phone' => get_post_meta($client_id, '_peracrm_phone', true),
         'email' => get_post_meta($client_id, '_peracrm_email', true),
     ];
+}
+
+function peracrm_normalize_property_types($value)
+{
+    return array_values(array_intersect(['apartment', 'villa', 'land'], is_array($value) ? array_filter($value, 'is_string') : []));
 }
 
 function peracrm_preferred_contact_options()
@@ -357,6 +364,13 @@ function peracrm_client_update_profile($client_id, $data)
     }
 
     $fields = [];
+    if (array_key_exists('property_types', $data)) {
+        $effective_type = $client_type ?: (get_post_meta($client_id, '_peracrm_client_type', true) ?: get_post_meta($client_id, 'peracrm_client_type', true));
+        if (in_array($effective_type, ['citizenship', 'investor', 'lifestyle'], true)) {
+            $types = peracrm_normalize_property_types($data['property_types']);
+            $fields['_peracrm_property_types'] = $types ?: '';
+        }
+    }
     if (array_key_exists('status', $data)) {
         $fields['_peracrm_status'] = $status;
     }
