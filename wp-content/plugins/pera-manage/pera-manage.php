@@ -186,12 +186,26 @@ final class Pera_Manage {
         if ( 'all' !== $kind && taxonomy_exists( 'special' ) ) {
             $args['tax_query'] = array( array( 'taxonomy' => 'special', 'field' => 'slug', 'terms' => $kind ) );
         }
-        $query = new WP_Query( $args );
+        // Extend only this property query, preserving the native search and filters.
+        $args['pera_manage_project_search'] = true;
+        $project_search = static function ( $sql, $query ) use ( $search ) {
+            if ( ! $query->get( 'pera_manage_project_search' ) || '' === $search || '' === trim( $sql ) ) return $sql;
+            global $wpdb;
+            $native = preg_replace( '/^\s*AND\s+/i', '', trim( $sql ), 1 );
+            $match = $wpdb->prepare( "EXISTS (SELECT 1 FROM {$wpdb->postmeta} pm_project WHERE pm_project.post_id = {$wpdb->posts}.ID AND pm_project.meta_key = %s AND pm_project.meta_value LIKE %s)", 'project_name', '%' . $wpdb->esc_like( $search ) . '%' );
+            return ' AND ( (' . $native . ') OR ' . $match . ' ) ' . ( is_user_logged_in() ? '' : " AND {$wpdb->posts}.post_password = '' " );
+        };
+        add_filter( 'posts_search', $project_search, 10, 2 );
+        try {
+            $query = new WP_Query( $args );
+        } finally {
+            remove_filter( 'posts_search', $project_search, 10 );
+        }
 
         echo '<div class="pm-title-row"><div><h1>Properties</h1><p>Find listings and open their existing WordPress editor.</p></div>';
         if ( self::can_edit_in_admin() ) self::link_button( admin_url( 'post-new.php?post_type=property' ), 'Add property' );
         echo '</div><form class="pm-filters" method="get" action="' . esc_url( self::url() ) . '">';
-        echo '<input type="hidden" name="view" value="properties"><input type="hidden" name="sort" value="' . esc_attr( $sort ) . '"><input type="hidden" name="direction" value="' . esc_attr( $direction ) . '"><label>Search <input type="search" name="s" value="' . esc_attr( $search ) . '" placeholder="Name or keyword"></label>';
+        echo '<input type="hidden" name="view" value="properties"><input type="hidden" name="sort" value="' . esc_attr( $sort ) . '"><input type="hidden" name="direction" value="' . esc_attr( $direction ) . '"><label>Search <input type="search" name="s" value="' . esc_attr( $search ) . '" placeholder="Title, project name or keyword"></label>';
         echo '<label>Status <select name="status">';
         foreach ( self::can_edit_in_admin() ? array( 'all' => 'All', 'publish' => 'Published', 'draft' => 'Draft', 'pending' => 'Pending', 'future' => 'Scheduled' ) : array( 'publish' => 'Published' ) as $key => $label ) {
             echo '<option value="' . esc_attr( $key ) . '"' . selected( $status, $key, false ) . '>' . esc_html( $label ) . '</option>';
@@ -252,13 +266,15 @@ final class Pera_Manage {
     }
 
     public static function table( WP_Query $query, string $view = 'properties', array $filters = array(), string $sort = 'updated', string $direction = 'desc', bool $sortable = true ): void {
+        $show_project = 'properties' === $view;
         echo '<div class="pm-table-wrap"><table class="pm-table"><thead><tr>';
         if ( $sortable ) self::sort_header( 'Title', 'title', $view, $filters, $sort, $direction ); else echo '<th scope="col">Title</th>';
+        if ( $show_project ) echo '<th scope="col">Project name</th>';
         echo '<th scope="col">Status</th>';
         if ( $sortable ) self::sort_header( 'Published', 'published', $view, $filters, $sort, $direction ); else echo '<th scope="col">Published</th>';
         if ( $sortable ) self::sort_header( 'Updated', 'updated', $view, $filters, $sort, $direction ); else echo '<th scope="col">Updated</th>';
         echo '<th scope="col">Actions</th></tr></thead><tbody>';
-        if ( ! $query->have_posts() ) echo '<tr><td colspan="5">No matching items.</td></tr>';
+        if ( ! $query->have_posts() ) echo '<tr><td colspan="' . ( $show_project ? 6 : 5 ) . '">No matching items.</td></tr>';
         foreach ( $query->posts as $post ) {
             if ( ! self::can_edit_in_admin() && 'publish' !== $post->post_status ) continue;
             $edit = get_edit_post_link( $post->ID, 'raw' );
@@ -268,6 +284,7 @@ final class Pera_Manage {
                     ? get_preview_post_link( $post )
                     : '' );
             echo '<tr><td><div class="pm-entry">' . self::image_html( $post ) . '<div class="pm-entry-copy"><strong>' . esc_html( get_the_title( $post ) ?: '(Untitled)' ) . '</strong><span class="pm-sub">#' . (int) $post->ID . '</span></div></div></td>';
+            if ( $show_project ) echo '<td>' . esc_html( (string) get_post_meta( $post->ID, 'project_name', true ) ?: '—' ) . '</td>';
             echo '<td><span class="pill">' . esc_html( ucfirst( $post->post_status ) ) . '</span></td>';
             echo '<td>' . ( 'publish' === $post->post_status ? esc_html( get_the_date( 'j M Y', $post ) ) : '<span class="pm-date-empty" aria-label="Not published">—</span>' ) . '</td>';
             echo '<td>' . esc_html( get_the_modified_date( 'j M Y', $post ) ) . '</td><td class="pm-row-actions">';
@@ -483,6 +500,9 @@ final class Pera_Manage {
           <?php foreach ( $navigation as $key => $label ) : ?>
           <li><a href="<?php echo esc_url( self::url( $key ) ); ?>" <?php echo $view === $key ? 'aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a></li>
           <?php endforeach; ?>
+          <?php if ( self::can_edit_in_admin() ) : ?>
+          <li><a href="<?php echo esc_url( admin_url() ); ?>">WP Admin</a></li>
+          <?php endif; ?>
           <?php if ( self::crm_access() ) : ?>
           <li><a href="<?php echo esc_url( home_url( '/crm/' ) ); ?>">CRM</a></li>
           <?php endif; ?>
