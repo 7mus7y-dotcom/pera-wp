@@ -1706,6 +1706,9 @@ function peracrm_handle_save_client_profile()
     if (isset($_POST['peracrm_budget_max_usd'])) {
         $data['budget_max_usd'] = wp_unslash($_POST['peracrm_budget_max_usd']);
     }
+    if (isset($_POST['peracrm_property_types_present'])) {
+        $data['property_types'] = wp_unslash($_POST['peracrm_property_types'] ?? []);
+    }
     if (isset($_POST['peracrm_bedrooms'])) {
         $data['bedrooms'] = wp_unslash($_POST['peracrm_bedrooms']);
     }
