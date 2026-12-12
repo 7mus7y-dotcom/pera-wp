@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 
+$resale_unit = isset( $GLOBALS['pera_resale_preview_unit'] ) && current_user_can( 'manage_options' ) ? $GLOBALS['pera_resale_preview_unit'] : array();
 get_header();
 
 /* -------------------------------------------------------
@@ -49,7 +50,7 @@ if ( get_post_type( $property_id ) !== 'property' ) : ?>
    ====================================================== */
 
 /* 1) CORE DATA */
-$title        = get_the_title( $property_id );
+$title        = ! empty( $resale_unit['h1'] ) ? $resale_unit['h1'] : get_the_title( $property_id );
 $permalink    = get_permalink( $property_id );
 $project_name = function_exists( 'get_field' ) ? (string) get_field( 'project_name', $property_id ) : '';
 $excerpt      = get_the_excerpt( $property_id );
@@ -113,7 +114,7 @@ $bed_link = ( ! empty( $bed_terms ) && ! is_wp_error( $bed_terms ) ) ? get_term_
 $special_slugs = is_array( $special_slugs ) ? $special_slugs : array();
 
 $is_project  = in_array( 'project',  $special_slugs, true );
-$is_resale   = in_array( 'resales',  $special_slugs, true );
+$is_resale   = $resale_unit || in_array( 'resales',  $special_slugs, true );
 $is_featured = in_array( 'featured', $special_slugs, true );
 $is_special  = in_array( 'special',  $special_slugs, true );
 
@@ -142,6 +143,9 @@ if ( $is_resale ) {
 
 /* 4) HERO IMAGE (ACF main_image) */
 $main_image   = function_exists( 'get_field' ) ? get_field( 'main_image', $property_id ) : null; // ACF image array
+if ( $resale_unit && wp_attachment_is_image( absint( $resale_unit['main_image'] ?? 0 ) ) ) {
+  $main_image = array( 'ID' => absint( $resale_unit['main_image'] ), 'url' => wp_get_attachment_image_url( absint( $resale_unit['main_image'] ), 'full' ), 'alt' => $title );
+}
 $hero_img_id  = ( is_array( $main_image ) && ! empty( $main_image['ID'] ) ) ? (int) $main_image['ID'] : 0;
 $hero_img_url = ( is_array( $main_image ) && ! empty( $main_image['url'] ) ) ? (string) $main_image['url'] : '';
 $hero_img_alt = ( is_array( $main_image ) && ! empty( $main_image['alt'] ) ) ? (string) $main_image['alt'] : $title;
@@ -175,6 +179,12 @@ $units_data = function_exists( 'pera_units_get_display_data' )
     )
   : array();
 
+if ( $resale_unit ) {
+  $price = (float) ( $resale_unit['price_usd'] ?? 0 );
+  $size = (float) ( $resale_unit['gross_size'] ?? 0 );
+  $beds = (int) ( $resale_unit['bedrooms'] ?? 0 );
+  $units_data = array( 'selected_unit' => array( 'beds'=>$beds, 'size_min'=>$size, 'size_max'=>$size ), 'unit_key'=>$beds, 'price_min'=>$price, 'price_max'=>$price );
+}
 $selected_v2_unit = $units_data['selected_unit'] ?? null;
 $v2_units_by_beds = $units_data['aggregated_by_beds'] ?? array();
 $unit_key = isset( $units_data['unit_key'] ) ? (int) $units_data['unit_key'] : $unit_key;
@@ -244,7 +254,7 @@ $hero_show_from = ( $is_project && ! $is_resale );
 $number_of_units = 0;
 $compound_size   = 0;
 
-if ( $is_project && ! $is_resale && function_exists( 'get_field' ) ) {
+if ( ( $resale_unit || ( $is_project && ! $is_resale ) ) && function_exists( 'get_field' ) ) {
   $number_of_units = (int) get_field( 'number_of_units', $property_id );
   $compound_size   = (int) get_field( 'land_size', $property_id );
 }
@@ -369,6 +379,14 @@ if ( is_array( $main_gallery ) && ! empty( $main_gallery ) ) {
   $gallery_ids = array_values( array_unique( $gallery_ids ) );
   $photo_count = count( $gallery_ids );
 }
+if ( $resale_unit ) {
+  foreach ( array_merge( array( $resale_unit['main_image'] ?? 0 ), (array) ( $resale_unit['gallery'] ?? array() ) ) as $image ) {
+    $image = absint( $image );
+    if ( wp_attachment_is_image( $image ) ) $gallery_ids[] = $image;
+  }
+  $gallery_ids = array_values( array_unique( $gallery_ids ) );
+  $photo_count = count( $gallery_ids );
+}
 
 /* Uploaded apartment tour: only expose canonical WordPress video attachments. */
 $custom_video_heading       = function_exists( 'get_field' ) ? trim( (string) get_field( 'custom_video_heading', $property_id ) ) : '';
@@ -421,6 +439,11 @@ $floor_plans_heading = function_exists( 'get_field' ) ? (string) get_field( 'flo
 $floor_plans_text    = function_exists( 'get_field' ) ? get_field( 'floor_plans_custom_text', $property_id ) : '';
 $floor_plans         = function_exists( 'get_field' ) ? get_field( 'floor_plans', $property_id ) : array();
 
+if ( $resale_unit && wp_attachment_is_image( absint( $resale_unit['floor_plan'] ?? 0 ) ) ) {
+  $fp_enabled = true;
+  $floor_plans = array( array( 'ID'=>absint( $resale_unit['floor_plan'] ), 'url'=>wp_get_attachment_url( absint( $resale_unit['floor_plan'] ) ) ) );
+  $floor_plans_text = '';
+}
 $floor_plan_items = array();
 
 if ( $fp_enabled && is_array( $floor_plans ) && ! empty( $floor_plans ) ) {
@@ -474,6 +497,12 @@ $pera_normalize_editorial_items = static function ( $value ) {
   return array_values( array_unique( $items ) );
 };
 
+if ( $resale_unit ) {
+  if ( ! empty( $resale_unit['description'] ) ) $property_editorial_intro = $resale_unit['description'];
+  if ( ! empty( $resale_unit['highlights'] ) ) $property_highlights_text = $resale_unit['highlights'];
+  if ( ! empty( $resale_unit['investment'] ) ) $property_investment_potential = $resale_unit['investment'];
+  if ( ! empty( $resale_unit['faq'] ) ) $property_faq_text = $resale_unit['faq'];
+}
 $property_highlights_items = array();
 if ( trim( (string) $property_highlights_text ) !== '' ) {
   $property_highlights_items = preg_split( '/\r\n|\r|\n/', (string) $property_highlights_text );
@@ -489,6 +518,7 @@ $target_buyer_type_items = $pera_normalize_editorial_items( $target_buyer_type )
 $property_faq_items = function_exists( 'pera_property_get_faq_items' )
   ? pera_property_get_faq_items( $property_id )
   : array();
+if ( ! empty( $resale_unit['faq'] ) ) $property_faq_items = array();
 if ( empty( $property_faq_items ) && trim( (string) $property_faq_text ) !== '' ) {
   $faq_lines = preg_split( '/\r\n|\r|\n/', (string) $property_faq_text );
 
@@ -563,7 +593,7 @@ $has_further_reading = ! empty( $post_ids );
   HERO (SINGLE PROPERTY)
   ===================================== -->
 <?php
-$luxury_preview = pera_luxury_property_preview();
+$luxury_preview = false;
 $luxury_has_image = $luxury_preview && ( $hero_img_id || $hero_img_url );
 ?>
 <section class="hero hero--left property-hero<?php if ( $luxury_preview ) : ?> property-hero--luxury-preview<?php endif; ?><?php if ( $luxury_has_image ) : ?> property-hero--luxury-preview-with-image<?php endif; ?>">
@@ -815,7 +845,7 @@ $luxury_has_image = $luxury_preview && ( $hero_img_id || $hero_img_url );
 
   <?php
   wp_enqueue_script( 'pera-property-sticky-summary', get_stylesheet_directory_uri() . '/js/property-sticky-summary.js', array(), pera_get_asset_version( '/js/property-sticky-summary.js' ), true );
-  $has_sticky_unit_links = ! empty( $key_other_beds );
+  $has_sticky_unit_links = ! empty( $key_other_beds ) || ( $resale_unit && count( $GLOBALS['pera_resale_preview_rows'] ) > 1 );
   ?>
   <aside class="card-shell property-sticky-summary"<?php if ( $has_sticky_unit_links ) : ?> data-property-sticky-unit-links<?php endif; ?> data-property-sticky-summary hidden inert aria-label="<?php echo esc_attr( pera_ml_ui( 'Property summary', 'theme.template.single_property.property_summary' ) ); ?>">
     <div class="property-sticky-summary__inner">
@@ -858,7 +888,10 @@ $luxury_has_image = $luxury_preview && ( $hero_img_id || $hero_img_url );
         <div class="property-sticky-summary__units">
           <span class="text-xs text-soft" id="property-sticky-unit-label"><?php echo esc_html( pera_ml_ui( 'Other types', 'theme.template.single_property.other_types' ) ); ?></span>
           <div class="property-sticky-summary__unit-links" role="group" aria-labelledby="property-sticky-unit-label">
-            <?php foreach ( $key_other_beds as $beds_int ) : ?>
+            <?php if ( $resale_unit ) : foreach ( $GLOBALS['pera_resale_preview_rows'] as $other ) : if ( empty( $other['unit_id'] ) || $other['unit_id'] === $resale_unit['unit_id'] ) continue; ?>
+<a class="pill pill--outline" href="<?php echo esc_url( pera_resale_preview_url( $property_id, $other['unit_id'] ) ); ?>"><?php echo esc_html( ( $other['bedrooms'] ?? '' ) . ' bed · ' . ( $other['floor'] ?? '' ) . 'F' ); ?></a>
+<?php endforeach; endif; ?>
+<?php foreach ( $key_other_beds as $beds_int ) : ?>
               <a class="pill pill--outline" href="<?php echo esc_url( add_query_arg( 'unit_key', $beds_int, pera_ml_url( get_permalink( $property_id ) ) ) ); ?>"><?php echo esc_html( $beds_int ); ?></a>
             <?php endforeach; ?>
           </div>
@@ -998,10 +1031,16 @@ $luxury_has_image = $luxury_preview && ( $hero_img_id || $hero_img_url );
                     <?php endif; ?>
             
             
-                    <!-- =========================
+                    <?php if ( $resale_unit ) : foreach ( array( 'bathrooms'=>'Bathrooms', 'net_size'=>'Net size (m²)', 'floor'=>'Floor', 'total_floors'=>'Total floors', 'maintenance_try'=>'Monthly maintenance (TRY)', 'furnishing'=>'Furnishing', 'occupancy'=>'Occupancy', 'view'=>'View', 'balcony'=>'Balcony / terrace', 'citizenship'=>'Citizenship' ) as $key=>$label ) :
+$value = $resale_unit[$key] ?? '';
+if ( $value === '' || $value === null || $value === false ) continue;
+?>
+<div class="property-fact"><svg class="icon" aria-hidden="true" width="18" height="18"><use href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg#icon-home' ); ?>"></use></svg><span class="fact-label"><?php echo esc_html( $label ); ?></span><span class="fact-value"><?php echo esc_html( array( 'unknown'=>'Not verified', 'yes'=>'Eligible', 'no'=>'Not eligible', 'partly'=>'Partly furnished', 'owner'=>'Owner occupied' )[$value] ?? ucfirst( (string) $value ) ); ?></span></div>
+<?php endforeach; endif; ?>
+<!-- =========================
                            4) OTHER TYPES (multiple bedroom types) — row of numeric pills
                       ========================== -->
-                      <?php if ( ! empty( $key_other_beds ) ) : ?>
+                      <?php if ( ! empty( $key_other_beds ) || ( $resale_unit && count( $GLOBALS['pera_resale_preview_rows'] ) > 1 ) ) : ?>
                         <div class="property-fact">
                           <svg class="icon" aria-hidden="true" width="18" height="18">
                             <use href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg#icon-bed' ); ?>"></use>
@@ -1017,7 +1056,7 @@ $luxury_has_image = $luxury_preview && ( $hero_img_id || $hero_img_url );
                         </div>
                         <?php endif; ?>
                         
-                        <?php if ( $is_project && ! $is_resale ) : ?>
+                        <?php if ( $resale_unit || ( $is_project && ! $is_resale ) ) : ?>
                         <!-- =========================
                              5) UNITS (projects only)
                         ========================== -->
@@ -1164,8 +1203,14 @@ $luxury_has_image = $luxury_preview && ( $hero_img_id || $hero_img_url );
       $gallery_items,
       $gallery_main_image,
       $gallery_primary_video,
-      pera_latest_offers_get_rows( $property_id )
+      $resale_unit ? array() : pera_latest_offers_get_rows( $property_id )
     );
+    if ( $resale_unit ) {
+      $video_id = absint( $resale_unit['video'] ?? 0 );
+      if ( $video_id && get_post_mime_type( $video_id ) === 'video/mp4' && ! in_array( $video_id, array_column( $gallery_media_items, 'id' ) ) ) {
+        $gallery_media_items[] = array( 'type'=>'video', 'id'=>$video_id, 'url'=>wp_get_attachment_url( $video_id ), 'mime'=>'video/mp4', 'label'=>'Apartment tour' );
+      }
+    }
     $has_gallery_video = in_array( 'video', array_column( $gallery_media_items, 'type' ), true );
 
     if ( ! empty( $gallery_media_items ) ) :
@@ -1844,7 +1889,7 @@ if ( ! empty( $yt_video ) ) {
     <!-- Form: anchor starts at the Request full details heading. -->
     <div id="contact-form" tabindex="-1">
         <?php
-          get_template_part(
+          if ( $resale_unit ) { echo '<p>Private preview — enquiry submission disabled.</p>'; } else get_template_part(
             'parts/enquiry-form',
             null,
             array(
