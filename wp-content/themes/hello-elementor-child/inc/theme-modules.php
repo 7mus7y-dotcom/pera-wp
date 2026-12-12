@@ -11,7 +11,7 @@ require_once get_stylesheet_directory() . '/inc/modules/enqueue-assets.php';
 require_once get_stylesheet_directory() . '/inc/modules/analytics.php';
 require_once get_stylesheet_directory() . '/inc/modules/performance.php';
 require_once get_stylesheet_directory() . '/inc/modules/asia-partners.php';
-require_once get_stylesheet_directory() . '/inc/modules/luxury-property-preview.php';
+// Luxury layout experiment archived; module retained for future reactivation.
 require_once get_stylesheet_directory() . '/inc/modules/theme-setup.php';
 require_once get_stylesheet_directory() . '/inc/modules/login.php';
 require_once get_stylesheet_directory() . '/inc/modules/svg-sprite.php';
@@ -30,3 +30,4 @@ require_once get_stylesheet_directory() . '/inc/modules/nearby-amenities.php';
 
 require_once get_stylesheet_directory() . '/inc/modules/regional-guides-map.php';
 require_once get_stylesheet_directory() . '/inc/modules/resale-inventory.php';
+require_once get_stylesheet_directory() . '/inc/modules/resale-preview.php';
