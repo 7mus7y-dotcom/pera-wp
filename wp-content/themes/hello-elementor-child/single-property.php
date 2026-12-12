@@ -845,7 +845,7 @@ $luxury_has_image = $luxury_preview && ( $hero_img_id || $hero_img_url );
 
   <?php
   wp_enqueue_script( 'pera-property-sticky-summary', get_stylesheet_directory_uri() . '/js/property-sticky-summary.js', array(), pera_get_asset_version( '/js/property-sticky-summary.js' ), true );
-  $has_sticky_unit_links = ! empty( $key_other_beds );
+  $has_sticky_unit_links = ! empty( $key_other_beds ) || ( $resale_unit && count( $GLOBALS['pera_resale_preview_rows'] ) > 1 );
   ?>
   <aside class="card-shell property-sticky-summary"<?php if ( $has_sticky_unit_links ) : ?> data-property-sticky-unit-links<?php endif; ?> data-property-sticky-summary hidden inert aria-label="<?php echo esc_attr( pera_ml_ui( 'Property summary', 'theme.template.single_property.property_summary' ) ); ?>">
     <div class="property-sticky-summary__inner">
@@ -888,7 +888,10 @@ $luxury_has_image = $luxury_preview && ( $hero_img_id || $hero_img_url );
         <div class="property-sticky-summary__units">
           <span class="text-xs text-soft" id="property-sticky-unit-label"><?php echo esc_html( pera_ml_ui( 'Other types', 'theme.template.single_property.other_types' ) ); ?></span>
           <div class="property-sticky-summary__unit-links" role="group" aria-labelledby="property-sticky-unit-label">
-            <?php foreach ( $key_other_beds as $beds_int ) : ?>
+            <?php if ( $resale_unit ) : foreach ( $GLOBALS['pera_resale_preview_rows'] as $other ) : if ( empty( $other['unit_id'] ) || $other['unit_id'] === $resale_unit['unit_id'] ) continue; ?>
+<a class="pill pill--outline" href="<?php echo esc_url( pera_resale_preview_url( $property_id, $other['unit_id'] ) ); ?>"><?php echo esc_html( ( $other['bedrooms'] ?? '' ) . ' bed · ' . ( $other['floor'] ?? '' ) . 'F' ); ?></a>
+<?php endforeach; endif; ?>
+<?php foreach ( $key_other_beds as $beds_int ) : ?>
               <a class="pill pill--outline" href="<?php echo esc_url( add_query_arg( 'unit_key', $beds_int, pera_ml_url( get_permalink( $property_id ) ) ) ); ?>"><?php echo esc_html( $beds_int ); ?></a>
             <?php endforeach; ?>
           </div>
@@ -1032,12 +1035,12 @@ $luxury_has_image = $luxury_preview && ( $hero_img_id || $hero_img_url );
 $value = $resale_unit[$key] ?? '';
 if ( $value === '' || $value === null || $value === false ) continue;
 ?>
-<div class="property-fact"><svg class="icon" aria-hidden="true" width="18" height="18"><use href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg#icon-home' ); ?>"></use></svg><span class="fact-label"><?php echo esc_html( $label ); ?></span><span class="fact-value"><?php echo esc_html( ucfirst( (string) $value ) ); ?></span></div>
+<div class="property-fact"><svg class="icon" aria-hidden="true" width="18" height="18"><use href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg#icon-home' ); ?>"></use></svg><span class="fact-label"><?php echo esc_html( $label ); ?></span><span class="fact-value"><?php echo esc_html( array( 'unknown'=>'Not verified', 'yes'=>'Eligible', 'no'=>'Not eligible', 'partly'=>'Partly furnished', 'owner'=>'Owner occupied' )[$value] ?? ucfirst( (string) $value ) ); ?></span></div>
 <?php endforeach; endif; ?>
 <!-- =========================
                            4) OTHER TYPES (multiple bedroom types) — row of numeric pills
                       ========================== -->
-                      <?php if ( ! empty( $key_other_beds ) ) : ?>
+                      <?php if ( ! empty( $key_other_beds ) || ( $resale_unit && count( $GLOBALS['pera_resale_preview_rows'] ) > 1 ) ) : ?>
                         <div class="property-fact">
                           <svg class="icon" aria-hidden="true" width="18" height="18">
                             <use href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg#icon-bed' ); ?>"></use>
