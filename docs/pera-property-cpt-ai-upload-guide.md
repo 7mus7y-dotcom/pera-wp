@@ -1,6 +1,6 @@
 # Pera Property CPT AI Upload Guide
 
-Last reviewed against `main`: 3 December 2026.
+Last reviewed against `main`: 11 December 2026.
 
 Current code authorities:
 
@@ -185,6 +185,62 @@ Populate fields only when applicable and adequately sourced:
 | `seo_meta_description` | Concise search description |
 
 Always leave `property_developer_profile` blank for both projects and resales.
+
+## Further reading: mandatory related-post selection
+
+Every new property upload must populate the Further Reading section with up to four relevant published WordPress posts. Do not leave the relationship empty merely because an exact district guide was not supplied with the property material.
+
+ACF fields:
+
+| Field | Purpose |
+|---|---|
+| `further_reading_heading` | Normally `Further reading` |
+| `further_reading_text` | One short sentence introducing the selected guides |
+| `post_heading` | Relationship field containing no more than four published `post` IDs |
+
+Select posts in this priority order:
+
+1. The exact district or neighbourhood guide, when one exists.
+2. A current Istanbul buyer or investment guide relevant to the listing.
+3. A practical guide matching a material property characteristic, such as urban regeneration, construction quality, earthquake regulations, transport or rental investment.
+4. A citizenship guide only when the property is explicitly confirmed as citizenship suitable; otherwise use another relevant buyer guide.
+
+Rules:
+
+- Search the existing published post inventory before concluding that a regional guide does not exist.
+- Select only genuine editorial posts. Do not link another property listing, taxonomy archive, attachment or unpublished draft.
+- Validate every selected ID with `get_post_type( $id ) === 'post'` and `get_post_status( $id ) === 'publish'` before the first property mutation.
+- Prefer current, comprehensive guides over stale or weakly related articles.
+- Avoid four near-duplicate citizenship, market-update or general buying articles.
+- Keep the order intentional: the most location-specific guide appears first.
+- Use IDs resolved from the live site by stable ID or exact slug. Never rely only on a fuzzy title match.
+- If fewer than four suitable posts exist, store the smaller defensible set and report the omission. Never pad the section with irrelevant content.
+- For an existing property update, replace the relationship deliberately rather than appending duplicates.
+
+Importer pattern:
+
+```php
+$further_reading_ids = array( 58576, 58742, 3180, 59330 );
+
+foreach ( $further_reading_ids as $related_post_id ) {
+	if (
+		'post' !== get_post_type( $related_post_id ) ||
+		'publish' !== get_post_status( $related_post_id )
+	) {
+		WP_CLI::error( 'Invalid Further Reading post: ' . $related_post_id );
+	}
+}
+
+update_field( 'further_reading_heading', 'Further reading', $property_id );
+update_field(
+	'further_reading_text',
+	'<p>Explore our related guides to the area, Istanbul property and the buying process.</p>',
+	$property_id
+);
+update_field( 'post_heading', $further_reading_ids, $property_id );
+```
+
+The example IDs above are appropriate for a citizenship-suitable urban-regeneration project in Bahcelievler: the Bahcelievler regional guide, the current Istanbul buyer guide, the construction and earthquake-law guide, and the current citizenship property requirements guide. They are an example, not a universal default for unrelated properties.
 
 ## V2 units and pricing: mandatory system
 
@@ -504,6 +560,7 @@ Before handoff, verify:
 30. No price appears outside V2 or an approved Latest Offers pricing structure
 31. Every resolved taxonomy term was checked against its live taxonomy and intended slug/name
 32. A failed new import removed its incomplete draft rather than leaving partial data
+33. Further Reading contains up to four validated, published and contextually relevant posts in intentional order
 
 ## Recommended execution pattern
 
@@ -513,16 +570,17 @@ Before handoff, verify:
 4. Obtain explicit approval before modifying any published post
 5. Snapshot every value an approved published-post command may change
 6. Resolve and validate required taxonomy terms before the first mutation
-7. Complete every other preflight check before the first write
-8. Write simple narrative fields
-9. Write structured ACF fields using field keys
-10. Assign validated existing taxonomy term IDs
-11. Write `v2_units` and run reindexing
-12. Assign media attachment IDs
-13. Run automated validation and the applicable project-name audit
-14. Remove a newly created draft if any required write or validation fails
-15. For an existing published property, preview and process translations using both object-type and object-ID filters
-16. For a new draft, record translation as a post-publication task instead of running it
-17. Provide a concise visual-review checklist; do not publish a new draft
+7. Resolve and validate up to four contextually relevant published posts for Further Reading
+8. Complete every other preflight check before the first write
+9. Write simple narrative fields, including Further Reading heading and introduction
+10. Write structured ACF fields using field keys, including the `post_heading` relationship
+11. Assign validated existing taxonomy term IDs
+12. Write `v2_units` and run reindexing
+13. Assign media attachment IDs
+14. Run automated validation and the applicable project-name audit
+15. Remove a newly created draft if any required write or validation fails
+16. For an existing published property, preview and process translations using both object-type and object-ID filters
+17. For a new draft, record translation as a post-publication task instead of running it
+18. Provide a concise visual-review checklist; do not publish a new draft
 
 All importer commands should be idempotent: rerunning them should replace intended values rather than duplicate rows, galleries or taxonomy terms.
