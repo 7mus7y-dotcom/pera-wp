@@ -180,6 +180,8 @@
 
   .citizenship-hero-copy {
     gap: 9px;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
     padding: 0;
   }
 
@@ -200,16 +202,26 @@
 
   .citizenship-hero .hero-actions {
     display: flex;
-    width: auto;
+    width: 100%;
     max-width: 100%;
+    min-width: 0;
     flex-wrap: nowrap;
     gap: 8px;
     align-items: center;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .citizenship-hero .hero-actions::-webkit-scrollbar {
+    display: none;
   }
 
   .citizenship-hero .hero-actions .btn {
     width: auto;
     flex: 0 0 auto;
+    white-space: nowrap;
     display: inline-flex;
     justify-content: center;
     text-align: center;
