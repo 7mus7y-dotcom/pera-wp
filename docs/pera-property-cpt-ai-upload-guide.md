@@ -2,12 +2,15 @@
 
 Last reviewed against `main`: 3 December 2026.
 
+Media workflow updated 16 December 2026.
+
 Current code authorities:
 
 - `wp-content/themes/hello-elementor-child/inc/acf-fields.php`
 - `wp-content/themes/hello-elementor-child/inc/v2-units-index.php`
 - `wp-content/themes/hello-elementor-child/inc/seo-property.php`
 - `wp-content/themes/hello-elementor-child/single-property.php`
+- `wp-content/themes/hello-elementor-child/inc/admin/property-latest-offers.php`
 - `wp-content/plugins/pera-multilingual/`
 
 ## Purpose
@@ -405,18 +408,72 @@ Important ACF keys:
 
 These fields require WordPress Media Library attachment IDs, not Google Drive URLs.
 
-Media workflow:
+### Prepare listing images and SEO filenames
 
-1. Select and optimise suitable source images.
-2. Convert unsupported formats such as TIFF to web-suitable JPEG or WebP.
-3. Upload through WordPress so attachment records and metadata exist.
-4. Assign one strong lead image to `main_image`.
-5. Assign an intentional, non-duplicative sequence to `main_gallery`.
-6. Add accurate, descriptive alt text without the forbidden project name.
-7. Add floor plans separately and enable `fp_check_box` only after verifying them.
-8. Upload property videos as valid WordPress media attachments when using `video_file`.
+1. Select a lead image, distinct gallery views and the correct floor plans. Inspect the final crops at full size. Exclude obsolete prices, private unit identifiers, personal information and unauthorised branding. Strip sensitive embedded metadata. Keep originals unchanged.
+2. Optimise working copies before transfer. Convert TIFF and other unsupported formats to JPEG or WebP. Use JPEG for any plan that will also appear in Latest Offers.
+3. **Name each image for this listing before packaging.** Use a short, accurate English description combining the public location, property type and visible subject. Include bedroom count or layout when relevant to that image. Use lowercase ASCII, hyphens and the correct extension. Transliterate Turkish characters in filenames only. Use a short number to distinguish similar views when needed.
+4. Pass that basename to WordPress as the upload filename, including the `name` passed to `media_handle_sideload()`. Check the stored basename and attachment URL after import. Account for WordPress collision suffixes. Renaming only the ZIP, attachment title or alt text leaves the image URL unchanged.
+5. Write a readable attachment title and individual alt text describing what the image shows. Use correct local spelling and identify architectural renders. Avoid repeated keywords, unverified views and commercial project names unless specifically authorised for that field. Apply this rule to ZIP members, public paths, captions and metadata too.
 
-The standard WordPress featured image may be empty; Property CPT display uses `main_image`.
+| Example listing and subject | Upload filename | Alt text |
+|---|---|---|
+| Göktürk apartment, courtyard render | `gokturk-apartments-landscaped-courtyard.jpg` | Architectural rendering of the landscaped courtyard between apartment buildings in Göktürk |
+| Göktürk apartment, plan | `gokturk-four-bedroom-apartment-floor-plan.jpg` | Floor plan of a four-bedroom apartment in Göktürk with a separate kitchen and three balconies |
+| Riva villa, terrace photo | `riva-villa-garden-terrace.webp` | Garden terrace of a villa in Riva |
+
+Adapt these examples to the actual listing. Avoid generic names such as `render-1.jpg`, `IMG_1234.jpg`, `60724.jpg` and `floor-plan.jpg`. For an already approved ZIP with generic names, preserve the transferred bytes and map each source to its descriptive upload name in the reviewed importer before sideloading.
+
+### Transfer with Pera Media Uploader
+
+Use [Pera Media Uploader](https://chatgpt.com/plugins/plugins_6b229197c2dc8191b992a5ea35badfea) (v1.1.0 or later) and the connected GitHub account for the mobile SSH workflow. No cPanel upload, new access token or production checkout is required.
+
+1. Confirm the property ID and inspect its current media and offers. For a new listing, obtain the draft ID first. Prepare a listing-specific ZIP containing only the selected media and the reviewed, draft-specific WP-CLI importer. Map filenames to roles, order, titles, alt text and the intended offer in the importer. Keep secrets, source brochures and unrelated files out of the package. Git history can retain transferred content.
+2. Test ZIP integrity and inspect its member list and importer. Exclude absolute paths, traversal, symlinks and unexpected files. Record the final ZIP size and SHA-256. Transfer the exact approved file from the workspace or saved files. The plugin supports JPEG, PNG, WebP, PDF and ZIP, up to 8 MiB per file, 20 files and 24 MiB total. Handle MP4 separately.
+3. Follow the installed plugin instructions. If no file runner can access the original bytes alongside GitHub actions, continue in ChatGPT Work with the same saved file. Never invent a path, transcribe binary data or silently use a different storage service.
+4. Verify the new `media/<job>` branch in `7mus7y-dotcom/pera-wp`, its commit and the exact `temporary-media/<job>/<filename>` path, byte count and Git blob hash. Check that only the requested files were added. If publication is uncertain, inspect the reported branch before retrying. Never merge a media branch, open a PR for it or change `main`.
+5. Return the branch link, commit, path, size, Git blob SHA and SHA-256. Supply **one mobile-friendly SSH block** with the real values filled in. State separately whether GitHub transfer, server preflight, WordPress import and visual review succeeded.
+
+### SSH handoff
+
+Adapt the template to the actual package layout and importer arguments. Use the existing server clone and a fresh private directory outside the web root. Fetch only the temporary branch. Pin the download to the verified commit and stop on any error. Run only an importer you have reviewed for this exact listing.
+
+```bash
+(
+  set -eu
+  umask 077
+  cd "$HOME/_work/pera-wp"
+  branch='media/REPLACE_JOB'
+  commit='REPLACE_COMMIT_SHA'
+  path='temporary-media/REPLACE_JOB/REPLACE_PACKAGE.zip'
+  digest='REPLACE_SHA256'
+  work=$(mktemp -d "$HOME/pera-media.XXXXXXXX")
+  trap 'rm -rf -- "$work"' EXIT
+  git fetch --no-tags origin "refs/heads/$branch"
+  test "$(git rev-parse FETCH_HEAD)" = "$commit"
+  git show "$commit:$path" > "$work/media.zip"
+  cd "$work"
+  printf '%s  media.zip\n' "$digest" | sha256sum -c -
+  unzip -tq media.zip
+  unzip -q media.zip
+  export PERA_IMPORT="$work/REPLACE_PACKAGE_DIR/import.php"
+  test -f "$PERA_IMPORT"
+  cd "$HOME/public_html"
+  wp eval '$args=[]; require getenv("PERA_IMPORT");'
+  wp eval '$args=["apply"]; require getenv("PERA_IMPORT");'
+)
+```
+
+The two WP-CLI calls assume a read-only default and an explicit `apply` argument. Loading the real PHP file lets `__DIR__` resolve adjacent images. Store any rollback snapshot outside the temporary directory. Never run a site deployment, switch branches or pull media into the working tree.
+
+### WordPress import and verification
+
+- Before writing, check the exact ID, `property` type, draft status, internal identity, ACF keys, file signatures and intended offer. Stop on a mismatch or ambiguous offer. Follow the published-post approval and backup rules above for any separate published update.
+- Register files through WordPress to generate attachment IDs and thumbnails. Use a stable listing-specific import key and content hash to reuse verified attachments on reruns. Avoid replacing unrelated media. Snapshot existing fields and offers before changing them.
+- Assign the lead to `main_image` and the remaining distinct images to `main_gallery` in viewing order. The standard featured image may remain empty. Store the plans in `floor_plans` and enable `fp_check_box` (`field_66fea218a88d2`) only after verifying usable attachments.
+- For a matching Latest Offers row, reuse its plan’s JPEG attachment ID in `_pera_latest_offers[row].floor_plan_id`. The admin save handler requires `image/jpeg`. Preserve all other rows, list and cash prices, notes, video settings and V2 fields.
+- Read back the assignments, attachment files, public filenames, alt text, offer data and post status. On failure restore and verify the previous values and remove only unreferenced attachments created by this run. Never delete an existing listing during a media-only import.
+- Give the editor the listing link. Check the hero, gallery order, legibility of plans and matching offer on mobile and desktop. Keep the draft unpublished.
 
 ## Map and location
 
@@ -504,6 +561,7 @@ Before handoff, verify:
 30. No price appears outside V2 or an approved Latest Offers pricing structure
 31. Every resolved taxonomy term was checked against its live taxonomy and intended slug/name
 32. A failed new import removed its incomplete draft rather than leaving partial data
+33. Image URLs use listing-specific descriptive filenames and the correct floor plan opens from the matching offer when applicable
 
 ## Recommended execution pattern
 
@@ -518,7 +576,7 @@ Before handoff, verify:
 9. Write structured ACF fields using field keys
 10. Assign validated existing taxonomy term IDs
 11. Write `v2_units` and run reindexing
-12. Assign media attachment IDs
+12. Follow the [media workflow](#media) to prepare SEO filenames, transfer the package and verify WordPress attachment IDs
 13. Run automated validation and the applicable project-name audit
 14. Remove a newly created draft if any required write or validation fails
 15. For an existing published property, preview and process translations using both object-type and object-ID filters
