@@ -417,6 +417,30 @@
 	}
 }
 
+/* Homepage hero only: keep the internal lookup compact and centred.
+   Match .btn's 1-line text height + 8px vertical padding + 1px border. */
+.hero-search-lite .property-admin-search{
+	width: min(240px, 100%);
+	height: calc(var(--fs-ui-lg) + 18px);
+	min-height: 0;
+	margin-inline: auto;
+}
+
+.hero-search-lite .property-admin-search__input{
+	flex: 1 1 0;
+	width: auto;
+	height: 100%;
+	padding-inline: 12px 2px;
+	font-size: 0.9rem;
+	line-height: 1;
+}
+
+.hero-search-lite .property-admin-search__submit{
+	flex: 0 0 calc(var(--fs-ui-lg) + 16px);
+	width: calc(var(--fs-ui-lg) + 16px);
+	height: 100%;
+}
+
 @media (prefers-reduced-motion: reduce){
 	.property-sold-toggle__track,
 	.property-sold-toggle__track::after{
