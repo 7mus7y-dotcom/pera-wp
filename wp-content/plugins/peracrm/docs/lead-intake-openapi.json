@@ -1,0 +1,127 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Pera CRM Lead Intake",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://www.peraproperty.com/wp-json/peracrm/v1"
+    }
+  ],
+  "paths": {
+    "/lead-intake": {
+      "post": {
+        "operationId": "recordWhatsAppEnquiry",
+        "summary": "Record a WhatsApp enquiry in Pera CRM",
+        "description": "Only call when an authorized Pera user asks to record a lead. Keep the original message language and omit unknown contact names. Use the sender's international number with a leading +.",
+        "x-openai-isConsequential": true,
+        "security": [
+          {
+            "leadToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "phone",
+                  "message"
+                ],
+                "properties": {
+                  "phone": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "source_url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "Language code such as ar."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Enquiry attached or already recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Client and enquiry created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid enquiry"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "503": {
+            "description": "Lead intake temporarily unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "leadToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Pera-Lead-Token"
+      }
+    },
+    "schemas": {
+      "Receipt": {
+        "type": "object",
+        "required": [
+          "result",
+          "client_id",
+          "client_url"
+        ],
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "created",
+              "attached",
+              "already_recorded"
+            ]
+          },
+          "client_id": {
+            "type": "integer"
+          },
+          "client_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
+    }
+  }
+}
