@@ -53,7 +53,7 @@ function testProperty(lang) {
   const start = property.indexOf('  function buildPayload(paged) {');
   const end = property.indexOf('\n  // ---------------------------', start);
   let paginationClick;
-  const context = { URL, document: { addEventListener: (event, callback) => { paginationClick = callback; }, getElementById: () => null }, FormData: Payload, form: {}, peraMlLanguage: lang, peraMlNonce: 'property-nonce',
+  const context = { URL, document: { addEventListener: (event, callback) => { paginationClick = callback; }, getElementById: () => null }, FormData: Payload, form: {}, peraMlLanguage: lang, peraMlNonce: 'property-nonce', draftSearchNonce: '',
     renderPriceUi() {}, syncTaxCsvInputs() {}, getSelectedV2Bed: () => '2', getSelectedPropertyType: () => 'apartment',
     getSortValue: () => 'price_asc', hideSoldInput: { checked: false }, debugParam: '', window: { location: { origin: 'https://example.org', pathname: `/${lang}/property/page/2/` } } };
   vm.createContext(context);
@@ -72,6 +72,7 @@ function testProperty(lang) {
     const body = context.buildPayload(page);
     assert.equal(body.get('pera_ml_lang'), lang);
     assert.equal(body.get('pera_ml_nonce'), 'property-nonce');
+    assert.equal(body.has('pera_draft_search_nonce'), false);
     assert.equal(body.get('paged'), String(page));
     assert.equal(body.get('archive_base'), `/${lang}/property/`);
     assert.equal(body.get('sort'), 'price_asc');
@@ -80,6 +81,10 @@ function testProperty(lang) {
     assert.equal(body.has('hide_sold'), false);
   }
 
+  context.draftSearchNonce = 'authorized-draft-nonce';
+  for (const page of [1, 2, 3]) {
+    assert.equal(context.buildPayload(page).get('pera_draft_search_nonce'), 'authorized-draft-nonce');
+  }
   context.hideSoldInput.checked = true;
   assert.equal(context.buildPayload(2).get('hide_sold'), '1');
 }
