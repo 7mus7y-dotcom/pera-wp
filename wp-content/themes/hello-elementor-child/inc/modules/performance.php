@@ -198,16 +198,8 @@ add_action( 'send_headers', function (): void {
         ? pera_property_archive_is_filtered_request()
         : ! empty($_GET);
 
-    // 1. FILTERED REQUESTS → NEVER CACHE
-    if ( $has_filters ) {
-        nocache_headers();
-        header( 'Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0' );
-        header( 'Pragma: no-cache' );
-        header( 'Expires: 0' );
-        return;
-    }
-
-    // 2. LOGGED-IN USERS → NEVER CACHE
+    // 1. LOGGED-IN USERS → NEVER CACHE
+    // Check authentication first, even for filtered archives containing draft results.
     if ( is_user_logged_in() ) {
 
         if ( ! defined( 'DONOTCACHEPAGE' ) ) {
@@ -225,6 +217,15 @@ add_action( 'send_headers', function (): void {
         header( 'Pragma: no-cache', true );
         header( 'Expires: Wed, 11 Jan 1984 05:00:00 GMT', true );
         header( 'Vary: Cookie', false );
+        return;
+    }
+
+    // 2. FILTERED REQUESTS → NEVER CACHE
+    if ( $has_filters ) {
+        nocache_headers();
+        header( 'Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0' );
+        header( 'Pragma: no-cache' );
+        header( 'Expires: 0' );
         return;
     }
 

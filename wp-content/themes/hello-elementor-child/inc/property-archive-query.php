@@ -52,6 +52,34 @@ if ( ! function_exists( 'pera_property_archive_position_offset' ) ) {
 	}
 }
 
+/**
+ * Only administrators who can edit other users' properties may search drafts.
+ * Front-end admin-equivalent employees do not automatically receive this access.
+ */
+if ( ! function_exists( 'pera_property_archive_can_search_drafts' ) ) {
+	function pera_property_archive_can_search_drafts(): bool {
+		if ( ! is_user_logged_in() || ! current_user_can( 'manage_options' )
+			|| ! function_exists( 'pera_is_frontend_admin_equivalent' ) || ! pera_is_frontend_admin_equivalent() ) {
+			return false;
+		}
+
+		$property_type = get_post_type_object( 'property' );
+		return $property_type && ! empty( $property_type->cap->edit_others_posts )
+			&& current_user_can( $property_type->cap->edit_others_posts );
+	}
+}
+
+/** A separate, user-bound nonce keeps draft lookup restricted to the archive UI. */
+if ( ! function_exists( 'pera_property_archive_ajax_can_search_drafts' ) ) {
+	function pera_property_archive_ajax_can_search_drafts( array $request ): bool {
+		return ! array_key_exists( 'portfolio_post__in', $request )
+			&& pera_property_archive_can_search_drafts()
+			&& isset( $request['pera_draft_search_nonce'] )
+			&& is_string( $request['pera_draft_search_nonce'] )
+			&& (bool) wp_verify_nonce( wp_unslash( $request['pera_draft_search_nonce'] ), 'pera_property_draft_search' );
+	}
+}
+
 if ( ! function_exists( 'pera_property_archive_build_args_from_context' ) ) {
 	function pera_property_archive_build_args_from_context( array $ctx, array $overrides = array() ): array {
 		$paged                       = $ctx['paged'] ?? null;
@@ -127,10 +155,17 @@ if ( ! function_exists( 'pera_property_archive_build_args_from_context' ) ) {
 
 		$page_window = pera_property_archive_page_window( (int) $paged );
 
+		// Only explicit archive keyword lookups may opt into draft results.
+		// The SEO/schema caller and any other shared-query consumer stay published-only.
+		$include_drafts = trim( $current_keyword ) !== ''
+			&& true === ( $ctx['allow_draft_search'] ?? false )
+			&& empty( $overrides['post__in'] )
+			&& pera_property_archive_can_search_drafts();
+
 		// Base args
 		$args = array(
 			'post_type'              => 'property',
-			'post_status'            => 'publish',
+			'post_status'            => $include_drafts ? array( 'publish', 'draft' ) : 'publish',
 			'pera_mixed_archive_pagination' => true,
 			'posts_per_page'         => $page_window['posts_per_page'],
 			'paged'                  => $paged,
@@ -140,6 +175,11 @@ if ( ! function_exists( 'pera_property_archive_build_args_from_context' ) ) {
 			'update_post_meta_cache' => false,
 			'update_post_term_cache' => false,
 		);
+
+		if ( $include_drafts ) {
+			// Do not retain privileged query results in the shared query-result cache.
+			$args['cache_results'] = false;
+		}
 
 		// ------------------------------------------------------------
 		// TAX QUERY
@@ -258,7 +298,9 @@ if ( ! function_exists( 'pera_property_archive_build_args_from_context' ) ) {
 		// ------------------------------------------------------------
 		if ( $current_keyword !== '' ) {
 			if ( $current_keyword_is_post_id ) {
-				$args['p'] = $current_keyword_post_id;
+				// Keep this a collection query so explicit post_status restrictions apply,
+				// including when a public visitor supplies the ID of an unpublished post.
+				$args['post__in'] = array( max( 0, (int) $current_keyword_post_id ) );
 			} else {
 				$args['s'] = $current_keyword;
 				if ( function_exists( 'pera_is_frontend_admin_equivalent' ) && pera_is_frontend_admin_equivalent() ) {
@@ -297,7 +339,13 @@ if ( ! function_exists( 'pera_property_archive_build_args_from_context' ) ) {
 		}
 
 		if ( ! empty( $overrides['post__in'] ) ) {
-			$args['post__in'] = $overrides['post__in'];
+			// A portfolio restriction must never be replaced by an exact-ID lookup.
+			if ( isset( $args['post__in'] ) ) {
+				$matching_ids = array_values( array_intersect( $args['post__in'], $overrides['post__in'] ) );
+				$args['post__in'] = $matching_ids ?: array( 0 );
+			} else {
+				$args['post__in'] = $overrides['post__in'];
+			}
 		}
 
 		if ( ! empty( $overrides['orderby'] ) ) {

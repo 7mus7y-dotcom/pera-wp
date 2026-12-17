@@ -157,10 +157,11 @@ add_filter('posts_search', function ($search, $q) {
 
   // Inject inside the existing "( ... )" search block WordPress builds.
   if ( $search && preg_match('/\)\s*$/', $search) ) {
-    $search = preg_replace('/\)\s*$/', $extra . ')', $search, 1);
+    $search = preg_replace_callback('/\)\s*$/', static function () use ( $extra ) { return $extra . ')'; }, $search, 1);
   } else {
-    // Fallback: if WP didn't build a normal search string for some reason
-    $search .= $extra;
+    // Fail closed if WordPress or another filter did not build a search block.
+    // A naked OR here could bypass the post-status and taxonomy restrictions.
+    return $search;
   }
 
   return $search;
@@ -339,6 +340,7 @@ if ( ! function_exists( 'pera_ajax_filter_properties_v2' ) ) {
         'current_type'             => $property_type_slug,
         'selected_beds'            => $v2_beds > 0 ? (string) $v2_beds : '',
         'current_keyword'          => $keyword,
+        'allow_draft_search'       => pera_property_archive_ajax_can_search_drafts( $_POST ),
         'current_keyword_is_post_id' => (bool) $keyword_is_post_id,
         'current_keyword_post_id'  => (int) $keyword_post_id,
         'taxonomy_context'         => $archive_context,
@@ -363,6 +365,12 @@ if ( ! function_exists( 'pera_ajax_filter_properties_v2' ) ) {
       }
 
       $args = pera_property_archive_build_args_from_context( $ctx, $overrides );
+      $includes_drafts = in_array( 'draft', (array) $args['post_status'], true );
+      if ( $includes_drafts && ! headers_sent() ) {
+        nocache_headers();
+        header( 'Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0', true );
+        header( 'Vary: Cookie', false );
+      }
 
 
       // -----------------------------
@@ -439,6 +447,7 @@ if ( ! function_exists( 'pera_ajax_filter_properties_v2' ) ) {
           'show_badges'  => true,
           'show_admin'   => true,
           'show_excerpt' => true,
+          'allow_draft_preview' => $includes_drafts,
         )
       );
 

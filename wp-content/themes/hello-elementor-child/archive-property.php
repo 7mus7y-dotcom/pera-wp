@@ -209,6 +209,7 @@ $ctx = array(
   'current_type'               => $current_type,
   'selected_beds'              => $selected_beds,
   'current_keyword'            => $current_keyword,
+  'allow_draft_search'         => true,
   'current_keyword_is_post_id' => $current_keyword_is_post_id,
   'current_keyword_post_id'    => $current_keyword_post_id,
   'taxonomy_context'           => $taxonomy_context,
@@ -1093,7 +1094,10 @@ if ( ! $is_filtered_search && ( $qo instanceof WP_Term ) && ! is_wp_error( $qo )
   pera_render_property_archive_results(
     $property_query,
     $paged,
-    array( 'variant' => 'archive' ),
+    array(
+      'variant'             => 'archive',
+      'allow_draft_preview' => in_array( 'draft', (array) $args['post_status'], true ),
+    ),
     'theme.template.archive_property.no_properties_found'
   );
   ?>
@@ -1441,6 +1445,7 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
   const keywordInput = form ? form.querySelector('input[name="s"]') : null;
   const adminSearchForm = document.getElementById('property-admin-search-form');
   const adminSearchInput = document.getElementById('property-admin-search-input');
+  const draftSearchNonce = <?php echo wp_json_encode( pera_property_archive_can_search_drafts() ? wp_create_nonce( 'pera_property_draft_search' ) : '' ); ?>;
 
   // Sort bits (Step 6)
   const sortInput  = document.getElementById('sort-input');         // hidden input name="sort"
@@ -1704,6 +1709,7 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
     fd.set('action', 'pera_filter_properties_v2');
     fd.set('pera_ml_lang', peraMlLanguage);
     fd.set('pera_ml_nonce', peraMlNonce);
+    if (draftSearchNonce) fd.set('pera_draft_search_nonce', draftSearchNonce);
     fd.set('paged', String(paged));
 
     const basePath = window.location.pathname

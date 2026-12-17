@@ -47,6 +47,7 @@ function pera_ml_ui( $source ) {
 function get_option() {
 	return '';
 }
+function wp_parse_url( $url ) { return parse_url( $url ); }
 function get_pagenum_link() {
 	return 'https://example.test/property/';
 }
@@ -62,6 +63,19 @@ function wp_unslash( $value ) {
 }
 function sanitize_title( $value ) {
 	return strtolower( preg_replace( '/[^a-z0-9-]+/i', '-', trim( (string) $value ) ) );
+}
+$GLOBALS['draft_access'] = array( false, false, false );
+function is_user_logged_in() { return $GLOBALS['draft_access'][0]; }
+function current_user_can( $cap ) {
+	return ( 'manage_options' === $cap && $GLOBALS['draft_access'][1] )
+		|| ( 'edit_others_properties' === $cap && $GLOBALS['draft_access'][2] );
+}
+function get_post_type_object( $type ) {
+	return 'property' === $type ? (object) array( 'cap' => (object) array( 'edit_others_posts' => 'edit_others_properties' ) ) : null;
+}
+function pera_is_frontend_admin_equivalent() { return is_user_logged_in(); }
+function wp_verify_nonce( $nonce, $action ) {
+	return is_user_logged_in() && 'valid' === $nonce && 'pera_property_draft_search' === $action;
 }
 function pera_render_property_card( array $args = array() ): void {
 	static $card_number = 0;
@@ -147,6 +161,38 @@ $filtered_context['paged'] = 1;
 $filtered_args = pera_property_archive_build_args_from_context( $filtered_context );
 expect_archive_cta( 11 === $filtered_args['posts_per_page'] && 0 === $filtered_args['offset'], 'reset search and filter requests use the page-one window' );
 
+// Both SSR and AJAX use the same scoped, capability-checked query builder.
+$draft_ctx = array( 'paged' => 2, 'current_keyword' => 'Example Project', 'allow_draft_search' => true, 'current_district' => array( 'besiktas' ), 'sort' => 'date_asc' );
+$id_ctx = array_merge( $draft_ctx, array( 'current_keyword' => '123', 'current_keyword_is_post_id' => true, 'current_keyword_post_id' => 123 ) );
+$nonce = array( 'pera_draft_search_nonce' => 'valid' );
+foreach ( array( 'anonymous' => array( false, false, false ), 'employee' => array( true, false, true ), 'admin without property cap' => array( true, true, false ), 'admin' => array( true, true, true ), 'anonymous after admin' => array( false, false, false ) ) as $label => $caps ) {
+	$GLOBALS['draft_access'] = $caps;
+	$allowed = 'admin' === $label;
+	$status = $allowed ? array( 'publish', 'draft' ) : 'publish';
+	$name_args = pera_property_archive_build_args_from_context( $draft_ctx );
+	$id_args = pera_property_archive_build_args_from_context( $id_ctx );
+	expect_archive_cta( $status === $name_args['post_status'] && $status === $id_args['post_status'], "{$label}: correct statuses for ID and keyword" );
+	expect_archive_cta( array( 123 ) === $id_args['post__in'] && ! isset( $id_args['p'] ), "{$label}: ID remains a status-filtered collection query" );
+	expect_archive_cta( 'Example Project' === $name_args['s'] && 11 === $name_args['offset'] && 'ASC' === $name_args['order'] && ! empty( $name_args['tax_query'] ), "{$label}: filters, sorting and pagination preserved" );
+	$ajax_allowed = pera_property_archive_ajax_can_search_drafts( $nonce );
+	expect_archive_cta( $allowed === $ajax_allowed, "{$label}: AJAX nonce and capability gate" );
+	foreach ( array( $draft_ctx, $id_ctx ) as $ctx ) {
+		$ajax_args = pera_property_archive_build_args_from_context( array_merge( $ctx, array( 'allow_draft_search' => $ajax_allowed ) ) );
+		expect_archive_cta( $status === $ajax_args['post_status'], "{$label}: SSR and AJAX agree for ID and project name" );
+	}
+	if ( $allowed ) {
+		expect_archive_cta( false === $name_args['cache_results'] && 1 === $name_args['pera_kw_project'], 'private project lookup bypasses query cache' );
+		expect_archive_cta( ! pera_property_archive_ajax_can_search_drafts( array() ) && ! pera_property_archive_ajax_can_search_drafts( array( 'pera_draft_search_nonce' => 'bad' ) ) && ! pera_property_archive_ajax_can_search_drafts( array( 'pera_draft_search_nonce' => array( 'valid' ) ) ), 'missing, invalid and malformed nonces fail closed' );
+		expect_archive_cta( ! pera_property_archive_ajax_can_search_drafts( array_merge( $nonce, array( 'portfolio_post__in' => array( 123 ) ) ) ), 'portfolio AJAX requests stay public' );
+		$unscoped = $draft_ctx;
+		unset( $unscoped['allow_draft_search'] );
+		expect_archive_cta( 'publish' === pera_property_archive_build_args_from_context( $unscoped )['post_status'], 'SEO/schema and other unscoped queries stay published-only' );
+		expect_archive_cta( 'publish' === pera_property_archive_build_args_from_context( array_merge( $draft_ctx, array( 'current_keyword' => '   ' ) ) )['post_status'], 'clearing keyword restores published-only browsing' );
+		$portfolio_args = pera_property_archive_build_args_from_context( $id_ctx, array( 'post__in' => array( 456 ) ) );
+		expect_archive_cta( 'publish' === $portfolio_args['post_status'] && array( 0 ) === $portfolio_args['post__in'], 'portfolio ID restrictions never broaden' );
+	}
+}
+
 $sold_filter_context = array( 'paged' => 1, 'hide_sold' => true );
 $sold_filter_args = pera_property_archive_build_args_from_context( $sold_filter_context );
 $sold_meta_json = json_encode( $sold_filter_args['meta_query'] ?? array() );
@@ -184,6 +230,13 @@ $citizenship = file_get_contents( $theme . '/page-citizenship-properties.php' );
 $latest_offers = file_get_contents( $theme . '/inc/latest-offers-card.php' );
 $card_css = file_get_contents( $theme . '/css/property-card.css' );
 $property_css = file_get_contents( $theme . '/css/property.css' );
+$card = file_get_contents( $theme . '/parts/property-card-v2.php' );
+$performance = file_get_contents( $theme . '/inc/modules/performance.php' );
+expect_archive_cta( false !== strpos( $archive, "'allow_draft_search'         => true" ) && false !== strpos( $archive, "wp_create_nonce( 'pera_property_draft_search' )" ) && false !== strpos( $archive, "fd.set('pera_draft_search_nonce', draftSearchNonce)" ), 'archive opts in and includes user-bound AJAX nonce' );
+expect_archive_cta( false !== strpos( $ajax, 'pera_property_archive_ajax_can_search_drafts( $_POST )' ) && false !== strpos( $ajax, 'Cache-Control: private, no-store' ), 'AJAX checks dedicated nonce and sends no-store' );
+expect_archive_cta( false === strpos( $schema, 'allow_draft_search' ), 'SEO structured data never opts in' );
+expect_archive_cta( false !== strpos( $card, 'get_preview_post_link( $post_id )' ) && false !== strpos( $card, "pera_ml_ui( 'Draft', 'theme.property_card.draft' )" ), 'draft cards display a status pill and use preview link' );
+expect_archive_cta( strpos( $performance, '// 1. LOGGED-IN USERS' ) < strpos( $performance, '// 2. FILTERED REQUESTS' ), 'logged-in cache policy applies before filtered archive policy' );
 
 expect_archive_cta( false !== strpos( $archive, 'pera_render_property_archive_results(' ), 'SSR uses shared archive renderer' );
 expect_archive_cta( false !== strpos( $ajax, 'pera_render_property_archive_results(' ), 'AJAX uses shared archive renderer' );
