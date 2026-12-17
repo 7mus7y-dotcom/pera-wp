@@ -1,0 +1,42 @@
+/* Property editor Publish panel only; support the core flex layout and older floated layouts. */
+#minor-publishing-actions:has(> #pera-property-post-id) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+#minor-publishing-actions:has(> #pera-property-post-id) > #save-action {
+  order: 0;
+  display: flex;
+  align-items: center;
+}
+
+#minor-publishing-actions > #pera-property-post-id {
+  order: 1;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 30px;
+  margin: 0;
+  text-align: start;
+}
+
+#minor-publishing-actions:has(> #pera-property-post-id) > #preview-action {
+  order: 2;
+  margin-inline-start: auto;
+  margin-inline-end: 0;
+}
+
+#minor-publishing-actions > #pera-property-post-id-status {
+  order: 3;
+  flex: 0 0 100%;
+  text-align: start;
+}
+
+#minor-publishing-actions > #pera-property-post-id-status:empty {
+  display: none;
+}

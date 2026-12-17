@@ -152,7 +152,7 @@ if ( ! function_exists( 'pera_admin_bootstrap' ) ) {
     /* ==============================
      * Property editor (read-only post reference)
      * ============================== */
-    add_action( 'edit_form_after_title', 'pera_admin_property_post_id' );
+    add_action( 'post_submitbox_minor_actions', 'pera_admin_property_post_id' );
     add_action( 'admin_enqueue_scripts', 'pera_admin_property_post_id_assets' );
 
     /* ==============================
@@ -196,8 +196,8 @@ if ( ! function_exists( 'pera_admin_property_post_id' ) ) {
         data-copied="<?php echo esc_attr__( 'Copied!', 'hello-elementor-child' ); ?>"
         data-copy-failed="<?php echo esc_attr__( 'Select the ID and copy it manually.', 'hello-elementor-child' ); ?>"
         disabled><?php esc_html_e( 'Copy', 'hello-elementor-child' ); ?></button>
-      <span id="pera-property-post-id-status" role="status" aria-live="polite"></span>
     </p>
+    <span id="pera-property-post-id-status" role="status" aria-live="polite"></span>
     <?php
   }
 }
@@ -219,6 +219,13 @@ if ( ! function_exists( 'pera_admin_property_post_id_assets' ) ) {
       array(),
       pera_get_asset_version( '/assets/js/admin-property-post-id.js' ),
       true
+    );
+
+    wp_enqueue_style(
+      'pera-admin-property-post-id',
+      get_stylesheet_directory_uri() . '/assets/css/admin-property-post-id.css',
+      array(),
+      pera_get_asset_version( '/assets/css/admin-property-post-id.css' )
     );
   }
 }
