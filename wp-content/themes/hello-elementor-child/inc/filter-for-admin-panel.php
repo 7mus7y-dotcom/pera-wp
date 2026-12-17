@@ -150,6 +150,12 @@ if ( ! function_exists( 'pera_admin_bootstrap' ) ) {
     add_filter( 'post_row_actions', 'pera_admin_property_row_actions', 10, 2 );
 
     /* ==============================
+     * Property editor (read-only post reference)
+     * ============================== */
+    add_action( 'edit_form_after_title', 'pera_admin_property_post_id' );
+    add_action( 'admin_enqueue_scripts', 'pera_admin_property_post_id_assets' );
+
+    /* ==============================
      * Quick Edit (District add + Specials removal)
      * ============================== */
     add_action( 'quick_edit_custom_box', 'pera_admin_property_quick_edit_fields', 10, 2 );
@@ -172,6 +178,50 @@ if ( ! function_exists( 'pera_admin_bootstrap' ) ) {
 }
 
 add_action( 'admin_init', 'pera_admin_bootstrap', 5 );
+
+/* ==============================
+ * Property editor post ID
+ * ============================== */
+
+if ( ! function_exists( 'pera_admin_property_post_id' ) ) {
+  function pera_admin_property_post_id( WP_Post $post ): void {
+    if ( 'property' !== $post->post_type || 'auto-draft' === $post->post_status || $post->ID <= 0 || ! current_user_can( 'edit_post', $post->ID ) ) {
+      return;
+    }
+    ?>
+    <p id="pera-property-post-id" class="description">
+      <strong><?php esc_html_e( 'Post ID:', 'hello-elementor-child' ); ?></strong>
+      <code id="pera-property-post-id-value"><?php echo esc_html( (string) $post->ID ); ?></code>
+      <button type="button" class="button button-small" id="pera-property-post-id-copy"
+        data-copied="<?php echo esc_attr__( 'Copied!', 'hello-elementor-child' ); ?>"
+        data-copy-failed="<?php echo esc_attr__( 'Select the ID and copy it manually.', 'hello-elementor-child' ); ?>"
+        disabled><?php esc_html_e( 'Copy', 'hello-elementor-child' ); ?></button>
+      <span id="pera-property-post-id-status" role="status" aria-live="polite"></span>
+    </p>
+    <?php
+  }
+}
+
+if ( ! function_exists( 'pera_admin_property_post_id_assets' ) ) {
+  function pera_admin_property_post_id_assets( string $hook_suffix ): void {
+    if ( 'post.php' !== $hook_suffix ) {
+      return;
+    }
+
+    $screen = get_current_screen();
+    if ( ! $screen || 'property' !== $screen->post_type ) {
+      return;
+    }
+
+    wp_enqueue_script(
+      'pera-admin-property-post-id',
+      get_stylesheet_directory_uri() . '/assets/js/admin-property-post-id.js',
+      array(),
+      pera_get_asset_version( '/assets/js/admin-property-post-id.js' ),
+      true
+    );
+  }
+}
 
 /* ==============================
  * Property Columns
