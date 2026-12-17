@@ -36,6 +36,14 @@
     });
   }
 
+  // Do not send an empty WordPress search query when using only hero filters.
+  form.addEventListener('formdata', function (e) {
+    if (!e.formData.has('s')) return;
+    const keyword = String(e.formData.get('s') || '').trim();
+    if (keyword) e.formData.set('s', keyword);
+    else e.formData.delete('s');
+  });
+
   // Initial sync on load
   form.querySelectorAll('.filter-pill-row').forEach(row => {
     if (row.querySelector('input[type="checkbox"]')) syncCheckboxPills(row);
