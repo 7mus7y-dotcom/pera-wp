@@ -4,6 +4,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+require_once __DIR__ . '/rest/lead-intake.php';
+
 add_action('rest_api_init', 'peracrm_register_rest_routes');
 
 function peracrm_rest_collection_args()
@@ -27,6 +29,8 @@ function peracrm_rest_collection_args()
 
 function peracrm_register_rest_routes()
 {
+    peracrm_rest_register_lead_intake();
+
     register_rest_route('peracrm/v1', '/leads', [
         'methods' => WP_REST_Server::READABLE,
         'callback' => 'peracrm_rest_get_leads',
