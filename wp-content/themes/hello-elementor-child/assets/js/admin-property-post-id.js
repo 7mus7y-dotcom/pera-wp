@@ -6,6 +6,14 @@
   const status = document.getElementById('pera-property-post-id-status');
   if (!value || !button || !status) return;
 
+  // Keep keyboard order consistent with the visible Publish panel layout.
+  const group = document.getElementById('pera-property-post-id');
+  const actions = document.getElementById('minor-publishing-actions');
+  const preview = document.getElementById('preview-action');
+  if (group && actions && preview && group.parentNode === actions && preview.parentNode === actions) {
+    actions.insertBefore(group, preview);
+  }
+
   function selectId() {
     const selection = window.getSelection();
     if (!selection) return null;
