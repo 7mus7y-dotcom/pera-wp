@@ -18,7 +18,7 @@ for (const selector of [
   '.crm-page--client-view #crm-add-reminder > .btn',
   '.crm-page--client-view form[data-crm-ajax-form="note"] > .btn',
   '.crm-page--client-view .crm-danger-zone__trigger',
-  '.crm-page--client-view .crm-danger-zone__block--advisor .peracrm-advisor-reassign-row .button',
+  '.crm-page--client-view .crm-client-assigned-advisor .peracrm-advisor-reassign-row .button',
   '.crm-page--client-view .crm-whatsapp__composer .btn',
   '.crm-page--client-view .crm-status-actions .btn',
 ]) {
@@ -55,7 +55,11 @@ assert.match(client, /id="crm-add-reminder"[\s\S]*?data-crm-ajax-form="reminder"
 assert.match(client, /data-crm-ajax-form="note"/, 'Add note form remains present');
 assert.match(client, /class="[^"]*crm-danger-zone__trigger/, 'client danger-zone trigger remains present');
 assert.match(helpers, /class="button">\s*' \. esc_html\('Reassign'\)/, 'advisor reassign control remains a WordPress button');
-assert.ok(whatsapp.includes('class="btn btn--green" type="submit"') && whatsapp.includes('Send WhatsApp text'), 'WhatsApp send control remains present');
-assert.match(whatsapp, /class="btn btn--ghost" type="button" data-wa-refresh/, 'WhatsApp refresh control remains present');
+assert.ok(whatsapp.includes('class="btn btn--solid btn--green" type="submit"') && whatsapp.includes("esc_html__('Send', 'peracrm')"), 'WhatsApp send control uses the shared solid green style and short label');
+assert.match(whatsapp, /class="crm-form-stack crm-whatsapp__composer" data-wa-composer/, 'WhatsApp composer inherits shared CRM form styles');
+assert.match(css, /\.crm-whatsapp__composer textarea\s*\{[^}]*grid-column:\s*1 \/ -1/, 'message input spans the composer');
+assert.ok(client.indexOf('data-crm-panel="advisor"') < client.indexOf('peracrm_whatsapp_render_client_conversation'), 'assignment stays above WhatsApp');
+assert.ok(client.indexOf("require PERACRM_INC . '/views/partials/manage-panels.php'") < client.indexOf('data-crm-danger-open="crm-client-danger-dialog"'), 'danger action is after the last content panel');
+assert.match(whatsapp, /class="btn btn--ghost btn--blue" type="button" data-wa-refresh/, 'WhatsApp refresh control remains present');
 
 console.log('PASS CRM client actions use compact sizing; WhatsApp shortcut remains 18x30px round with a 14x18px icon.');

@@ -17,19 +17,26 @@ module.exports = async function ({browser}) {
   await panel.scrollIntoViewIfNeeded();
   const layout=await panel.evaluate(el=>{
    const group=el.parentElement;
-   const danger=group.querySelector('.crm-danger-zone');
-   const a=el.getBoundingClientRect(),b=danger?.getBoundingClientRect();
+   const advisor=group.querySelector('.crm-client-assigned-advisor');
+   const a=el.getBoundingClientRect(),b=advisor?.getBoundingClientRect();
    const timeline=document.querySelector('[data-crm-panel="timeline"]');
    return {bottom:group.classList.contains('crm-client-bottom-panels'),afterTimeline:!!timeline && !!(timeline.compareDocumentPosition(group)&Node.DOCUMENT_POSITION_FOLLOWING),
-    before:!!danger && !!(el.compareDocumentPosition(danger)&Node.DOCUMENT_POSITION_FOLLOWING),
+    before:!!advisor && !!(el.compareDocumentPosition(advisor)&Node.DOCUMENT_POSITION_FOLLOWING),
     side:b && Math.abs(a.top-b.top)<2 && b.left>=a.right,
     stacked:b && b.top>=a.bottom && Math.abs(a.left-b.left)<2,
     paragraphMargins:[...el.querySelectorAll(':scope > p')].map(p=>getComputedStyle(p).marginBottom),gap:getComputedStyle(el).rowGap};
   });
-  if(!layout.bottom || !layout.afterTimeline || !layout.before) throw Error('Mailing panel must precede Danger zone below the client timeline');
-  if(name==='desktop'?!layout.side:!layout.stacked) throw Error('Incorrect mailing/Danger zone columns '+name);
+  if(!layout.bottom || !layout.afterTimeline || !layout.before) throw Error('Mailing panel must precede Assigned advisor below the client timeline');
+  if(name==='desktop'?!layout.side:!layout.stacked) throw Error('Incorrect mailing/Assigned advisor columns '+name);
   if(layout.gap!=='8px' || layout.paragraphMargins.some(m=>m!=='0px')) throw Error('Mailing spacing adds paragraph margins to grid gap');
   if(await panel.evaluate(el=>el.scrollWidth>el.clientWidth+1)) throw Error('Mailing panel overflow '+name);
+  const trigger=page.locator('[data-crm-danger-open="crm-client-danger-dialog"]');
+  if(await trigger.count()!==1) throw Error('Expected one client danger trigger');
+  if(!await trigger.evaluate(el=>{const manage=document.getElementById('crm-manage-panels');const advisor=document.querySelector('[data-crm-panel="advisor"]');return !!advisor && !!(advisor.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING) && (!manage || !!(manage.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)) && !el.closest('.crm-client-bottom-panels');})) throw Error('Danger action must follow client panels');
+  await trigger.click();
+  await page.locator('#crm-client-danger-dialog[open]').waitFor();
+  await page.locator('[data-crm-danger-close="crm-client-danger-dialog"]').click();
+  await page.locator('#crm-client-danger-dialog[open]').waitFor({state:'hidden'});
   await panel.screenshot({path:'/evidence/client-mailing-'+name+'.png'});
  }
  const form=panel.locator('form');

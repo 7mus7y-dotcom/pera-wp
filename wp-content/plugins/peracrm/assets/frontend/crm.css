@@ -2723,43 +2723,19 @@ a.crm-health-card:focus-visible {
   color: #1f6a3e;
 }
 
-.crm-danger-zone {
-  border: 1px solid #d94b4b;
-  background: #fff3f3;
+.crm-page--client-view .crm-client-danger-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--crm-client-stack-gap, 12px);
 }
 
-.crm-danger-zone__trigger {
-  margin-top: 8px;
-}
-
-.crm-page--client-view .crm-danger-zone .crm-danger-zone__body {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-}
-
-.crm-page--client-view .crm-danger-zone .crm-danger-zone__block {
-  min-width: 0;
-}
-
-.crm-page--client-view .crm-danger-zone .crm-danger-zone__block h4 {
-  margin: 0 0 10px;
-}
-
-.crm-page--client-view .crm-danger-zone .crm-danger-zone__block .peracrm-metabox,
-.crm-page--client-view .crm-danger-zone .crm-danger-zone__block .peracrm-form {
+.crm-page--client-view .crm-client-assigned-advisor .peracrm-metabox,
+.crm-page--client-view .crm-client-assigned-advisor .peracrm-form {
   background: transparent;
   border: 0;
   box-shadow: none;
   padding: 0;
   margin: 0;
-}
-
-@media (min-width: 1025px) {
-  .crm-page--client-view .crm-danger-zone .crm-danger-zone__body {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
 }
 
 .crm-danger-dialog {
@@ -2846,17 +2822,6 @@ a.crm-health-card:focus-visible {
 }
 
 @media (prefers-color-scheme: dark) {
-  .crm-danger-zone {
-    background: #2a1215;
-    border-color: #f87171;
-    color: #fecaca;
-  }
-
-  .crm-danger-zone p,
-  .crm-danger-zone h3 {
-    color: #fee2e2;
-  }
-
   .crm-danger-dialog {
     background: #19090b;
     border-color: #ef4444;
@@ -5689,10 +5654,6 @@ body.crm-route #site-header.peracrm-shell-header.is-scrolled .peracrm-header-act
   padding-top: 8px;
 }
 
-.crm-page--client-view .crm-danger-zone .crm-danger-zone__body {
-  gap: 12px;
-}
-
 @media (max-width: 1199px) {
   .crm-page--client-view .crm-summary-header__meta {
     gap: 6px 10px;
@@ -6437,7 +6398,7 @@ body.crm-route #site-header.peracrm-shell-header.is-scrolled .peracrm-header-act
 .crm-page--client-view #crm-add-reminder > .btn:not(.crm-icon-btn):not(.peracrm-linked-property-unlink-btn),
 .crm-page--client-view form[data-crm-ajax-form="note"] > .btn:not(.crm-icon-btn):not(.peracrm-linked-property-unlink-btn),
 .crm-page--client-view .crm-danger-zone__trigger:not(.crm-icon-btn):not(.peracrm-linked-property-unlink-btn),
-.crm-page--client-view .crm-danger-zone__block--advisor .peracrm-advisor-reassign-row .button,
+.crm-page--client-view .crm-client-assigned-advisor .peracrm-advisor-reassign-row .button,
 .crm-page--client-view .crm-whatsapp__composer .btn:not(.crm-icon-btn):not(.peracrm-linked-property-unlink-btn),
 .crm-page--client-view .crm-danger-dialog__actions .btn:not(.crm-icon-btn):not(.peracrm-linked-property-unlink-btn),
 .crm-page--client-view .crm-linked-workspace__toolbar .btn:not(.crm-icon-btn):not(.peracrm-linked-property-unlink-btn),
@@ -8470,14 +8431,28 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__status 
 
 .crm-whatsapp__composer {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: start;
   gap: 0.6rem;
-  margin-top: 0.75rem;
 }
 
 .crm-whatsapp__composer textarea {
-  grid-row: span 2;
+  grid-column: 1 / -1;
+  max-width: 100%;
   min-width: 0;
+  min-height: 5rem;
+}
+
+.crm-whatsapp__composer button[type="submit"] {
+  grid-column: 2;
+}
+
+.crm-whatsapp__feedback {
+  margin: 0;
+}
+
+.crm-whatsapp__feedback:empty {
+  display: none;
 }
 
 /* Client detail: separate adjacent panels. */
@@ -8487,14 +8462,6 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__status 
 
 
 @media (max-width: 700px) {
-  .crm-whatsapp__composer {
-    grid-template-columns: 1fr;
-  }
-
-  .crm-whatsapp__composer textarea {
-    grid-row: auto;
-  }
-
   .crm-whatsapp__message {
     max-width: 92%;
   }
@@ -8522,7 +8489,7 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__status 
   margin-bottom: var(--crm-client-stack-gap, 12px);
 }
 
-/* Final client actions: mailing first, Danger zone second. */
+/* Final client tools: mailing first, assigned advisor second. */
 .crm-page--client-view .crm-client-bottom-panels {
   grid-column: 1 / -1;
   display: grid;
@@ -9757,21 +9724,21 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-shell-date-pill .crm-p
 
 .crm-note-property-picker[hidden],.crm-note-properties[hidden],.crm-note-search-results[hidden]{display:none!important}
 
-/* Inline advisor reassignment in the client Danger Zone only. */
-.crm-page--client-view .crm-danger-zone__block--advisor .peracrm-advisor-reassign-row {
+/* Inline advisor reassignment in the client assignment panel only. */
+.crm-page--client-view .crm-client-assigned-advisor .peracrm-advisor-reassign-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
   min-width: 0;
 }
-.crm-page--client-view .crm-danger-zone__block--advisor .peracrm-advisor-reassign-row select.widefat {
+.crm-page--client-view .crm-client-assigned-advisor .peracrm-advisor-reassign-row select.widefat {
   width: max-content;
   max-width: 100%;
   min-width: 0;
   flex: 0 1 auto;
 }
-.crm-page--client-view .crm-danger-zone__block--advisor .peracrm-advisor-reassign-row .button {
+.crm-page--client-view .crm-client-assigned-advisor .peracrm-advisor-reassign-row .button {
   flex: 0 0 auto;
   white-space: nowrap;
 }

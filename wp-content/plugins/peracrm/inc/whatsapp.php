@@ -1129,6 +1129,6 @@ function peracrm_whatsapp_render_client_conversation($client_id)
         echo '<strong class="crm-whatsapp__platform">' . esc_html__('WhatsApp Business', 'peracrm') . '</strong> ';
     }
     echo esc_html($phone !== '' ? $phone : __('Client phone missing', 'peracrm')) . '</p></div></header>';
-    echo '<div class="crm-section__body"><div class="crm-whatsapp__messages" data-wa-messages aria-live="polite"></div><p data-wa-feedback></p>';
-    echo '<form class="crm-whatsapp__composer" data-wa-composer><label class="screen-reader-text" for="peracrm-wa-message">' . esc_html__('WhatsApp message', 'peracrm') . '</label><textarea id="peracrm-wa-message" name="message" rows="3" maxlength="4096" required></textarea><button class="btn btn--green" type="submit">' . esc_html__('Send WhatsApp text', 'peracrm') . '</button><button class="btn btn--ghost" type="button" data-wa-refresh>' . esc_html__('Refresh', 'peracrm') . '</button></form></div></section>';
+    echo '<div class="crm-section__body"><div class="crm-whatsapp__messages" data-wa-messages aria-live="polite"></div><p class="crm-whatsapp__feedback" data-wa-feedback role="status"></p>';
+    echo '<form class="crm-form-stack crm-whatsapp__composer" data-wa-composer><label class="screen-reader-text" for="peracrm-wa-message">' . esc_html__('WhatsApp message', 'peracrm') . '</label><textarea id="peracrm-wa-message" name="message" rows="3" maxlength="4096" placeholder="' . esc_attr(__('Type a message…', 'peracrm')) . '" required></textarea><button class="btn btn--solid btn--green" type="submit">' . esc_html__('Send', 'peracrm') . '</button><button class="btn btn--ghost btn--blue" type="button" data-wa-refresh>' . esc_html__('Refresh', 'peracrm') . '</button></form></div></section>';
 }
