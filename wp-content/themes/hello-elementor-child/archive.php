@@ -279,9 +279,9 @@ get_header();
           $crumbs = array(
             array( pera_ml_ui( 'Home', 'theme.template.attachment.home' ), pera_ml_url( home_url( '/' ) ) ),
           );
-          $blog_id = (int) get_option( 'page_for_posts' );
-          if ( $blog_id && get_permalink( $blog_id ) ) {
-            $crumbs[] = array( get_the_title( $blog_id ), pera_ml_url( get_permalink( $blog_id ) ) );
+          $blog_page_id = (int) get_option( 'page_for_posts' );
+          if ( $blog_page_id && get_permalink( $blog_page_id ) ) {
+            $crumbs[] = array( get_the_title( $blog_page_id ), pera_ml_url( get_permalink( $blog_page_id ) ) );
           }
           if ( $category instanceof WP_Term ) {
             foreach ( array_reverse( get_ancestors( $category->term_id, 'category', 'taxonomy' ) ) as $ancestor_id ) {
