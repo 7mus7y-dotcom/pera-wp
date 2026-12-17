@@ -146,6 +146,30 @@ if ( function_exists( 'get_field' ) ) {
             </div>
           </div>
 
+          <?php if ( function_exists( 'pera_is_frontend_admin_equivalent' ) && pera_is_frontend_admin_equivalent() ) : ?>
+            <div class="filter-group flex-center">
+              <div class="property-admin-search" role="search" aria-label="<?php echo esc_attr( pera_ml_ui( 'Search properties by post ID or project name', 'theme.template.archive_property.admin_search_label' ) ); ?>">
+                <label class="screen-reader-text" for="hero-property-admin-search-input">
+                  <?php echo esc_html( pera_ml_ui( 'Search properties by post ID or project name', 'theme.template.archive_property.admin_search_label' ) ); ?>
+                </label>
+                <input
+                  class="property-admin-search__input"
+                  type="search"
+                  name="s"
+                  id="hero-property-admin-search-input"
+                  placeholder="<?php echo esc_attr( pera_ml_ui( 'Post ID or project name', 'theme.template.archive_property.admin_search_placeholder' ) ); ?>"
+                  autocomplete="off"
+                >
+                <button class="property-admin-search__submit" type="submit">
+                  <svg class="icon" aria-hidden="true" width="18" height="18">
+                    <use href="#icon-search" xlink:href="#icon-search"></use>
+                  </svg>
+                  <span class="screen-reader-text"><?php echo esc_html( pera_ml_ui( 'Search properties', 'theme.template.archive_property.admin_search_submit' ) ); ?></span>
+                </button>
+              </div>
+            </div>
+          <?php endif; ?>
+
           <!-- ACTIONS -->
           <div class="filter-row filter-row--footer flex-center" style="margin-top: 16px;">
             <div class="form-actions flex-center">
