@@ -615,6 +615,47 @@ function peracrm_whatsapp_message_write_state(array $write)
     return 'failed';
 }
 
+/**
+ * Resolve only explicit published listing links/references in inbound customer text.
+ * Reuse the notes URL resolver and published-property validator on the target blog.
+ * Do not infer an enquiry from a click, name, price, or other unlabelled number.
+ */
+function peracrm_whatsapp_enquiry_property_ids($body)
+{
+    if (!function_exists('peracrm_notes_property_ids_from_text') || !function_exists('peracrm_notes_validate_properties')) {
+        return [];
+    }
+
+    $body = (string) $body;
+    $ids = peracrm_notes_validate_properties(peracrm_notes_property_ids_from_text($body));
+    if ($ids) {
+        // A verified listing URL takes precedence over a legacy free-text reference.
+        return $ids;
+    }
+
+    // Strip URLs (including external URLs) before reading explicit reference labels.
+    $text = preg_replace('~\bhttps?://[^\s<>"\']+~i', '', $body);
+    preg_match_all('/\b(?:ref(?:erence)?\s*:\s*|reference\s+|listing\s+)([1-9][0-9]{0,9})(?![\p{L}\p{N}\/-]|[.,][0-9])/iu', (string) $text, $matches);
+    return peracrm_notes_validate_properties($matches[1] ?? []);
+}
+
+/** Link an actual inbound enquiry without disturbing the client's other relationships. */
+function peracrm_whatsapp_link_enquiry_properties($client_id, $body)
+{
+    if (!function_exists('peracrm_client_property_link')) {
+        return [];
+    }
+    $linked = [];
+    foreach (peracrm_whatsapp_enquiry_property_ids($body) as $property_id) {
+        if (peracrm_client_property_link($client_id, $property_id, 'enquiry')) {
+            $linked[] = $property_id;
+        } else {
+            peracrm_whatsapp_log('Inbound property enquiry link failed', ['client_id' => $client_id, 'property_id' => $property_id]);
+        }
+    }
+    return $linked;
+}
+
 /** Resolve identity and persist a first/live inbound text while owning its phone claim. */
 function peracrm_whatsapp_resolve_and_persist_inbound_text($phone, $contact_name, array $record)
 {
@@ -663,11 +704,16 @@ function peracrm_whatsapp_resolve_and_persist_inbound_text($phone, $contact_name
             throw new RuntimeException('Inbound WhatsApp message persistence failed.');
         }
 
+        $enquiry_property_ids = peracrm_whatsapp_link_enquiry_properties($client_id, $record['message_body'] ?? '');
         if (function_exists('peracrm_log_event')) {
             if ($client_state === 'created') {
                 peracrm_log_event($client_id, 'client_created', ['source' => 'whatsapp_inbound', 'phone' => $phone]);
             }
-            peracrm_log_event($client_id, 'whatsapp_inbound', ['message_id' => $wamid, 'row_id' => (int) $write['row_id']]);
+            $event = ['message_id' => $wamid, 'row_id' => (int) $write['row_id']];
+            if ($enquiry_property_ids) {
+                $event['property_ids'] = $enquiry_property_ids;
+            }
+            peracrm_log_event($client_id, 'whatsapp_inbound', $event);
         }
         return 1;
     } finally {
