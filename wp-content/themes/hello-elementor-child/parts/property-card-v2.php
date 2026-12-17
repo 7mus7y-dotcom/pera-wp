@@ -27,6 +27,10 @@ $extra_classes = isset( $card_args['card_classes'] ) ? sanitize_text_field( $car
 $card_classes  = trim( $extra_classes . ' property-card property-card--' . $variant );
 
 $post_id          = get_the_ID();
+$is_draft         = ! empty( $card_args['allow_draft_preview'] ) && 'draft' === get_post_status( $post_id );
+if ( $is_draft && ( ! pera_property_archive_can_search_drafts() || ! current_user_can( 'edit_post', $post_id ) ) ) {
+  return;
+}
 $v2_beds_selected = isset( $card_args['v2_beds'] ) ? (int) $card_args['v2_beds'] : 0;
 $title            = get_the_title( $post_id );
 $is_sold_out      = function_exists( 'pera_property_is_sold_out' ) && pera_property_is_sold_out( $post_id );
@@ -37,6 +41,9 @@ $is_sold_out      = function_exists( 'pera_property_is_sold_out' ) && pera_prope
    ============================================================ */
 
 $card_url = get_permalink( $post_id );
+if ( $is_draft ) {
+  $card_url = get_preview_post_link( $post_id ) ?: get_edit_post_link( $post_id, 'raw' );
+}
 if ( $v2_beds_selected > 0 ) {
   $card_url = add_query_arg(
     array( 'unit_key' => $v2_beds_selected ),
@@ -211,6 +218,7 @@ $size_txt = function_exists( 'pera_v2_units_format_size_text' )
       <?php endif; ?>
 
       <div class="property-card__topright">
+        <?php if ( ! $is_draft ) : ?>
         <button
           class="fav-toggle"
           type="button"
@@ -238,9 +246,13 @@ $size_txt = function_exists( 'pera_v2_units_format_size_text' )
             </svg>
           </span>
         </button>
+        <?php endif; ?>
 
         <?php if ( $show_admin && pera_is_frontend_admin_equivalent() ) : ?>
           <div class="property-card__admin-pills">
+            <?php if ( $is_draft ) : ?>
+              <span class="pill pill--red pill--sm"><?php echo esc_html( pera_ml_ui( 'Draft', 'theme.property_card.draft' ) ); ?></span>
+            <?php endif; ?>
 
             <?php if ( $project_name !== '' ) : ?>
               <div class="pill pill--brand pill--sm">
