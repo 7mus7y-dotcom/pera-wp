@@ -809,7 +809,7 @@ $luxury_has_image = $luxury_preview && ( $hero_img_id || $hero_img_url );
           $title,
           (int) $property_id
         );
-        $wa_url = pera_get_whatsapp_url( $wa_text );
+        $wa_url = pera_get_whatsapp_url( $wa_text . ' ' . $permalink );
         ?>
 
         <a
@@ -1544,7 +1544,7 @@ if ( ! empty( $yt_video ) ) {
                       $listing_id,
                       $listing_title
                     );
-                    $wa_href       = pera_get_whatsapp_url( $wa_message );
+                    $wa_href       = pera_get_whatsapp_url( $wa_message . ' ' . get_permalink( $listing_id ) );
                   } elseif ( isset( $wa_url ) && ! empty( $wa_url ) ) {
                     $wa_href = $wa_url;
                   }

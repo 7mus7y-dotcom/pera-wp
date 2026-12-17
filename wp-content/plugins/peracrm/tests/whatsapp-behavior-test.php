@@ -95,7 +95,7 @@ function wp_parse_args($a,$b=[]){return array_merge($b,$a);} function sanitize_t
 function maybe_serialize($value){return is_array($value)||is_object($value)?serialize($value):$value;}
 function sanitize_key($v){return preg_replace('/[^a-z0-9_\-]/','',strtolower((string)$v));} function absint($v){return abs((int)$v);} function esc_url_raw($v){return (string)$v;}
 function wp_json_encode($v){return json_encode($v);} function peracrm_json_encode($v){return json_encode($v);} function peracrm_now_mysql(){return '2026-09-15 12:00:00';} function current_time(){return '2026-09-15 12:00:00';} function get_gmt_from_date($date){return gmdate('Y-m-d H:i:s',strtotime($date)-((int)($GLOBALS['site_utc_offset_hours']??0)*3600));}
-function peracrm_table($name=''){return $name==='peracrm_party'?'wp_peracrm_party':'wp_peracrm_whatsapp_messages';} function get_posts($args=[]){foreach(($GLOBALS['post_meta_by_blog'][$GLOBALS['current_blog_id']]??[]) as $id=>$meta)foreach((array)($args['meta_query']??[]) as $query)if(in_array($meta[$query['key']]??null,(array)$query['value'],true))return [$id];return [];} function get_post_type($id){return isset($GLOBALS['post_meta_by_blog'][$GLOBALS['current_blog_id']][$id])?'crm_client':false;}
+function peracrm_table($name=''){return $name==='peracrm_party'?'wp_peracrm_party':'wp_peracrm_whatsapp_messages';} function get_posts($args=[]){foreach(($GLOBALS['post_meta_by_blog'][$GLOBALS['current_blog_id']]??[]) as $id=>$meta)foreach((array)($args['meta_query']??[]) as $query)if(in_array($meta[$query['key']]??null,(array)$query['value'],true))return [$id];return [];} function get_post_type($id){return $GLOBALS['listing_types'][$GLOBALS['current_blog_id']][$id]??(isset($GLOBALS['post_meta_by_blog'][$GLOBALS['current_blog_id']][$id])?'crm_client':false);}
 function get_the_title($id){return $GLOBALS['titles_by_blog'][$GLOBALS['current_blog_id']][$id]??'';} function get_edit_post_link($id,$context='display'){return 'https://blog-'.$GLOBALS['current_blog_id'].'.test/wp-admin/post.php?post='.$id.'&action=edit';}
 function get_post_meta($id,$key){return $GLOBALS['post_meta_by_blog'][$GLOBALS['current_blog_id']][$id][$key]??'';} function get_current_user_id(){return 7;} function is_user_logged_in(){return $GLOBALS['logged_in'];}
 function user_can($id,$cap){return !empty($GLOBALS['caps_by_blog'][$GLOBALS['current_blog_id']][$cap]);} function current_user_can($cap){return user_can(7,$cap);} function peracrm_client_get_assigned_advisor_id(){return $GLOBALS['current_blog_id']===$GLOBALS['target_blog_id']?$GLOBALS['assigned_advisor']:0;}
@@ -107,6 +107,19 @@ function wp_enqueue_script($handle){$GLOBALS['enqueued'][]=$handle;} function wp
 function add_action(){} function add_filter(){} function register_rest_route($namespace,$route,$args){$GLOBALS['routes'][$route]=$args;} function __return_true(){return true;}
 
 require __DIR__ . '/../inc/db/whatsapp_messages_table.php';
+function wp_parse_url($url){return parse_url($url);}
+function url_to_postid($url){return $GLOBALS['listing_urls'][$GLOBALS['current_blog_id']][$url]??0;}
+function get_post_status($id){return $GLOBALS['listing_statuses'][$GLOBALS['current_blog_id']][$id]??false;}
+function peracrm_client_property_link($client_id,$property_id,$relation){
+    $GLOBALS['property_link_calls']++;
+    $GLOBALS['property_links'][$GLOBALS['current_blog_id']][$client_id][$relation][$property_id]=true;
+    return true;
+}
+$GLOBALS['listing_types']=[1=>[77=>'page'],2=>[77=>'property',78=>'bodrum-property',79=>'property',80=>'page']];
+$GLOBALS['listing_statuses']=[1=>[77=>'publish'],2=>[77=>'publish',78=>'publish',79=>'draft',80=>'publish']];
+$GLOBALS['listing_urls']=[2=>['https://www.peraproperty.com/property/example/'=>77,'https://www.peraproperty.com/bodrum-property/example/'=>78,'https://www.peraproperty.com/property/draft/'=>79,'https://www.peraproperty.com/contact-us/'=>80]];
+$GLOBALS['property_links']=[];$GLOBALS['property_link_calls']=0;
+require __DIR__ . '/../inc/repositories/notes.php';
 require __DIR__ . '/../inc/whatsapp.php';
 require __DIR__ . '/../inc/rest/whatsapp.php';
 require __DIR__ . '/../inc/admin/whatsapp-embedded-signup.php';
@@ -379,4 +392,40 @@ $window=peracrm_whatsapp_get_messages(['client_id'=>123,'per_page'=>100,'paged'=
 assert_same(100,count($window['rows']),'conversation returns a 100-message window');
 assert_same(6,$window['rows'][0]['id'],'conversation window excludes the five oldest messages');
 assert_same(105,$window['rows'][99]['id'],'conversation window includes and ends with newest message');
+// Use the actual signed webhook handler, not a synthetic property-panel row.
+$GLOBALS['wpdb']->rows=[];
+function wa_property_enquiry_request($body,$wamid,$phone='905551119888'){
+    $payload=['object'=>'whatsapp_business_account','entry'=>[['id'=>'TEST_WABA','changes'=>[['field'=>'messages','value'=>[
+        'metadata'=>['phone_number_id'=>'SAVED_TARGET_PHONE_ID'],
+        'contacts'=>[['wa_id'=>$phone,'profile'=>['name'=>'Property enquiry fixture']]],
+        'messages'=>[['from'=>$phone,'id'=>$wamid,'timestamp'=>'1700000000','type'=>'text','text'=>['body'=>$body]]],
+    ]]]]]];
+    $raw=json_encode($payload);
+    $request=new WP_REST_Request('POST','/peracrm/v1/whatsapp/webhook');
+    $request->set_body($raw);
+    $request->set_header('X-Hub-Signature-256','sha256='.hash_hmac('sha256',$raw,'environment-app-secret'));
+    return $request;
+}
+$first_property=wa_property_enquiry_request('Hello Pera Property, I would like details for the listing: "Example". Ref: 77','wamid.PROPERTY_FIRST');
+assert_same(200,peracrm_rest_whatsapp_receive_webhook($first_property)->get_status(),'property enquiry webhook accepted');
+$property_client=(int)end($GLOBALS['wpdb']->rows)['client_id'];
+assert_same([77=>true],$GLOBALS['property_links'][2][$property_client]['enquiry'],'new client gains the enquiry relation on target blog');
+assert_same([], $GLOBALS['property_links'][1]??[], 'no relation written on the request blog');
+$link_calls=$GLOBALS['property_link_calls'];
+peracrm_rest_whatsapp_receive_webhook($first_property);
+assert_same($link_calls,$GLOBALS['property_link_calls'],'duplicate WAMID does not attempt another link');
+assert_same([77=>true],$GLOBALS['property_links'][2][$property_client]['enquiry'],'duplicate WAMID does not duplicate the relation');
+$second_property=wa_property_enquiry_request('Merhaba https://www.peraproperty.com/bodrum-property/example/','wamid.PROPERTY_REPEAT');
+assert_same(200,peracrm_rest_whatsapp_receive_webhook($second_property)->get_status(),'repeat property enquiry webhook accepted');
+assert_same($property_client,(int)end($GLOBALS['wpdb']->rows)['client_id'],'repeat uses existing client');
+assert_same([77=>true,78=>true],$GLOBALS['property_links'][2][$property_client]['enquiry'],'repeat inquiry adds a second valid property');
+foreach (['Budget 123 and 77 square metres','https://other.example/ref:77','Ref: 79','Ref: 80','https://www.peraproperty.com/contact-us/','https://www.peraproperty.com/property/draft/'] as $index=>$body) {
+    peracrm_rest_whatsapp_receive_webhook(wa_property_enquiry_request($body,'wamid.PROPERTY_INVALID_'.$index));
+}
+assert_same([77=>true,78=>true],$GLOBALS['property_links'][2][$property_client]['enquiry'],'unlabelled numbers, unrelated URLs, drafts and non-listings do not add relations');
+assert_same([77],peracrm_with_target_blog(function(){return peracrm_whatsapp_enquiry_property_ids('Ref: 78 https://www.peraproperty.com/property/example/');}),'verified listing URL takes priority over conflicting text reference');
+assert_same([77],peracrm_with_target_blog(function(){return peracrm_whatsapp_enquiry_property_ids('Hi, more information about property reference 77:');}),'existing floating reference is recognized');
+assert_same([],peracrm_with_target_blog(function(){return peracrm_whatsapp_enquiry_property_ids('https://other.example/ref:77');}),'external URLs cannot supply a numeric reference');
+assert_same([],peracrm_with_target_blog(function(){return peracrm_whatsapp_enquiry_property_ids('Ref: 77.50');}),'decimal value is not treated as a listing reference');
+assert_same([77],peracrm_with_target_blog(function(){return peracrm_whatsapp_enquiry_property_ids('Ref: 77.');}),'normal sentence punctuation is accepted');
 echo "All executable WhatsApp behavior tests passed.\n";
