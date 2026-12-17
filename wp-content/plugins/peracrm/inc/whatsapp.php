@@ -370,7 +370,7 @@ function peracrm_whatsapp_fallback_name($phone_e164)
     return 'WhatsApp Lead ' . $suffix;
 }
 
-function peracrm_whatsapp_create_client_from_inbound($phone_e164, $contact_name = '')
+function peracrm_whatsapp_create_client_from_inbound($phone_e164, $contact_name = '', $source = 'whatsapp_inbound')
 {
     $phone_e164 = peracrm_whatsapp_normalize_phone($phone_e164);
     if ($phone_e164 === '') {
@@ -394,7 +394,7 @@ function peracrm_whatsapp_create_client_from_inbound($phone_e164, $contact_name 
 
     update_post_meta($post_id, 'crm_phone', $phone_e164);
     update_post_meta($post_id, '_peracrm_phone', $phone_e164);
-    update_post_meta($post_id, 'crm_source', 'whatsapp_inbound');
+    update_post_meta($post_id, 'crm_source', $source);
     update_post_meta($post_id, 'crm_status', 'enquiry');
 
     $default_advisor_user_id = 0;
