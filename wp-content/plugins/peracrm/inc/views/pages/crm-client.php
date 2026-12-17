@@ -147,9 +147,6 @@ if ( function_exists( 'peracrm_admin_user_can_reassign' ) ) {
 }
 
 $can_set_dormant        = $can_manage_assignments;
-$danger_zone_description = $can_delete_client
-	? __( 'Delete this client permanently, or set it to dormant.', 'peracrm' )
-	: __( 'Delete is unavailable for your role. You can still apply the allowed client state action.', 'peracrm' );
 $danger_trigger_label = $can_delete_client ? __( 'Delete client', 'peracrm' ) : __( 'Open danger actions', 'peracrm' );
 $danger_dialog_title  = $can_delete_client ? __( 'Delete client', 'peracrm' ) : __( 'Client state actions', 'peracrm' );
 $danger_dialog_copy   = $can_delete_client
@@ -1362,20 +1359,24 @@ peracrm_frontend_render_shell_header();
         <div class="crm-client-bottom-panels">
           <?php peracrm_frontend_render_partial('client-mailing-panel', ['client_id'=>$client_id]); ?>
         <?php if ( $can_delete_client || $can_set_dormant ) : ?>
-        <article class="crm-panel-surface crm-section crm-danger-zone">
-          <header class="crm-section__header"><div class="crm-section__heading-group"><h3 class="crm-section__title"><?php esc_html_e( 'Danger zone', 'peracrm' ); ?></h3><p class="crm-section__description"><?php echo esc_html( $danger_zone_description ); ?></p></div></header>
-          <div class="crm-section__body crm-danger-zone__body">
-            <section class="crm-danger-zone__block crm-danger-zone__block--advisor" data-crm-panel="advisor">
-              <h4><?php esc_html_e( 'Assigned advisor', 'peracrm' ); ?></h4>
+        <article class="crm-panel-surface crm-section crm-client-assigned-advisor" data-crm-panel="advisor">
+          <header class="crm-section__header"><div class="crm-section__heading-group"><h3 class="crm-section__title"><?php esc_html_e( 'Assigned advisor', 'peracrm' ); ?></h3></div></header>
+          <div class="crm-section__body">
               <?php if ( function_exists( 'peracrm_render_assigned_advisor_box' ) ) : ?>
                 <?php peracrm_render_assigned_advisor_box( $client_id, array( 'context' => 'frontend', 'redirect' => $frontend_url ) ); ?>
               <?php endif; ?>
-            </section>
-            <section class="crm-danger-zone__block crm-danger-zone__block--actions">
-              <h4><?php echo esc_html( $danger_trigger_label ); ?></h4>
-              <button type="button" class="btn btn--ghost <?php echo $can_delete_client ? 'btn--red' : 'btn--blue'; ?> crm-danger-zone__trigger" data-crm-danger-open="crm-client-danger-dialog"><?php echo esc_html( $danger_trigger_label ); ?></button>
-            </section>
           </div>
+        </article>
+        <?php endif; ?>
+        </div><!-- /.crm-client-bottom-panels -->
+        <?php endif; ?>
+        </div><!-- /.crm-client-detail-layout -->
+
+        <?php if ( function_exists( 'peracrm_whatsapp_render_client_conversation' ) ) { peracrm_whatsapp_render_client_conversation( $client_id ); } ?>
+        <?php require PERACRM_INC . '/views/partials/manage-panels.php'; ?>
+        <?php if ( $can_delete_client || $can_set_dormant ) : ?>
+          <div class="crm-client-danger-actions">
+            <button type="button" class="btn btn--ghost <?php echo $can_delete_client ? 'btn--red' : 'btn--blue'; ?> crm-danger-zone__trigger" data-crm-danger-open="crm-client-danger-dialog"><?php echo esc_html( $danger_trigger_label ); ?></button>
           <dialog class="crm-danger-dialog" id="crm-client-danger-dialog" aria-labelledby="crm-danger-title-<?php echo esc_attr( (string) $client_id ); ?>"><h4 id="crm-danger-title-<?php echo esc_attr( (string) $client_id ); ?>"><?php echo esc_html( $danger_dialog_title ); ?></h4><p><?php echo esc_html( $danger_dialog_copy ); ?></p><div class="crm-danger-dialog__actions"><?php if ( $can_delete_client ) : ?><form method="post" action="<?php echo esc_url( home_url( '/wp-admin/admin-post.php' ) ); ?>"><?php wp_nonce_field( 'peracrm_delete_client', 'peracrm_delete_client_nonce' ); ?><input type="hidden" name="action" value="peracrm_delete_client" /><input type="hidden" name="peracrm_client_id" value="<?php echo esc_attr( (string) $client_id ); ?>" /><input type="hidden" name="peracrm_redirect" value="<?php echo esc_url( $delete_redirect_url ); ?>" /><button type="submit" class="btn btn--solid btn--red"><?php esc_html_e( 'Yes (Delete)', 'peracrm' ); ?></button></form><?php endif; ?><?php if ( $can_set_dormant ) : ?>
             <form method="post" action="<?php echo esc_url( home_url( '/wp-admin/admin-post.php' ) ); ?>">
               <?php wp_nonce_field( 'peracrm_save_party_status' ); ?>
@@ -1390,14 +1391,8 @@ peracrm_frontend_render_shell_header();
               <button type="submit" class="btn btn--ghost btn--blue"><?php esc_html_e( 'Make it dormant', 'peracrm' ); ?></button>
             </form>
           <?php endif; ?><button type="button" class="btn btn--ghost btn--blue" data-crm-danger-close="crm-client-danger-dialog"><?php esc_html_e( 'No (Close)', 'peracrm' ); ?></button></div></dialog>
-        </article>
+          </div>
         <?php endif; ?>
-        </div><!-- /.crm-client-bottom-panels -->
-        <?php endif; ?>
-        </div><!-- /.crm-client-detail-layout -->
-
-        <?php if ( function_exists( 'peracrm_whatsapp_render_client_conversation' ) ) { peracrm_whatsapp_render_client_conversation( $client_id ); } ?>
-        <?php require PERACRM_INC . '/views/partials/manage-panels.php'; ?>
 	  <?php endif; ?>
       </div>
       <?php if ( function_exists( 'peracrm_frontend_render_partial' ) ) { peracrm_frontend_render_partial( 'crm-side-nav', array( 'active_view' => 'clients' ) ); } ?>
