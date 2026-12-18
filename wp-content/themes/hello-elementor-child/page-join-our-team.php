@@ -124,7 +124,7 @@ get_header();
     <section id="open-roles" class="section section-soft">
         <div class="section-header section-header--center">
             <h2><?php echo esc_html( pera_ml_ui( 'Current open positions', 'theme.template.page_join_our_team.current_open_positions', null, array( 'tr' => 'Açık pozisyonlar' ) ) ); ?></h2>
-            <p><?php echo esc_html( pera_ml_ui( 'If you don’t see the right role, you can still send us your CV using the form below.', 'theme.template.page_join_our_team.if_you_don_t_see_the_right_role_you_can_still_send_us_your_cv_using_the_', null, array( 'tr' => 'Size uygun bir pozisyon göremezseniz aşağıdaki formdan özgeçmişinizi bize gönderebilirsiniz.' ) ) ); ?></p>
+            <p><?php echo esc_html( pera_ml_ui( 'Email your CV to info@peraproperty.com with the role in the subject line. We also welcome general applications.', 'theme.template.page_join_our_team.application_email', null, array( 'tr' => 'Özgeçmişinizi konu satırına pozisyon adını yazarak info@peraproperty.com adresine gönderin. Genel başvuruları da kabul ediyoruz.' ) ) ); ?></p>
         </div>
 
         <div class="feature-grid">
@@ -149,11 +149,60 @@ get_header();
                     </ul>
                 </div>
                 <div class="feature-card-footer">
-                    <a href="#contact" class="btn btn--solid btn--blue"><?php echo esc_html( pera_ml_ui( 'Apply for this role', 'theme.template.page_join_our_team.apply_for_this_role', null, array( 'tr' => 'Bu pozisyona başvurun' ) ) ); ?></a>
+                    <a href="mailto:info@peraproperty.com?subject=Application%20-%20Senior%20Property%20Consultant" class="btn btn--solid btn--blue"><?php echo esc_html( pera_ml_ui( 'Apply for this role', 'theme.template.page_join_our_team.apply_for_this_role', null, array( 'tr' => 'Bu pozisyona başvurun' ) ) ); ?></a>
                 </div>
             </article>
 
-            <!-- ROLE 2 -->
+            <!-- PROJECT_MARKETING -->
+            <article class="feature-card">
+                <div class="feature-card-header">
+                    <h3><?php echo esc_html( pera_ml_ui( 'Project Marketing Specialist', 'theme.template.page_join_our_team.project_marketing_title', null, array( 'tr' => 'Proje Pazarlama Uzmanı' ) ) ); ?></h3>
+                    <p class="price-tag"><?php echo esc_html( pera_ml_ui( 'Full-time · Istanbul', 'theme.template.page_join_our_team.full_time_istanbul', null, array( 'tr' => 'Tam zamanlı · İstanbul' ) ) ); ?></p>
+                </div>
+                <div class="feature-card-body">
+                    <ul class="checklist checklist--circle">
+                        <li>
+                            <?php echo esc_html( pera_ml_ui( 'Plan the launch campaign for a new luxury residential development in Istanbul.', 'theme.template.page_join_our_team.project_marketing_campaigns', null, array( 'tr' => 'İstanbul’da yeni bir lüks konut projesinin lansman kampanyasını planlayın.' ) ) ); ?>
+                        </li>
+                        <li>
+                            <?php echo esc_html( pera_ml_ui( 'Run Google and Meta ads and coordinate photography, video and social content.', 'theme.template.page_join_our_team.project_marketing_clients', null, array( 'tr' => 'Google ve Meta reklamlarını yönetin, fotoğraf ve video çekimleri ile sosyal medya içeriklerini koordine edin.' ) ) ); ?>
+                        </li>
+                        <li>
+                            <?php echo esc_html( pera_ml_ui( 'Track which campaigns bring qualified buyers to the sales office.', 'theme.template.page_join_our_team.project_marketing_follow_up', null, array( 'tr' => 'Hangi kampanyaların satış ofisine alım potansiyeli yüksek müşteriler getirdiğini takip edin.' ) ) ); ?>
+                        </li>
+                    </ul>
+                </div>
+                <div class="feature-card-footer">
+                    <a href="mailto:info@peraproperty.com?subject=Application%20-%20Project%20Marketing%20Specialist" class="btn btn--solid btn--blue"><?php echo esc_html( pera_ml_ui( 'Apply for this role', 'theme.template.page_join_our_team.apply_for_this_role', null, array( 'tr' => 'Bu pozisyona başvurun' ) ) ); ?></a>
+                </div>
+            </article>
+
+            <!-- PROJECT_SALES -->
+            <article class="feature-card">
+                <div class="feature-card-header">
+                    <h3><?php echo esc_html( pera_ml_ui( 'Sales Office Consultant', 'theme.template.page_join_our_team.project_sales_title', null, array( 'tr' => 'Proje Satış Danışmanı' ) ) ); ?></h3>
+                    <p class="price-tag"><?php echo esc_html( pera_ml_ui( 'Full-time · Istanbul', 'theme.template.page_join_our_team.full_time_istanbul', null, array( 'tr' => 'Tam zamanlı · İstanbul' ) ) ); ?></p>
+                </div>
+                <div class="feature-card-body">
+                    <ul class="checklist checklist--circle">
+                        <li>
+                            <?php echo esc_html( pera_ml_ui( 'Welcome buyers at the sales office of a new luxury residential development in Istanbul.', 'theme.template.page_join_our_team.project_sales_campaigns', null, array( 'tr' => 'İstanbul’da yeni bir lüks konut projesinin satış ofisinde alıcıları karşılayın.' ) ) ); ?>
+                        </li>
+                        <li>
+                            <?php echo esc_html( pera_ml_ui( 'Help buyers compare floor plans, views, prices and payment options.', 'theme.template.page_join_our_team.project_sales_clients', null, array( 'tr' => 'Alıcıların kat planlarını, manzaraları, fiyatları ve ödeme seçeneklerini karşılaştırmasına yardımcı olun.' ) ) ); ?>
+                        </li>
+                        <li>
+                            <?php echo esc_html( pera_ml_ui( 'Follow up after each visit and guide buyers through reservation and contract signing.', 'theme.template.page_join_our_team.project_sales_follow_up', null, array( 'tr' => 'Görüşme sonrasında alıcılarla iletişimi sürdürün ve rezervasyondan sözleşme imzasına kadar süreci takip edin.' ) ) ); ?>
+                        </li>
+                    </ul>
+                </div>
+                <div class="feature-card-footer">
+                    <a href="mailto:info@peraproperty.com?subject=Application%20-%20Sales%20Office%20Consultant" class="btn btn--solid btn--blue"><?php echo esc_html( pera_ml_ui( 'Apply for this role', 'theme.template.page_join_our_team.apply_for_this_role', null, array( 'tr' => 'Bu pozisyona başvurun' ) ) ); ?></a>
+                </div>
+            </article>
+
+            <?php if ( false ) : // Lettings recruitment paused. ?>
+            <!-- LETTINGS -->
             <article class="feature-card">
                 <div class="feature-card-header">
                     <h3><?php echo esc_html( pera_ml_ui( 'Lettings & Property Manager', 'theme.template.page_join_our_team.lettings_and_property_manager', null, array( 'tr' => 'Kiralama ve Mülk Yönetimi Sorumlusu' ) ) ); ?></h3>
@@ -173,9 +222,10 @@ get_header();
                     </ul>
                 </div>
                 <div class="feature-card-footer">
-                    <a href="#contact" class="btn btn--solid btn--green"><?php echo esc_html( pera_ml_ui( 'Apply for this role', 'theme.template.page_join_our_team.apply_for_this_role', null, array( 'tr' => 'Bu pozisyona başvurun' ) ) ); ?></a>
+                    <a href="mailto:info@peraproperty.com?subject=Application%20-%20Lettings%20and%20Property%20Manager" class="btn btn--solid btn--green"><?php echo esc_html( pera_ml_ui( 'Apply for this role', 'theme.template.page_join_our_team.apply_for_this_role', null, array( 'tr' => 'Bu pozisyona başvurun' ) ) ); ?></a>
                 </div>
             </article>
+            <?php endif; ?>
 
         </div>
     </section>
