@@ -43,6 +43,7 @@ function pera_save_user_favourites( int $user_id, array $favs ): void {
  * @return bool
  */
 function pera_is_valid_property_post( int $post_id ): bool {
+  if ( function_exists( 'pera_ml_country_visible' ) && ! pera_ml_country_visible( $post_id ) ) return false;
   if ( $post_id <= 0 ) {
     return false;
   }

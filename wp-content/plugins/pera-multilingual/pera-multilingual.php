@@ -55,6 +55,16 @@ register_deactivation_hook( __FILE__, array( 'Pera_ML_Plugin', 'deactivate' ) );
 
 Pera_ML_Plugin::instance()->boot();
 
+require_once PERA_ML_DIR . 'includes/class-country-visibility.php';
+$GLOBALS['pera_ml_country_visibility'] = new Pera_ML_Country_Visibility(
+	new Pera_ML_Geo_Redirect( Pera_ML_Plugin::instance()->registry(), Pera_ML_Plugin::instance()->router() )
+);
+$GLOBALS['pera_ml_country_visibility']->hooks();
+if ( is_admin() ) {
+	require_once PERA_ML_DIR . 'admin/class-country-visibility-box.php';
+	( new Pera_ML_Country_Visibility_Box() )->hooks();
+}
+
 /**
  * Render or return the language switcher.
  *

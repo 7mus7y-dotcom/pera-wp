@@ -17,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 $property_id = isset($args['property_id']) ? (int) $args['property_id'] : 0;
 if ( ! $property_id ) return;
+if ( function_exists( 'pera_ml_country_visible' ) && ! pera_ml_country_visible( $property_id ) ) return;
 
 $p = get_post( $property_id );
 if ( ! $p || $p->post_type !== 'property' || $p->post_status !== 'publish' ) return;
