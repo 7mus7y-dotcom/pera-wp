@@ -1,0 +1,109 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+define('ABSPATH',__DIR__);
+define('PERA_PORTAL_REST_NAMESPACE','api');
+function check($ok) { if (!$ok) throw new Exception('Failure on line '.debug_backtrace()[0]['line']); }
+function add_action($key,$cb) { $GLOBALS['hooks'][$key][]=$cb; }
+function add_filter(...$args) {}
+function register_rest_route($ns,$path,$args) { $GLOBALS['routes'][$path]=$args; }
+function current_user_can($cap) { return in_array($cap,$GLOBALS['caps'],true); }
+function user_can($user,$cap) { return in_array('administrator',$user->roles,true); }
+function get_current_user_id() { return 7; }
+function pera_portal_current_user_can_access() { return current_user_can('access_pera_portal'); }
+function pera_desk_manager() { return current_user_can('pera_portal_manage_clients') || current_user_can('manage_options'); }
+function pera_desk_error($message,$code=400) { return $code; }
+function pera_desk_response($data) { return $data; }
+function absint($id) {return abs((int)$id);}
+function get_post_type($id) {return 'pera_unit';}
+function get_post_meta($id,$key,$single) {return $GLOBALS['fields'][$key];}
+function update_post_meta($id,$key,$value) { $GLOBALS['fields'][$key]=$value; return true; }
+function wp_cache_delete(...$args) {}
+function pera_portal_booking_live() {return $GLOBALS['live'];}
+function pera_portal_units_manager_get_allowed_currencies() {return ['USD'];}
+class OfficeDB {
+    public $posts='posts';
+    function query($sql) {return true;}
+    function prepare($sql,$id) {return $sql;}
+    function get_var($sql) {return 1;}
+}
+class OfficeRequest {
+    function __construct(public $data) {}
+    function get_json_params() {return $this->data;}
+}
+require __DIR__.'/../includes/accounts.php';
+require __DIR__.'/../includes/payments.php';
+require __DIR__.'/../includes/office.php';
+require __DIR__.'/../includes/office-api.php';
+$hooks['rest_api_init'][0]();
+foreach (pera_portal_team_roles() as $slug=>[$name,$caps]) {
+    $admin = $slug==='pera_portal_admin';
+    check(isset(pera_office_pages()['plans'])===$admin);
+    check(!isset(pera_office_pages()['staff']));
+    foreach ($routes as $path=>$route) check($route['permission_callback']()===($admin && $path!=='/office/staff'));
+}
+$caps=['access_pera_portal','manage_options','list_users','promote_users','create_users','edit_user','promote_user','edit_post'];
+check(pera_office_staff_access());
+$user=(object)['ID'=>8,'roles'=>['pera_portal_employee']];
+check(pera_office_editable_user($user));
+$user->roles[]='editor';
+check(!pera_office_editable_user($user));
+$user->roles=['pera_portal_admin'];
+$user->ID=7;
+check(!pera_office_editable_user($user));
+$wpdb=new OfficeDB();
+$fields=['price'=>'100','currency'=>'USD','status'=>'available'];
+$request=new OfficeRequest(['id'=>1,'previous'=>$fields,'price'=>'110','currency'=>'USD','status'=>'sold']);
+$live=[1=>['event'=>'held']];
+check(pera_office_api_stock($request)===409 && $fields['price']==='100');
+$live=null;
+check(pera_office_api_stock($request)===409);
+$live=[];
+check(pera_office_api_stock($request)===['id'=>1] && $fields['price']==='110');
+check(pera_office_api_stock($request)===409);
+if (empty($argv[1])) {echo "Office access, holds and outdated edits passed.\n";exit;}
+
+// Render the real template for the browser fixture.
+function get_option($key,$fallback) {return $fallback;}
+function is_user_logged_in() {return $GLOBALS['argv'][1]!=='login';}
+function wp_get_current_user() {return (object)['display_name'=>'Deniz','roles'=>['administrator']];}
+function get_posts($args) {return [(object)['ID'=>12],(object)['ID'=>14]];}
+function get_the_title($post) {return $post->ID===12?'Garden residences':'Marina tower';}
+function wp_strip_all_tags($text) {return strip_tags($text);}
+function home_url($path) {return 'https://portal.test'.$path;}
+function rest_url($path) {return home_url('/'.$path);}
+function admin_url($path) {return home_url('/wp-admin/'.$path);}
+function add_query_arg($key,$value,$url) {return $url.'?'.$key.'='.$value;}
+function wp_login_form($args) {echo '<form><input type="submit" value="Sign in"></form>';}
+function wp_lostpassword_url($url) {return '/reset';}
+function wp_logout_url($url) {return '/logout';}
+function wp_create_nonce($key) {return 'fixture';}
+function show_admin_bar($show) {}
+function nocache_headers() {}
+function status_header($code) {}
+function pera_portal_get_dist_asset_url($path) {return '/'.$path;}
+function pera_portal_get_asset_version($file) {return 1;}
+function wp_enqueue_style($name,$path) {$GLOBALS['css'][]=$path;}
+function wp_enqueue_script($name,$path) {$GLOBALS['js'][]=$path;}
+function wp_localize_script($name,$key,$data) {$GLOBALS['config'][$key]=$data;}
+function language_attributes() {}
+function bloginfo($what) {echo 'UTF-8';}
+function current_theme_supports($feature) {return false;}
+function wp_head() {foreach ($GLOBALS['css'] as $file) echo '<link rel="stylesheet" href="'.$file.'">';}
+function body_class($class) {echo 'class="'.$class.' pera-portal-page"';}
+function wp_body_open() {}
+function sanitize_hex_color($value) {return $value;}
+function sanitize_key($value) {return $value;}
+function esc_html($value) {return htmlspecialchars($value);}
+function esc_attr($value) {return htmlspecialchars($value);}
+function esc_url($value) {return htmlspecialchars($value);}
+function wp_footer() {
+    foreach ($GLOBALS['config'] ?? [] as $key=>$data) echo '<script>window.'.$key.'='.json_encode($data).'</script>';
+    foreach ($GLOBALS['js'] ?? [] as $file) echo '<script src="'.$file.'"></script>';
+}
+function pera_desk_assets() {
+    wp_enqueue_style('desk','/desk.css');
+    wp_enqueue_script('desk','/desk.js');
+    wp_localize_script('desk','PeraDeskConfig',['url'=>rest_url('api/clients'),'nonce'=>'fixture','stages'=>['Proposal'],'advisors'=>[],'scope'=>'7']);
+}
+$_GET['office']=$argv[1];
+require __DIR__.'/../templates/portal-landing.php';
