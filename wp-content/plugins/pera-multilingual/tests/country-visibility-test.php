@@ -10,7 +10,10 @@ class VisibilityDB {
 	public $postmeta = 'wp_postmeta';
 	public $posts = 'wp_posts';
 	public $last_error = '';
-	public function prepare( $sql, $value ) { return $sql; }
+	public function prepare( $sql, $value ) {
+		check_visibility( count( $value ) === substr_count( $sql, '%s' ) && in_array( 'page', $value, true ), 'Page rule SQL' );
+		return $sql;
+	}
 	public function get_results( $sql ) {
 		$rows = array();
 		foreach ( $GLOBALS['meta'] as $id => $values ) {
@@ -28,11 +31,14 @@ class VisibilityUser {
 class VisibilityQuery {
 	public $vars = array();
 	public $single = false;
+	public $is_posts_page = false;
+	public $id = 11;
+	public $type = 'post';
 	public function get( $key ) { return $this->vars[ $key ] ?? ''; }
 	public function set( $key, $value ) { $this->vars[ $key ] = $value; }
 	public function is_main_query() { return $this->single; }
-	public function is_singular() { return $this->single; }
-	public function get_queried_object_id() { return 11; }
+	public function is_singular( $types = array() ) { return $this->single && ( ! $types || in_array( $this->type, $types, true ) ); }
+	public function get_queried_object_id() { return $this->id; }
 }
 class VisibilityRequest extends ArrayObject {
 	public $route;
@@ -52,7 +58,7 @@ function wp_json_encode( $value ) { return json_encode( $value ); }
 function update_post_meta( $id, $key, $value ) { $GLOBALS['meta'][ $id ][ $key ] = $value; }
 function delete_post_meta( $id, $key ) { unset( $GLOBALS['meta'][ $id ][ $key ] ); }
 function get_post_meta( $id, $key ) { return $GLOBALS['meta'][ $id ][ $key ] ?? ''; }
-function get_post_type_object( $type ) { return (object) array( 'rest_base' => 'post' === $type ? 'posts' : 'listings', 'rest_namespace' => 'wp/v2' ); }
+function get_post_type_object( $type ) { return (object) array( 'rest_base' => array( 'post' => 'posts', 'property' => 'listings', 'page' => 'pages' )[ $type ], 'rest_namespace' => 'wp/v2' ); }
 function absint( $n ) { return abs( (int) $n ); }
 function nocache_headers() {}
 function status_header( $status ) { throw new RuntimeException( 'status', $status ); }
@@ -71,11 +77,11 @@ $wpdb = new VisibilityDB();
 $user = new VisibilityUser();
 $box = new Pera_ML_Country_Visibility_Box();
 $edit = true;
-foreach ( array( 11 => 'post', 22 => 'property', 33 => 'page' ) as $id => $type ) {
+foreach ( array( 11 => 'post', 22 => 'property', 33 => 'attachment', 44 => 'page' ) as $id => $type ) {
 	$_POST = array( 'pera_country_nonce' => 'pera_country_' . $id, 'pera_country_mode' => 'exclude', 'pera_countries' => array( 'TR', 'TR' ), 'pera_nosnippet' => '1' );
 	$box->save( $id, (object) array( 'post_type' => $type ) );
 }
-check_visibility( ! isset( $meta[33] ) && '1' === $meta[22]['_pera_nosnippet'], 'Scope and snippet flag' );
+check_visibility( ! isset( $meta[33] ) && isset( $meta[44]['_pera_country_rule'] ) && '1' === $meta[22]['_pera_nosnippet'], 'Scope and snippet flag' );
 $_POST = array( 'pera_country_mode' => 'worldwide', 'pera_country_nonce' => 'incorrect' );
 $post = (object) array( 'post_type' => 'post', 'ID' => 11 );
 $box->save( 11, $post );
@@ -90,7 +96,7 @@ check_visibility( ! $tr->visible( 11 ) && ! $tr->visible( 22 ) && $tr->visible( 
 foreach ( array( 'subscriber', 'manager', 'editor', 'customer', 'administrator', 'employee' ) as $role ) {
 	$user->roles = array( $role );
 	$allowed = in_array( $role, array( 'administrator', 'employee' ), true );
-	check_visibility( $tr->visible( 11 ) === $allowed && $tr->visible( 22 ) === $allowed, $role );
+	check_visibility( $tr->visible( 11 ) === $allowed && $tr->visible( 22 ) === $allowed && $tr->visible( 44 ) === $allowed, $role );
 }
 $user->roles = array();
 check_visibility( ! $tr->visible( 22 ), 'Logout' );
@@ -111,12 +117,12 @@ $tr->filter_query( $query );
 check_visibility( 0 === $query->get( 'p' ) && array( 0 ) === $query->get( 'post__in' ), 'Suppressed single-ID query' );
 $query->vars = array( 'suppress_filters' => true, 'post__not_in' => array( 9 ) );
 $tr->filter_query( $query );
-check_visibility( array( 9, 11, 22 ) === $query->get( 'post__not_in' ), 'Keep exclusions' );
-check_visibility( false !== strpos( $tr->where( '', $query ), 'wp_posts.ID NOT IN (11,22)' ), 'Collection SQL' );
-check_visibility( false !== strpos( $tr->adjacent( '' ), 'p.ID NOT IN (11,22)' ), 'Adjacent posts' );
+check_visibility( array( 9, 11, 22, 44 ) === $query->get( 'post__not_in' ), 'Keep exclusions' );
+check_visibility( false !== strpos( $tr->where( '', $query ), 'wp_posts.ID NOT IN (11,22,44)' ), 'Collection SQL' );
+check_visibility( false !== strpos( $tr->adjacent( '' ), 'p.ID NOT IN (11,22,44)' ), 'Adjacent posts' );
 check_visibility( ! $tr->sitemap( array( 'loc' => '/guide/' ), $post ) && ! $tr->embed( array( 'title' => 'secret' ), $post ), 'Sitemap and embed' );
 $request = new VisibilityRequest();
-foreach ( array( '/wp/v2/posts/11', '/wp/v2/listings/22', '/wp/v2/listings/22/revisions' ) as $route ) {
+foreach ( array( '/wp/v2/pages/44', '/wp/v2/posts/11', '/wp/v2/listings/22', '/wp/v2/listings/22/revisions' ) as $route ) {
 	$request->route = $route;
 	check_visibility( 404 === $tr->rest( null, null, $request )->status, $route );
 }
@@ -133,6 +139,31 @@ try {
 $user->roles = array( 'employee' );
 check_visibility( null === $tr->rest( null, null, $request ) && false === $tr->protect_single( false, $query ), 'Employee preview' );
 $user->roles = array();
+$page = (object) array( 'ID' => 44, 'object_id' => 44, 'type' => 'post_type' );
+check_visibility( ! $tr->sitemap( array( 'loc' => '/about/' ), $page ) && ! $tr->menu( array( $page ) ), 'Page discovery' );
+$query = new VisibilityQuery();
+$query->vars = array( 'suppress_filters' => true, 'page_id' => 44 );
+$tr->filter_query( $query );
+check_visibility( 0 === $query->get( 'page_id' ) && array( 0 ) === $query->get( 'post__in' ), 'Suppressed page query' );
+$query->type = 'page';
+$query->id = 44;
+$allowed_region = policy_for( 'GB' );
+foreach ( array( false, true ) as $index ) {
+	$query->single = ! $index;
+	$query->is_posts_page = $index;
+	try {
+		$tr->protect_single( false, $query );
+		throw new RuntimeException( 'Restricted page leaked' );
+	} catch ( RuntimeException $error ) {
+		check_visibility( 404 === $error->getCode(), 'Page or posts index 404' );
+	}
+	check_visibility( false === $allowed_region->protect_single( false, $query ), 'Public in permitted region' );
+	foreach ( array( 'employee', 'administrator' ) as $role ) {
+		$user->roles = array( $role );
+		check_visibility( false === $tr->protect_single( false, $query ), 'Page preview ' . $role );
+	}
+	$user->roles = array();
+}
 $box->save( 11, $post );
 $tr->invalidate( 1, 11, Pera_ML_Country_Visibility::META );
 $_SERVER['GEOIP_COUNTRY_CODE'] = 'TR';
