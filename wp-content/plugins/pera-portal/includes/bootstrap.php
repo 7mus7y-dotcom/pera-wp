@@ -8,6 +8,8 @@ $pera_portal_bootstrap_files = [
     PERA_PORTAL_PATH . '/includes/cache/nocache.php',
     PERA_PORTAL_PATH . '/includes/config.php',
     PERA_PORTAL_PATH . '/includes/capabilities.php',
+    PERA_PORTAL_PATH . '/includes/accounts.php',
+    PERA_PORTAL_PATH . '/includes/architecture.php',
     PERA_PORTAL_PATH . '/includes/desk/clients.php',
     PERA_PORTAL_PATH . '/includes/desk/api.php',
     PERA_PORTAL_PATH . '/includes/payments.php',

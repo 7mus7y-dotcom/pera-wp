@@ -455,3 +455,12 @@ body.is-dark.pera-portal-page .hero-actions__admin-link:focus-visible {
     background: rgba(148, 163, 184, 0.2);
     border-color: rgba(226, 232, 240, 0.7);
 }
+
+.pera-team-bar {
+    display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;
+    margin:12px auto;padding:10px 16px;max-width:1200px;font-size:.875rem;
+    border:1px solid var(--border-neutral-soft,#d7e3df);border-radius:12px;
+}
+.pera-team-bar strong {margin-right:auto}
+.pera-team-bar a {padding:6px 0;color:inherit;text-decoration:underline;text-underline-offset:4px}
+@media print {.pera-team-bar {display:none!important}}

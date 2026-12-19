@@ -4,6 +4,11 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+if (!is_user_logged_in()) {
+    auth_redirect();
+    exit;
+}
+
 $can_access = function_exists('pera_portal_current_user_can_access')
     ? (bool) pera_portal_current_user_can_access()
     : current_user_can('manage_options');
@@ -31,6 +36,7 @@ get_header();
         </div>
     </section>
 
+    <?php pera_portal_account_bar(); ?>
     <div class="container" data-sales-desk></div>
     <section class="portal-selector" aria-label="<?php echo esc_attr__('Project selector', 'pera-portal'); ?>">
         <div class="portal-shell">
