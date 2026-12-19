@@ -580,7 +580,7 @@ if ( ! function_exists( 'pera_ajax_get_map_property_card' ) ) {
     check_ajax_referer( 'pera_map_property_card', 'nonce' );
 
     $property_id = isset( $_POST['property_id'] ) ? absint( wp_unslash( $_POST['property_id'] ) ) : 0;
-    if ( $property_id <= 0 || 'property' !== get_post_type( $property_id ) || 'publish' !== get_post_status( $property_id ) ) {
+    if ( $property_id <= 0 || ( function_exists( 'pera_ml_country_visible' ) && ! pera_ml_country_visible( $property_id ) ) || 'property' !== get_post_type( $property_id ) || 'publish' !== get_post_status( $property_id ) ) {
       wp_send_json_error( array( 'message' => pera_ml_ui( 'Property not found.', 'theme.property_archive.property_not_found' ) ), 404 );
     }
 

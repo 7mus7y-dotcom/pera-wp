@@ -88,7 +88,7 @@ get_header();
                             $candidate_post_id = (int) $featured_item;
                         }
 
-                        if ( $candidate_post_id <= 0 || get_post_status( $candidate_post_id ) !== 'publish' ) {
+                        if ( ( function_exists( 'pera_ml_country_visible' ) && ! pera_ml_country_visible( $candidate_post_id ) ) || $candidate_post_id <= 0 || get_post_status( $candidate_post_id ) !== 'publish' ) {
                             continue;
                         }
 

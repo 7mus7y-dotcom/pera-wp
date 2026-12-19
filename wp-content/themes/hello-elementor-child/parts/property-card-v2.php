@@ -27,6 +27,7 @@ $extra_classes = isset( $card_args['card_classes'] ) ? sanitize_text_field( $car
 $card_classes  = trim( $extra_classes . ' property-card property-card--' . $variant );
 
 $post_id          = get_the_ID();
+if ( function_exists( 'pera_ml_country_visible' ) && ! pera_ml_country_visible( $post_id ) ) return;
 $is_draft         = ! empty( $card_args['allow_draft_preview'] ) && 'draft' === get_post_status( $post_id );
 if ( $is_draft && ( ! pera_property_archive_can_search_drafts() || ! current_user_can( 'edit_post', $post_id ) ) ) {
   return;

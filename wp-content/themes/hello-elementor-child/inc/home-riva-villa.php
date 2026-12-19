@@ -28,6 +28,7 @@ function pera_home_riva_villa(): void {
 	}
 
 	$villa_id = 21286;
+	if ( function_exists( 'pera_ml_country_visible' ) && ! pera_ml_country_visible( $villa_id ) ) wp_send_json_success( null );
 	$villa = get_post( $villa_id );
 	if ( ! $villa || 'property' !== $villa->post_type || 'publish' !== $villa->post_status || '' !== $villa->post_password ) {
 		wp_send_json_success( null );

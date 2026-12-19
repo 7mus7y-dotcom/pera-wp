@@ -186,12 +186,14 @@ $luxury_query = new WP_Query( $luxury_query_args );
 			<p><?php echo esc_html( pera_ml_ui( 'Istanbul’s luxury property market is highly location-specific. The strongest areas depend on whether the buyer is prioritising Bosphorus views, central business access, privacy, family living, branded residence services or long-term resale strength.', 'theme.template.page_luxury_property.istanbul_s_luxury_property_market_is_highly_location_specific_the_strong' ) ); ?></p>
 
 			<div class="grid-2">
+				<?php if ( ! function_exists( 'pera_ml_country_visible' ) || pera_ml_country_visible( $luxury_guide_id ) ) : ?>
 				<article class="card-shell guide-grid-card">
 					<h3><?php echo esc_html( $luxury_guide_title ); ?></h3>
 					<p class="pill pill--green pill--sm"><?php echo esc_html( pera_ml_ui( 'Full guide', 'theme.template.page_luxury_property.full_guide' ) ); ?></p>
 					<p><?php echo esc_html( pera_ml_ui( 'Compare Istanbul’s prime districts, property types, Bosphorus-view homes, villa markets and buyer considerations in our full luxury property guide.', 'theme.template.page_luxury_property.compare_istanbul_s_prime_districts_property_types_bosphorus_view_homes_v' ) ); ?></p>
 					<p><a href="<?php echo esc_url( $luxury_guide_url ); ?>"><?php echo esc_html( pera_ml_ui( 'Read the complete guide', 'theme.template.page_luxury_property.read_the_complete_guide' ) ); ?></a></p>
 				</article>
+				<?php endif; ?>
 
 				<article class="card-shell">
 					<h3><?php echo esc_html( pera_ml_ui( 'Beşiktaş, Etiler and Levent', 'theme.template.page_luxury_property.be_ikta_etiler_and_levent' ) ); ?></h3>

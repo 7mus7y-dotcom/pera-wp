@@ -16,6 +16,7 @@ $show_readmore = array_key_exists( 'show_readmore', $card_args ) ? (bool) $card_
 $card_classes = trim( $extra_classes . ' post-card post-card--' . $variant );
 
 $post_id = $card_args['post_id'] ?? get_the_ID();
+if ( function_exists( 'pera_ml_country_visible' ) && ! pera_ml_country_visible( $post_id ) ) return;
 $post_permalink = $card_args['permalink'] ?? get_permalink( $post_id );
 $post_title     = trim( wp_strip_all_tags( get_the_title( $post_id ) ) );
 if ( '' === $post_title ) {
