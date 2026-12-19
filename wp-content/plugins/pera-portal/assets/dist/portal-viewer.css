@@ -1383,3 +1383,39 @@ body.is-dark.pera-portal-page #pera-portal-root .pera-portal-topbar {
     color: color-mix(in srgb, var(--portal-text) 88%, #ffffff 12%);
     box-shadow: 0 10px 24px rgba(2, 6, 23, 0.45);
 }
+
+/* Pera 3D explorer */
+#pera-portal-root :is(.pp3-switch,.pp3,.pp3 button)[hidden] {display:none!important}
+#pera-portal-root :is(.pp3-switch,.pp3-tools,.pp3 [data-units],.pp3-tools label) {
+  display:flex; flex-wrap:wrap; align-items:center; gap:.5rem;
+}
+#pera-portal-root .pp3-switch {margin:.8rem 0}
+#pera-portal-root :is(.pp3-switch button,.pp3 button,.pp3 select) {
+  background:#fff; color:#18364b; font:inherit; font-size:.85rem; line-height:1.25;
+  border:1px solid #cad6de; border-radius:1.5rem; cursor:pointer; padding:.65rem .9rem; width:auto;
+}
+#pera-portal-root :is(.pp3-switch,.pp3) button:is([aria-pressed=true],:hover:not(:disabled)) {
+  background:#173a51; color:white;
+}
+#pera-portal-root :is(.pp3-switch,.pp3) button:disabled {opacity:.5;cursor:default}
+#pera-portal-root .pp3-stage {
+  position:relative; border-radius:14px; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 75%,#446275,#122b40 85%);
+}
+#pera-portal-root .pp3 canvas {display:block; width:100%; height:clamp(300px,48vh,560px)}
+#pera-portal-root .pp3 [data-reset] {position:absolute; top:12px; right:12px}
+#pera-portal-root .pp3 [data-tip] {position:absolute; bottom:12px; left:16px; color:white;pointer-events:none}
+#pera-portal-root .pp3-tools {margin:1rem 0;font-size:.85rem}
+#pera-portal-root .pp3 input {width:100px;accent-color:#173a51}
+#pera-portal-root .pp3 p {font-size:.83rem;margin:.45rem 0}
+#pera-portal-root .pp3 [data-units] {margin-top:.85rem}
+#pera-portal-root .pp3 [data-units] button::before {
+  content:""; display:inline-block; width:.75rem; height:.75rem;
+  border-radius:50%; background:var(--swatch); margin-right:.5rem;
+}
+@media screen {
+  #pera-portal-root.pp3-active .pera-portal-svg-placeholder {display:none!important}
+}
+@media print {
+  #pera-portal-root :is(.pp3,.pp3-switch) {display:none!important}
+}

@@ -959,7 +959,64 @@
         renderDetails(match.unit);
     }
 
+    const switcher = root.querySelector('.pp3-switch');
+    const host = root.querySelector('.pp3');
+    let generation = 0;
+    let explorer;
+    let want3D = false;
+    let ready = false;
+    let request = 0;
+    const [flat, spatial] = switcher ? switcher.querySelectorAll('button') : [];
+    const notice = switcher?.querySelector('[role=status]');
+    function display3D(active, message = '') {
+        host.hidden = !active;
+        root.classList.toggle('pp3-active', active);
+        flat.setAttribute('aria-pressed', String(!active));
+        spatial.setAttribute('aria-pressed', String(active));
+        notice.textContent = message;
+    }
+    function closeExplorer(message = '') {
+        request++;
+        want3D = false;
+        explorer?.destroy();
+        explorer = null;
+        display3D(false, message);
+    }
+    async function openExplorer() {
+        if (!ready || !host) return;
+        const ticket = ++request;
+        want3D = true;
+        notice.textContent = 'Loading 3D…';
+        try {
+            const module = await import(host.dataset.module);
+            if (ticket !== request) return;
+            display3D(true);
+            explorer ??= module.mount(host, () => closeExplorer('Graphics unavailable. Showing the 2D plan.'));
+            explorer.build(svgUnits, floorsData, state.floorId, id => {
+                floorSelect.value = String(id);
+                floorSelect.dispatchEvent(new Event('change'));
+            });
+        } catch (error) {
+            if (ticket === request) closeExplorer('3D unavailable. Showing the 2D plan.');
+        }
+    }
+    if (host && switcher && svgContainer && floorSelect) {
+        switcher.hidden = false;
+        flat.onclick = () => closeExplorer();
+        spatial.onclick = () => { if (!want3D) openExplorer(); };
+        new MutationObserver(() => {
+            if (ready && want3D) explorer?.sync();
+        }).observe(svgContainer, {subtree:true, attributes:true, attributeFilter:['class','style']});
+    }
+
     async function loadFloor() {
+        const token = ++generation;
+        request++;
+        ready = false;
+        if (spatial) {
+            spatial.disabled = true;
+            display3D(false);
+        }
         if (!restBase) {
             setMessage(svgContainer, 'Portal configuration is missing.');
             setMessage(detailsContainer, 'Unable to load portal data.');
@@ -978,6 +1035,7 @@
 
         try {
             const units = await fetchJson('units?floor_id=' + encodeURIComponent(String(state.floorId)) + (state.buildingId > 0 ? '&building_id=' + encodeURIComponent(String(state.buildingId)) : '') + '&mode=' + encodeURIComponent(mode));
+            if (token !== generation) return;
             const selectedFloor = floorsData.find(function (floor) {
                 return Number(floor && floor.id) === state.floorId;
             }) || null;
@@ -987,6 +1045,7 @@
                 credentials: 'same-origin',
             });
 
+            if (token !== generation) return;
             if (!svgResponse.ok) {
                 const svgError = new Error('SVG request failed: HTTP ' + svgResponse.status);
                 svgError.status = svgResponse.status;
@@ -997,6 +1056,7 @@
             const svgSource = safeText(svgResponse.headers.get('X-Pera-Portal-SVG-Source')).toLowerCase();
             const svgWarningCode = safeText(svgResponse.headers.get('X-Pera-Portal-Warning')).toLowerCase();
             const svgText = await svgResponse.text();
+            if (token !== generation) return;
             const parser = new DOMParser();
             const svgDoc = parser.parseFromString(svgText, 'image/svg+xml');
             const svgEl = svgDoc.documentElement;
@@ -1147,10 +1207,17 @@
                 selectUnit(state.selectedUnitCode);
             }
 
+            if (spatial) {
+                ready = svgUnits.length > 0;
+                spatial.disabled = !ready;
+                if (ready && want3D) openExplorer();
+                if (!ready) notice.textContent = '3D requires a unit linked to the floor plan.';
+            }
             if (!selectedUnit) {
                 setMessage(detailsContainer, 'Step 2: Select any highlighted unit to view details and plan options.');
             }
         } catch (error) {
+            if (token !== generation) return;
             const message = error && error.message ? error.message : 'Unknown error';
 
             if (error && (error.status === 401 || error.status === 403)) {
