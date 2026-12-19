@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!is_user_logged_in()) {
-    auth_redirect();
+    pera_office_login(home_url("/portal/building/" . absint(get_query_var("pera_building_id")) . "/"));
     exit;
 }
 
@@ -20,7 +20,7 @@ if (!$can_access) {
 $building_id = absint(get_query_var('pera_building_id'));
 $building = $building_id > 0 ? get_post($building_id) : null;
 
-if (!($building instanceof WP_Post) || $building->post_type !== 'pera_building') {
+if (!($building instanceof WP_Post) || $building->post_type !== 'pera_building' || $building->post_status !== 'publish') {
     global $wp_query;
     if (isset($wp_query) && $wp_query instanceof WP_Query) {
         $wp_query->set_404();
@@ -103,7 +103,7 @@ if (function_exists('pera_portal_set_script_config')) {
     ]);
 }
 
-get_header();
+pera_office_header("buildings", get_the_title($building));
 ?>
 <main id="content" class="site-main pera-portal-building">
     <?php
@@ -114,4 +114,4 @@ get_header();
     ?>
 </main>
 <?php
-get_footer();
+pera_office_footer();

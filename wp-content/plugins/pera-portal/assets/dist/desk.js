@@ -171,7 +171,7 @@
     }
     async function detail(id) {
         reset('Client record');
-        main.append(button('All clients',() => {tab='Clients';dashboard();}));
+        main.append(button(host.dataset.inline ? 'Back to '+tab : 'All clients',() => {if (!host.dataset.inline) tab='Clients';dashboard();}));
         const ticket = serial;
         notice.textContent = 'Opening…';
         try {
@@ -279,9 +279,9 @@
         container.append(node('small','Current pipeline stages by assigned advisor. Sold % is sold clients divided by all clients in each group.'));
     }
     function dashboard() {
-        reset('Sales desk');
+        reset(host.dataset.inline ? tab : 'Sales desk');
         const tabs = group();
-        for (const label of ['Clients','Schedule','Reports']) {
+        for (const label of (host.dataset.inline ? [] : ['Clients','Schedule','Reports'])) {
             tabs.append(button(label,() => {tab=label;dashboard();},tab===label?'pd-active':''));
         }
         tabs.append(button('New lead',() => edit(),'pd-primary'));
@@ -351,6 +351,13 @@
         const fresh = await api({id});
         if (current?.id === id) current = fresh;
     };
+    if (["Clients","Schedule","Reports"].includes(host.dataset.inline)) {
+        tab = host.dataset.inline;
+        bar.hidden = close.hidden = true;
+        dialog.show();
+        dashboard();
+        return;
+    }
     renderBar();
     async function resumeViewing() {
         if (!host.viewer || !cfg.scope) return;

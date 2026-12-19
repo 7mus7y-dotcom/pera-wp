@@ -1,0 +1,100 @@
+"""Run from the plugin root with PHP CLI and Playwright Chromium."""
+import os
+import subprocess
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+from playwright.sync_api import sync_playwright, expect
+
+html = {}
+writes = []
+errors = []
+client = dict(id=1, name='Alex Silva', stage='Proposal', advisor=7, events=[], units=[],
+              reservations=[], quotes=[], shortlist=[])
+desk = dict(rows=[client], reports=[dict(stage='Proposal', total=1, advisor=7)],
+            owners={'7': 'Deniz'}, agenda=[dict(client=1, name='Alex Silva', kind='Call', due_at=1900000000, advisor=7)])
+unit = dict(id=33, unit_code='A12', price=100, currency='USD', status='available', floor_id=2, floor_number=1, unit_type='2+1')
+
+
+def serve(route):
+    req = route.request
+    url = urlsplit(req.url)
+    query = parse_qs(url.query)
+    if url.path == '/portal/':
+        key = query.get('office', ['home'])[0]
+        if key not in html:
+            html[key] = subprocess.check_output([os.getenv('PHP_BIN', 'php'), 'tests/office.php', key])
+        return route.fulfill(body=html[key], content_type='text/html')
+    if url.path.startswith('/portal/building/'):
+        return route.fulfill(body='Viewer', content_type='text/html')
+    if url.path.endswith(('.js', '.css')):
+        return route.fulfill(path=Path('assets/dist') / Path(url.path).name)
+    if not url.path.startswith('/api/'):
+        return route.abort()
+    assert req.headers['x-wp-nonce'] == 'fixture'
+    if req.method == 'POST':
+        writes.append((url.path, req.post_data_json))
+        return route.fulfill(json={'id': 1})
+    routes = {
+        '/api/clients': client if 'id' in query else desk,
+        '/api/reservations': dict(manager=True, hours=24, active=[
+            dict(unit, unit_id=33, id=2, building_id=12, advisor='Deniz', client_ref='C1', event='held', expires=1900000000)]),
+        '/api/unit-search': dict(matches=[] if query.get('q') == ['zzz'] else [unit]),
+        '/api/office/plans': dict(rows=[], version='abc'),
+        '/api/office/staff': dict(staff=[]),
+    }
+    route.fulfill(json=routes[url.path])
+
+
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(executable_path=os.getenv('CHROMIUM'), args=['--no-sandbox'])
+    for width in (1360, 390):
+        page = browser.new_page(viewport=dict(width=width, height=880))
+        page.set_default_timeout(6000)
+        page.on('pageerror', lambda e: errors.append(e))
+        page.route('**/*', serve)
+
+        def visit(key, label):
+            page.goto('https://portal.test/portal/?office=' + key)
+            expect(page.get_by_text(label, exact=True).first).to_be_visible()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), key
+
+        visit('login', 'Forgot your password?')
+        visit('home', 'Alex Silva')
+        if width == 390:
+            page.locator('summary').click()
+            expect(page.get_by_role('link', name='Staff accounts')).to_be_visible()
+            page.locator('summary').click()
+        if os.getenv('SHOT'):
+            page.screenshot(path='/tmp/home%d.png' % width)
+        visit('inventory', 'A12')
+        page.get_by_label('Search units').fill('zzz')
+        expect(page.get_by_text('0 units')).to_be_visible()
+        page.get_by_label('Search units').fill('')
+        page.get_by_text('Edit', exact=True).click()
+        page.get_by_label('List price').fill('120')
+        page.get_by_text('Save unit').click()
+        expect(page.get_by_text('Saved', exact=True)).to_be_visible()
+        assert writes[-1][1]['price'] == '120'
+        visit('plans', 'Add plan')
+        page.get_by_text('Add plan').click()
+        page.get_by_label('Plan name').fill('Cash')
+        page.get_by_text('Save plans').click()
+        expect(page.get_by_text('Plans saved')).to_be_visible()
+        assert writes[-1][1]['rows'][0]['label'] == 'Cash'
+        visit('reservations', 'Approve')
+        page.get_by_text('Approve', exact=True).click()
+        page.get_by_role('dialog').get_by_role('button', name='Approve').click()
+        expect(page.get_by_text('Saved', exact=True)).to_be_visible()
+        assert writes[-1][1]['event_id'] == 2
+        visit('staff', 'Create and email setup link')
+        visit('settings', 'Save branding')
+        visit('schedule', 'Next appointments and follow-ups')
+        visit('clients', 'Alex Silva · #1')
+        page.get_by_text('Alex Silva · #1').click()
+        page.get_by_text('Start viewing').click()
+        page.wait_for_url('**/building/12/')
+        assert page.evaluate("JSON.parse(sessionStorage.getItem('pera-desk-launch:7')).id") == 1
+        assert not errors, errors
+        print('Workspace passed', width)
+        page.close()
+    browser.close()

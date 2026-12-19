@@ -1,64 +1,46 @@
 <?php
-
-if (!defined('ABSPATH')) {
-    exit;
-}
-
+defined('ABSPATH') || exit;
 if (!is_user_logged_in()) {
-    auth_redirect();
-    exit;
+    pera_office_login(home_url('/portal/'));
+    return;
 }
-
-$can_access = function_exists('pera_portal_current_user_can_access')
-    ? (bool) pera_portal_current_user_can_access()
-    : current_user_can('manage_options');
-
-if (!$can_access) {
-    wp_die(esc_html__('Access denied.', 'pera-portal'), esc_html__('Portal', 'pera-portal'), ['response' => 403]);
+$pages = pera_office_pages();
+$page = sanitize_key($_GET['office'] ?? 'home');
+if (!pera_portal_current_user_can_access() || !isset($pages[$page])) {
+    wp_die('Access denied.', 'Portal', ['response'=>403]);
 }
-
-$building_query = new WP_Query([
-    'post_type' => 'pera_building',
-    'post_status' => ['publish'],
-    'posts_per_page' => -1,
-    'orderby' => 'title',
-    'order' => 'ASC',
-]);
-
-pera_desk_assets();
-get_header();
+$buildings = [];
+foreach (get_posts(['post_type'=>'pera_building','post_status'=>'publish','numberposts'=>-1,
+    'orderby'=>'title','order'=>'ASC','suppress_filters'=>false]) as $building) {
+    $buildings[] = ['id'=>$building->ID,'title'=>wp_strip_all_tags(get_the_title($building)),
+        'url'=>home_url('/portal/building/'.$building->ID.'/')];
+}
+$desk = in_array($page,['clients','schedule','reports'],true);
+if ($desk) {
+    pera_desk_assets();
+} else {
+    wp_enqueue_script('pera-office',pera_portal_get_dist_asset_url('office.js'),[],pera_portal_get_asset_version('office.js'),true);
+    wp_localize_script('pera-office','PeraOffice',[
+        'page'=>$page,'buildings'=>$buildings,'rest'=>rest_url(PERA_PORTAL_REST_NAMESPACE.'/'),
+        'nonce'=>wp_create_nonce('wp_rest'),'home'=>home_url('/portal/'),
+        'inventory'=>pera_portal_inventory_access() ? admin_url('admin.php?page=pera-portal-units-manager') : '',
+        'roles'=>$page==='staff' ? array_map(static function ($r) {return $r[0];},pera_portal_team_roles()) : [],
+        'brand'=>$page==='settings' ? pera_office_brand() : [],
+    ]);
+}
+pera_office_header($page,$pages[$page]);
 ?>
-<main id="content" class="site-main pera-portal-landing">
-    <section class="portal-hero" aria-labelledby="portal-hero-title">
-        <div class="portal-hero__inner">
-            <h1 class="portal-hero__title" id="portal-hero-title"><?php echo esc_html__('Interactive Property Portal', 'pera-portal'); ?></h1>
-            <p class="portal-hero__subtitle"><?php echo esc_html__('Select a development to explore available apartments, floor plans and availability.', 'pera-portal'); ?></p>
+<main id="content">
+    <?php if ($desk) : ?>
+        <div hidden>
+        <?php foreach ($buildings as $building) : ?>
+            <div class="pera-portal-building-list__item"><a class="pera-portal-building-list__title" href="<?php echo esc_url($building['url']); ?>"><?php echo esc_html($building['title']); ?></a></div>
+        <?php endforeach; ?>
         </div>
-    </section>
-
-    <?php pera_portal_account_bar(); ?>
-    <div class="container" data-sales-desk></div>
-    <section class="portal-selector" aria-label="<?php echo esc_attr__('Project selector', 'pera-portal'); ?>">
-        <div class="portal-shell">
-            <div class="portal-selector-card">
-                <?php if ($building_query->have_posts()) : ?>
-                    <ul class="pera-portal-building-list">
-                        <?php while ($building_query->have_posts()) : $building_query->the_post(); ?>
-                            <li class="pera-portal-building-list__item">
-                                <span class="pera-portal-building-list__title"><?php the_title(); ?></span>
-                                <a class="button button-primary" href="<?php echo esc_url(home_url('/portal/building/' . get_the_ID() . '/')); ?>">
-                                    <?php echo esc_html__('Open', 'pera-portal'); ?>
-                                </a>
-                            </li>
-                        <?php endwhile; ?>
-                    </ul>
-                <?php else : ?>
-                    <p><?php echo esc_html__('No buildings found.', 'pera-portal'); ?></p>
-                <?php endif; ?>
-            </div>
-        </div>
-    </section>
+        <div data-sales-desk data-inline="<?php echo esc_attr($pages[$page]); ?>"></div>
+    <?php else : ?>
+        <div id="po-message" role="status"></div>
+        <div id="po-panel"><noscript>Enable JavaScript to use the sales office.</noscript></div>
+    <?php endif; ?>
 </main>
-<?php
-wp_reset_postdata();
-get_footer();
+<?php pera_office_footer();
