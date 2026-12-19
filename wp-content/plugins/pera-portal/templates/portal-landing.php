@@ -20,6 +20,7 @@ $building_query = new WP_Query([
     'order' => 'ASC',
 ]);
 
+pera_desk_assets();
 get_header();
 ?>
 <main id="content" class="site-main pera-portal-landing">
@@ -30,6 +31,7 @@ get_header();
         </div>
     </section>
 
+    <div class="container" data-sales-desk></div>
     <section class="portal-selector" aria-label="<?php echo esc_attr__('Project selector', 'pera-portal'); ?>">
         <div class="portal-shell">
             <div class="portal-selector-card">

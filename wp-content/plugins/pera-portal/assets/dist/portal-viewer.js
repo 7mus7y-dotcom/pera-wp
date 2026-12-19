@@ -497,6 +497,33 @@
     }
 
 
+    // Client selection is explicit and lasts only for the current viewer document.
+    // Never include a client identifier or contact details in a comparison URL.
+    let deskClient = null;
+    const deskHost = root.querySelector('[data-sales-desk]');
+    if (deskHost) {
+        deskHost.viewer = {
+            units: () => [...selectedIds].map(Number),
+            select(client) {
+                deskClient = client;
+                legacyCodes = [];
+                selectedIds.clear();
+                shortlist.clear();
+                for (const id of client?.shortlist || []) selectedIds.add(String(id));
+                compareContainer.hidden = true;
+                syncShortlist();
+                refreshComparison();
+                if (selectedUnit) renderDetails(selectedUnit);
+            },
+            reload(client) {
+                if (deskClient?.id === client.id) {
+                    const quoteName = deskClient.name;
+                    deskClient = client;
+                    if (selectedUnit && client.name !== quoteName) renderDetails(selectedUnit);
+                }
+            }
+        };
+    }
     function getCurrentShareUrl() {
         return window.location.href;
     }
@@ -780,6 +807,15 @@
             + '<label>Client Phone <input name="client_phone" type="text"></label>'
             + '<button type="submit" class="button-like">Create Client Quote</button>';
 
+        const quoteClient = deskClient;
+        if (quoteClient) {
+            form.elements.client_name.value = quoteClient.name;
+            form.elements.client_name.readOnly = true;
+            for (const name of ['client_email','client_phone']) form.elements[name].closest('label').remove();
+            const hint = document.createElement('small');
+            hint.textContent = 'The client name will appear on the shared quote. Desk contact details stay private.';
+            form.elements.client_name.after(hint);
+        }
         const priceInput = form.querySelector('input[name="quoted_price"]');
         const currencyInput = form.querySelector('input[name="currency"]');
         const result = document.createElement('div');
@@ -798,6 +834,26 @@
                 other.setAttribute('aria-pressed',String(other === button));
             }
             result.textContent = '';
+            panel.querySelector('[data-log-plan]')?.remove();
+            if (quoteClient && deskHost?.recordPlan) {
+                const log = bookingText('button','Log discussion for ' + quoteClient.name);
+                log.type = 'button';
+                log.dataset.logPlan = '';
+                log.onclick = async () => {
+                    log.disabled = true;
+                    const terms = [unit.unit_code + ' (#' + unit.id + ')', plan.label,
+                        'Total ' + money(plan.total_minor/100,plan.currency), 'Upfront ' + money(plan.deposit_minor/100,plan.currency),
+                        plan.months + ' monthly payments', (plan.discount_bp/100) + '% discount'];
+                    try {
+                        await deskHost.recordPlan(quoteClient.id,terms.join(' · '));
+                        log.textContent = 'Discussion recorded';
+                    } catch (error) {
+                        log.textContent = 'Check activity before retrying';
+                        log.disabled = false;
+                    }
+                };
+                panel.append(log);
+            }
             submit.disabled = false;
         }
         async function loadOffers() {
@@ -846,6 +902,7 @@
             const fd = new FormData(form);
             const payload = {
                 unit_id: unit.id,
+                desk_client: Number(quoteClient?.id || 0),
                 payment_revision: revision,
                 quoted_price: Number(fd.get('quoted_price') || 0),
                 currency: String(fd.get('currency') || ''),
@@ -1023,6 +1080,7 @@
             button.onclick = async () => {
                 const input = {operation,unit_id:unit.id,unit_code:unit.unit_code,price:unit.price,currency:unit.currency};
                 if (live) input.event_id = live.id;
+                if (operation === 'hold' && deskClient) input.desk_client = Number(deskClient.id);
                 for (const el of panel.querySelectorAll('input')) input[el.name] = el.value.trim();
                 const buttons = panel.querySelectorAll('button');
                 buttons.forEach(el => {el.disabled = true;});
@@ -1045,8 +1103,11 @@
             panel.append(button);
         }
         if (!live && data.status === 'available') {
-            field('client_ref','Client reference or CRM ID',100);
-            panel.append(bookingText('small','Use a reference only. Keep contact details in your client system.'));
+            if (deskClient) panel.append(bookingText('p','Client · ' + deskClient.name));
+            else {
+                field('client_ref','Client reference or CRM ID',100);
+                panel.append(bookingText('small','Choose a Sales desk client to link this hold, or enter a reference only.'));
+            }
             action('hold','Hold for ' + data.hours + ' hours');
         } else if (live) {
             const held = live.event === 'held';

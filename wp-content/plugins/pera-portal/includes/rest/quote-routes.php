@@ -20,7 +20,17 @@ function pera_portal_rest_create_quote(WP_REST_Request $request)
         return new WP_Error('pera_portal_quote_unit_required', __('A unit is required.', 'pera-portal'), ['status' => 400]);
     }
 
-    $snapshot_result = pera_portal_quote_build_snapshot($unit_id, $request->get_params());
+    $client_id = absint($request->get_param('desk_client'));
+    $params = $request->get_params();
+    if ($client_id) {
+        $client = pera_desk_client($client_id);
+        if (!$client) return pera_desk_error('Client unavailable.',404);
+        $params['client_name'] = $client['name'];
+        // Never publish contact details pulled from the sales desk.
+        $params['client_phone'] = '';
+        $params['client_email'] = '';
+    }
+    $snapshot_result = pera_portal_quote_build_snapshot($unit_id, $params);
     if (is_wp_error($snapshot_result)) {
         return $snapshot_result;
     }
@@ -64,6 +74,8 @@ function pera_portal_rest_create_quote(WP_REST_Request $request)
         return $quote_post;
     }
 
+    if ($client_id) update_post_meta($quote_post->ID, '_pera_quote_desk_client', $client_id);
+
     return rest_ensure_response([
         'quote_id' => (int) $quote_post->ID,
         'quote_reference' => $reference,
@@ -100,6 +112,7 @@ function pera_portal_register_quote_rest_routes()
         'permission_callback' => 'pera_portal_quote_user_can_create',
         'args' => [
             'unit_id' => ['required' => true, 'type' => 'integer', 'sanitize_callback' => 'absint'],
+            'desk_client' => ['type'=>'integer','minimum'=>0],
             'payment_revision' => ['required' => false, 'type' => 'string'],
             'quoted_price' => ['required' => true, 'type' => 'number'],
             'currency' => ['required' => true, 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field'],

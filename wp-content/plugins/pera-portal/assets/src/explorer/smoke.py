@@ -80,7 +80,7 @@ def handle(route):
   f=path.split('floor_id=')[1][0]
   return route.fulfill(content_type='image/svg+xml',body='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 30">'+''.join(f'<rect id="A{f}{i}" width="28" height="28" x="{30*i}"/>' for i in range(4))+'</svg>')
  return route.fulfill(path=plugin/'assets/dist'/path)
-with sync_playwright() as p:
+def run_smoke(p):
  for width in (1360,820,390,400):
   b=p.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']+(['--disable-webgl'] if width==400 else []))
   page=b.new_page(viewport={'width':width,'height':900},has_touch=width<900)
@@ -259,3 +259,7 @@ with sync_playwright() as p:
   finally:
    print(errors,q('.pp3-switch span').text_content())
    b.close()
+
+if __name__ == '__main__':
+ with sync_playwright() as p:
+  run_smoke(p)
