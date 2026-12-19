@@ -13,6 +13,7 @@ function pera_portal_set_script_config(array $config)
 {
     if (pera_portal_current_user_can_access()) {
         $config['shortlist_scope'] = get_current_blog_id() . '-' . get_current_user_id();
+        pera_desk_assets();
         $config['reservations'] = true;
         $config['buildings'] = [];
         $on_building_page = !is_admin() && get_query_var('pera_portal_page') === 'building';

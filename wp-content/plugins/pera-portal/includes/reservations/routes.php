@@ -63,6 +63,15 @@ function pera_portal_booking_write(WP_REST_Request $request)
         return pera_portal_booking_error('Invalid action.',400);
     }
     $id = absint($request->get_param('unit_id'));
+    if ($input['operation'] === 'hold') {
+        $client_id = absint($request->get_param('desk_client'));
+        if ($client_id) {
+            if (!pera_desk_client($client_id)) return pera_desk_error('Client unavailable.',404);
+            $input['client_ref'] = 'PORTAL:' . $client_id;
+        } elseif (preg_match('/^portal:/i',pera_portal_booking_text($input,'client_ref',100))) {
+            return pera_desk_error('Choose the client in Sales desk to link a reservation.');
+        }
+    }
     $result = pera_portal_booking_transaction($id,$input,get_current_user_id(),pera_portal_booking_manager());
     if (is_wp_error($result)) return $result;
     return rest_ensure_response(['event_id'=>$result]);
@@ -83,6 +92,7 @@ add_action('rest_api_init', static function () {
             'permission_callback'=>'pera_portal_rest_permission_staff',
             'args'=>[
                 'unit_id'=>['type'=>'integer','minimum'=>1,'required'=>true],
+                'desk_client'=>['type'=>'integer','minimum'=>0],
                 'event_id'=>['type'=>'integer','minimum'=>1],
             ],
         ],

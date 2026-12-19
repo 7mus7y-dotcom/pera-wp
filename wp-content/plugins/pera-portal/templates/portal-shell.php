@@ -24,6 +24,7 @@ if (!defined('ABSPATH')) {
 <section class="section section-soft pera-portal-viewer-wrap">
     <div class="container">
         <div id="pera-portal-root" class="pera-portal-shell">
+            <div data-sales-desk></div>
             <div class="pp-buildings" hidden>
                 <label>Building <select data-building></select></label>
                 <button type="button" data-jump disabled>Compare shortlisted units</button>
