@@ -83,7 +83,7 @@ function pera_desk_field($data,$key,$max)
     return sanitize_text_field($value);
 }
 
-function pera_desk_profile($input,$old)
+function pera_desk_profile($input,$old,$configured_owner=false)
 {
     $data = [];
     foreach (['name'=>150,'email'=>190,'phone'=>40,'source'=>100,'campaign'=>120,'stage'=>32] as $key=>$limit) {
@@ -91,15 +91,18 @@ function pera_desk_profile($input,$old)
         if ($data[$key] === null) return pera_desk_error('Check the length and format of ' . $key . '.');
     }
     if ($data['name']==='' || (!$data['email'] && !$data['phone'])) return pera_desk_error('Enter a name and either email or phone.');
-    if ($data['email'] && !is_email($data['email'])) return pera_desk_error('Enter a valid email address.');
+    if ($data['email']!=='' && !is_email($data['email'])) return pera_desk_error('Enter a valid email address.');
     $data['phone'] = preg_replace('/[\s().-]/','',$data['phone']);
-    if (($data['phone'] || !$data['email']) && !preg_match('/^\+?[0-9]{6,18}$/D',$data['phone'])) {
+    if ($data['phone']!=='' && !preg_match('/^\+?[0-9]{6,18}$/D',$data['phone'])) {
         return pera_desk_error('Enter a valid phone number including country code.');
     }
     if (!in_array($data['stage'],pera_desk_stages(),true)) return pera_desk_error('Invalid pipeline stage.');
     $owner = (int) ($old['advisor'] ?? get_current_user_id());
+    if (isset($input['advisor']) && !filter_var($input['advisor'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])) {
+        return pera_desk_error('Invalid advisor assignment.',403);
+    }
     $data['advisor'] = isset($input['advisor']) ? absint($input['advisor']) : $owner;
-    if ($data['advisor'] !== $owner && (!pera_desk_manager() || !$data['advisor'] ||
+    if ($data['advisor'] !== $owner && ((!$configured_owner && !pera_desk_manager()) || !$data['advisor'] ||
         !is_user_member_of_blog($data['advisor']) || !pera_portal_user_can_access($data['advisor']))) {
         return pera_desk_error('Invalid advisor assignment.',403);
     }
@@ -121,27 +124,33 @@ function pera_desk_apply($input)
     global $wpdb;
     [$clients,$activity] = pera_desk_tables();
     $op = $input['operation'] ?? '';
+    if (in_array($op,['resolve','seen'],true)) return pera_desk_review($input);
+    if ($op==='create' && empty($input['id'])) return pera_desk_receive($input,false);
     $id = absint($input['id'] ?? 0);
     $old = $id ? pera_desk_client($id,true) : null;
-    if (!$old && ($op !== 'create' || $id)) return pera_desk_error('Client unavailable.',404);
+    if (!$old) return pera_desk_error('Client unavailable.',404);
     $now = time();
     $changes = ['updated_at'=>$now];
     if ($old) $changes['revision'] = (int) $old['revision']+1;
     if (in_array($op,['edit','shortlist'],true) && (int) ($input['revision'] ?? 0) !== (int) $old['revision']) {
         return pera_desk_error('This record changed. Reopen the client before saving.',409);
     }
-    if ($op === 'create' || $op === 'edit') {
-        if ($op==='create' && $old) return pera_desk_error('Invalid client.');
+    if ($op === 'edit') {
         $data = pera_desk_profile($input,$old);
         if (is_wp_error($data)) return $data;
-        $changes += $data;
-        if (!$old) {
-            $changes += ['created_at'=>$now,'shortlist'=>'[]'];
-            if ($wpdb->insert($clients,$changes)!==1) throw new RuntimeException();
-            $id = (int) $wpdb->insert_id;
-            pera_desk_event($id,'Created',$data['stage'] . ' · ' . pera_desk_label($data['advisor']));
-            return $id;
+        if (($data['email']!==$old['email'] || $data['phone']!==$old['phone']) && pera_desk_matches($data,$id)) {
+            return pera_desk_error('Contact information overlaps another record. Ask a manager to review.',409);
         }
+        $previous=pera_desk_details($id);
+        $details=pera_desk_preferences($input,$previous);
+        if (is_wp_error($details)) return $details;
+        if ($previous!==$details) {
+            pera_desk_save_details($id,$details);
+            if (($previous['marketing_consent'] ?? '')!==($details['marketing_consent'] ?? '')) {
+                pera_desk_event($id,'Marketing consent',($details['marketing_consent'] ?? 'Unknown').' · '.($details['consent_reference'] ?? ''));
+            }
+        }
+        $changes += $data;
         if ($old['stage'] !== $data['stage']) pera_desk_event($id,'Stage',$old['stage'].' → '.$data['stage']);
         if ((int) $old['advisor'] !== $data['advisor']) {
             pera_desk_event($id,'Assigned',pera_desk_label($old['advisor']).' → '.pera_desk_label($data['advisor']));
@@ -185,12 +194,32 @@ function pera_desk_apply($input)
 
 function pera_desk_write($request)
 {
+    $input=$request->get_json_params();
+    if (($input['operation'] ?? '')==='check') {
+        $phone=preg_replace('/[\s().-]/','',pera_desk_field($input,'phone',40) ?? '');
+        $email=pera_desk_field($input,'email',190);
+        $matches=[];
+        if (preg_match('/^\+?[0-9]{6,18}$/D',$phone) || ($email && is_email($email))) {
+            foreach (pera_desk_matches(['email'=>$email ?? '','phone'=>$phone],0,false) as $row) {
+                if (pera_desk_manager() || (int)$row['advisor']===get_current_user_id()) {
+                    $matches[]=['id'=>$row['id'],'name'=>$row['name']];
+                }
+            }
+        }
+        return pera_desk_response(['matches'=>$matches]);
+    }
+    return pera_desk_transaction($request,false);
+}
+
+function pera_desk_transaction($request,$external)
+{
     global $wpdb;
     $input = $request->get_json_params();
     if (!is_array($input)) return pera_desk_error('Expected a client record.');
     if ($wpdb->query('START TRANSACTION')===false) return pera_desk_error('Client storage unavailable.',503);
     try {
-        $id = pera_desk_apply($input);
+        if ($external || in_array($input['operation'] ?? '',['create','edit','resolve','seen'],true)) pera_desk_lead_lock();
+        $id = $external ? pera_desk_receive($input,true) : pera_desk_apply($input);
         if (is_wp_error($id)) {
             $wpdb->query('ROLLBACK');
             return $id;
@@ -200,5 +229,5 @@ function pera_desk_write($request)
         $wpdb->query('ROLLBACK');
         return pera_desk_error('Could not save the client. Refresh the record before retrying.',503);
     }
-    return pera_desk_response(['id'=>$id]);
+    return pera_desk_response(is_array($id) ? $id : ['id'=>$id]);
 }

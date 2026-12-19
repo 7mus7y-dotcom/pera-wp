@@ -68,3 +68,9 @@
     [data-sales-desk] :is(input,textarea,select) {font-size:16px}
 }
 @media print {[data-sales-desk] {display:none!important}}
+[data-sales-desk] .pd-profile,[data-sales-desk] .pd-match {grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+[data-sales-desk] .pd-profile {padding:12px 14px;border:1px solid var(--pd-line);border-radius:10px;margin-bottom:6px}
+[data-sales-desk] .pd-profile summary {font-weight:650;cursor:pointer;color:var(--pd-brand)}
+[data-sales-desk] .pd-profile[open] summary {margin-bottom:12px}
+[data-sales-desk] .pd-match:empty {display:none}
+[data-sales-desk] .pd-match:not(:empty) {padding:12px;background:#fff5df;color:#624616;border-radius:8px}

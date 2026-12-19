@@ -14,6 +14,13 @@ function pera_desk_enrich($client)
     [, $activity] = pera_desk_tables();
     $id = (int) $client['id'];
     $client['shortlist'] = json_decode($client['shortlist'],true) ?: [];
+    [, $leads]=pera_desk_lead_tables();
+    $client['details']=pera_desk_details($id);
+    $client['enquiries']=$wpdb->get_results($wpdb->prepare(
+        "SELECT id,received,payload,seen FROM $leads WHERE client=%d ORDER BY id DESC LIMIT 100",$id
+    ),ARRAY_A);
+    foreach ($client['enquiries'] as &$enquiry) $enquiry['payload']=json_decode($enquiry['payload'],true);
+    unset($enquiry);
     $client['owner'] = pera_desk_label($client['advisor']);
     $client['units'] = [];
     $client['viewer_url'] = '';
@@ -96,7 +103,7 @@ function pera_desk_read($request)
         WHERE $scope AND a.done_at=0 AND a.due_at>0 ORDER BY a.due_at ASC LIMIT 100", ARRAY_A);
     $owners = [];
     foreach ($reports as $row) $owners[$row['advisor']] = pera_desk_label($row['advisor']);
-    return pera_desk_response(['rows'=>array_slice($rows,0,25),'more'=>count($rows)>25,'reports'=>$reports,'agenda'=>$agenda,'owners'=>$owners]);
+    return pera_desk_response(pera_desk_inbox($advisor)+['rows'=>array_slice($rows,0,25),'more'=>count($rows)>25,'reports'=>$reports,'agenda'=>$agenda,'owners'=>$owners]);
 }
 
 add_action('rest_api_init', static function () {

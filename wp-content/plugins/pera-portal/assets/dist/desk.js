@@ -97,7 +97,7 @@
         const ticket = serial;
         try {
             const result = await api(payload,true);
-            if (ticket === serial) await callback(result.id);
+            if (ticket === serial) await callback(result.id,result);
         } catch (error) {
             if (ticket === serial) notice.textContent = error.message;
         } finally {
@@ -120,6 +120,98 @@
         form.append(save);
         form.onsubmit = e => {e.preventDefault();callback(Object.fromEntries(new FormData(form)));};
     }
+    const profileGroups = [
+        ['Customer',[
+            ['nationality','Nationality'],['residence','Country of residence'],['language','Preferred language'],
+            ['temperature','Lead temperature',['Hot','Warm','Cold']]
+        ]],
+        ['Apartment requirements',[
+            ['layout','Apartment type'],['block','Preferred block'],['floor_min','Minimum floor'],['floor_max','Maximum floor'],
+            ['net_min','Minimum net area (m²)'],['view','Preferred view'],['orientation','Orientation'],
+            ['balcony','Balcony',['Yes','No']],['terrace','Terrace',['Yes','No']]
+        ]],
+        ['Purchase',[
+            ['budget_min','Minimum budget'],['budget_max','Maximum budget'],['currency','Currency',['TRY','USD','EUR','GBP']],
+            ['payment','Payment preference',['Cash','Instalments','Flexible']],['purpose','Purpose',['Investment','Own use','Both']],
+            ['citizenship','Citizenship required',['Yes','No']],['purchase_timing','Purchase timeframe']
+        ]],
+        ['Attribution and consent',[
+            ['medium','Marketing medium'],['ad','Advertisement'],['creative','Creative'],
+            ['marketing_consent','Marketing consent',['Granted','Declined','Withdrawn']],['consent_reference','Consent date and evidence']
+        ]]
+    ];
+    function profileForm(form,client) {
+        for (const [heading,fields] of profileGroups) {
+            const section=node('details','','pd-profile');
+            section.append(node('summary',heading));
+            const body=node('div','','pd-form');
+            for (const [key,label,choices] of fields) {
+                const input=field(body,label,key,client.details?.[key]??'',choices?'select':'text',
+                    choices?[['','Unspecified'],...choices]:[]);
+                if (!choices) input.maxLength=180;
+            }
+            section.append(body);
+            form.append(section);
+        }
+    }
+    function profileText(details) {
+        return profileGroups.flatMap(([,fields])=>fields.filter(([k])=>details?.[k])
+            .map(([k,label])=>label+': '+details[k])).join(' · ');
+    }
+    function enquiryText(p) {
+        return [[p.name,p.phone,p.email,p.source,p.campaign].filter(Boolean).join(' · '),profileText(p.details),p.message].filter(Boolean).join('\n');
+    }
+    function inbox(body,data) {
+        for (const entry of data.review||[]) {
+            const card=node('section','','pd-box');
+            card.append(node('strong','Manager review · '+date(entry.received)),node('p',enquiryText(entry.payload)));
+            for (const match of entry.matches) {
+                const candidate=match.name+' #'+match.id+' · '+match.owner;
+                card.append(node('p',[match.phone,match.email].filter(Boolean).join(' · ')),
+                    group(button(candidate,()=>detail(match.id)),button('Link enquiry to #'+match.id,()=>{
+                        if (confirm('Link this enquiry to '+candidate+' and keep the current owner?')) {
+                            write({operation:'resolve',enquiry:entry.id,id:match.id},detail);
+                        }
+                    })));
+            }
+            if (!entry.matches.length) card.append(node('p','Contact details changed. Check the original records before linking.'));
+            body.append(card);
+        }
+        if (!data.inbox?.length) return;
+        const alerts=node('details','','pd-profile');
+        alerts.append(node('summary','Unread enquiries · '+data.inbox.length+(data.inbox.length===30?'+':'')));
+        for (const item of data.inbox) {
+            alerts.append(group(button(item.name+' · '+date(item.received),()=>detail(item.client)),
+                button('Mark read',()=>write({operation:'seen',id:item.client,enquiry:item.id},dashboard))));
+        }
+        body.append(alerts);
+    }
+    function watchContact(form,client) {
+        const hint=node('div','','pd-match');
+        hint.setAttribute('role','status');
+        form.append(hint);
+        let pending=0,wait;
+        function changed() {
+            clearTimeout(wait);
+            const ticket=++pending;
+            hint.replaceChildren();
+            const phone=form.elements.phone.value, email=form.elements.email.value;
+            if (!email.includes('@') && phone.replace(/\D/g,'').length<6) return;
+            wait=setTimeout(async ()=>{
+                try {
+                    const check=await api({operation:'check',phone,email},true);
+                    if (!hint.isConnected || ticket!==pending) return;
+                    const matches=check.matches.filter(m=>Number(m.id)!==Number(client.id));
+                    if (!matches.length) return;
+                    hint.append(node('p',client.id?'Another client uses these details.':'Matching client found. Saving will record a new enquiry or send it for review.'));
+                    for (const m of matches) hint.append(button('Open '+m.name+' #'+m.id,()=>detail(m.id)));
+                } catch (_) {
+                    if (ticket===pending) hint.textContent='Live check unavailable. Contacts will be checked on save.';
+                }
+            },350);
+        }
+        form.elements.phone.oninput=form.elements.email.oninput=changed;
+    }
     function edit(client = {}) {
         reset(client.id ? 'Edit client' : 'New lead');
         main.append(button('Back',() => client.id ? detail(client.id) : dashboard()));
@@ -135,9 +227,20 @@
             if (client.id && !advisors.some(([id]) => String(id) === String(client.advisor))) advisors.push([client.advisor,client.owner]);
             field(form,'Advisor','advisor',client.advisor || cfg.user,'select',advisors);
         }
+        watchContact(form,client);
+        if (!client.id) field(form,'Enquiry message','message','','textarea').maxLength=4000;
+        profileForm(form,client);
         submit(form,client.id ? 'Save changes' : 'Create lead',values => write({
             ...values,operation:client.id ? 'edit' : 'create',id:client.id,revision:client.revision
-        },detail));
+        },async (id,result)=>{
+            if (result.outcome==='review') {
+                reset('Sent for manager review');
+                main.append(node('p','The enquiry was saved for review. No client was reassigned.'),button('Back to clients',dashboard));
+                return;
+            }
+            await detail(id);
+            if (result.outcome==='repeat') notice.textContent='Repeat enquiry attached. Original profile retained.';
+        }));
         main.append(form);
     }
     function taskActions(item, after) {
@@ -212,7 +315,19 @@
             const info = node('section','','pd-box');
             info.append(node('strong',[c.stage,c.owner,c.source,c.campaign].filter(Boolean).join(' · ')),
                 node('p',[c.phone,c.email].filter(Boolean).join(' · ')),controls);
+            if (profileText(c.details)) info.append(node('p',profileText(c.details)));
             main.append(info);
+            if (c.enquiries?.length) {
+                const history=node('details','','pd-profile');
+                history.append(node('summary','Enquiry history · '+c.enquiries.length));
+                for (const e of c.enquiries) {
+                    const card=node('article','','pd-box');
+                    card.append(node('strong',date(e.received)),node('p',enquiryText(e.payload)));
+                    if (!Number(e.seen)) card.append(button('Mark read',()=>write({operation:'seen',id:c.id,enquiry:e.id},detail)));
+                    history.append(card);
+                }
+                main.append(history);
+            }
             const columns = node('div','','pd-columns');
             const left = node('section'), right = node('section');
             left.append(node('h3','Notes and scheduling'),activityForm(c),
@@ -320,6 +435,7 @@
                     }
                     return;
                 }
+                if (!q && !stage) inbox(body,data);
                 const pipeline=group();
                 pipeline.classList.add('pd-stages');
                 for (const name of ['',...stages]) {
