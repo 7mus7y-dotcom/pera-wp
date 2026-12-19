@@ -109,6 +109,11 @@ nocache_headers();
         }
         @media print {.pera-quote-page{padding:0}.pera-quote-header,.pera-quote-section{page-break-inside:avoid;box-shadow:none}}
         @media (max-width: 640px) {.pera-quote-header h1{font-size:28px}.pera-quote-price{font-size:34px}}
+        .pera-quote-payments table{width:100%;border-collapse:collapse;text-align:left}
+        .pera-quote-payments th,.pera-quote-payments td{padding:8px;border-bottom:1px solid #ddd}
+        .pera-quote-payments tr>:last-child{text-align:right}
+        .pera-quote-payments tr{break-inside:avoid}
+        @media print{.pera-quote-section.pera-quote-payments{page-break-inside:auto}}
     </style>
 </head>
 <body <?php body_class('pera-quote-public-page'); ?>>
@@ -131,6 +136,39 @@ nocache_headers();
             <div class="pera-quote-price"><?php echo esc_html($price_display); ?></div>
             <p class="pera-quote-validity"><strong><?php esc_html_e('Valid Until', 'pera-portal'); ?></strong> <?php echo esc_html($expires_gmt !== '' ? $expires_gmt . ' GMT' : '—'); ?></p>
         </section>
+
+        <?php if (!empty($payload['payment_plan']) && is_array($payload['payment_plan'])) :
+            $terms = $payload['payment_plan'];
+            $amount = static function ($minor) use ($price_currency) {
+                return number_format($minor / 100, 2) . ' ' . $price_currency;
+            };
+            ?>
+            <section class="pera-quote-section pera-quote-payments">
+                <h2><?php echo esc_html($terms['label']); ?></h2>
+                <table>
+                    <tbody>
+                        <tr><th scope="row">List price</th><td><?php echo esc_html($amount($terms['list_minor'])); ?></td></tr>
+                        <tr><th scope="row">Discount (<?php echo esc_html($terms['discount_bp'] / 100); ?>%)</th><td><?php echo esc_html($amount($terms['discount_minor'])); ?></td></tr>
+                        <tr><th scope="row">Final price</th><td><?php echo esc_html($amount($terms['total_minor'])); ?></td></tr>
+                        <tr><th scope="row">Upfront (<?php echo esc_html($terms['deposit_bp'] / 100); ?>%)</th><td><?php echo esc_html($amount($terms['deposit_minor'])); ?></td></tr>
+                        <?php if ($terms['months']) : ?>
+                            <tr><th scope="row">Remaining balance</th><td><?php echo esc_html($amount($terms['balance_minor'])); ?></td></tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+                <?php if ($terms['months']) : ?>
+                    <p>Monthly instalments start one month after the upfront payment.</p>
+                    <table>
+                        <thead><tr><th scope="col">Month</th><th scope="col">Amount due</th></tr></thead>
+                        <tbody>
+                            <?php foreach ($terms['instalments'] as $i => $payment) : ?>
+                                <tr><th scope="row"><?php echo (int) $i + 1; ?></th><td><?php echo esc_html($amount($payment)); ?></td></tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php endif; ?>
+            </section>
+        <?php endif; ?>
 
         <section class="pera-quote-section pera-quote-grid">
             <p><strong><?php esc_html_e('Floor', 'pera-portal'); ?>:</strong> <?php echo esc_html((string) ($payload['floor_label'] ?? '-')); ?></p>

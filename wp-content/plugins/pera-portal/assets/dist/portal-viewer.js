@@ -286,7 +286,7 @@
         line('Layout', u => u.unit_type);
         line('Price', u => money(u.price,u.currency));
         line('Price / m²', u => money(u.price_per_sqm,u.currency));
-        line('Payment options', u => u.payment_options);
+        line('Payment options', offerComparison);
         line('Status', u => u.status);
         line('Gross m²', u => u.gross_size);
         line('Net m²', u => u.net_size);
@@ -679,6 +679,57 @@
         countsContainer.textContent = 'Current floor · Total units: ' + unitsData.length + ' (Visible: ' + visibleTotal + ') · Available: ' + totals.available + ' · Reserved: ' + totals.reserved + ' · Sold: ' + totals.sold;
     }
 
+    const paymentNumber = new Intl.NumberFormat('en-GB', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+    function paymentCard(plan, choose) {
+        const card = document.createElement('section');
+        card.className = 'pp-payment';
+        const amount = minor => paymentNumber.format(minor / 100) + ' ' + plan.currency;
+        const heading = document.createElement('strong');
+        heading.textContent = plan.label;
+        card.append(heading);
+        function row(label, value, parent = card) {
+            const line = document.createElement('div');
+            const figure = document.createElement('b');
+            figure.textContent = value;
+            line.append(label, figure);
+            parent.append(line);
+        }
+        row('List price',amount(plan.list_minor));
+        row('Discount (' + plan.discount_bp / 100 + '%)',amount(plan.discount_minor));
+        row('Final price',amount(plan.total_minor));
+        row('Upfront (' + plan.deposit_bp / 100 + '%)',amount(plan.deposit_minor));
+        if (plan.months) {
+            row('Balance',amount(plan.balance_minor));
+            const details = document.createElement('details');
+            const summary = document.createElement('summary');
+            summary.textContent = plan.months + (plan.months === 1 ? ' monthly payment' : ' monthly payments');
+            details.append(summary);
+            plan.instalments.forEach((value, i) => row('Month ' + (i+1),amount(value),details));
+            const last = plan.instalments[plan.months-1];
+            const first = plan.instalments[0];
+            row('Monthly', first === last ? amount(first) : paymentNumber.format(last / 100) + ' – ' + amount(first));
+            card.append(details);
+        }
+        if (choose) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.setAttribute('aria-pressed','false');
+            button.textContent = 'Use ' + plan.label;
+            button.onclick = () => choose(plan,button);
+            card.append(button);
+        }
+        return card;
+    }
+
+    function offerComparison(unit) {
+        if (unit.payment_error) return unit.payment_error;
+        if (!unit.payment_plans?.length) return unit.payment_options;
+        const box = document.createElement('div');
+        unit.payment_plans.forEach(plan => box.append(paymentCard(plan)));
+        return box;
+    }
+
     async function createQuote(payload) {
         const response = await fetch(restBase + 'quotes', {
             method: 'POST',
@@ -690,7 +741,7 @@
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data && data.message ? data.message : 'Unable to create quote at this time.');
+            throw Object.assign(new Error(data.message || 'Unable to create quote at this time.'), {status:response.status});
         }
 
         return data;
@@ -731,23 +782,71 @@
 
         const priceInput = form.querySelector('input[name="quoted_price"]');
         const currencyInput = form.querySelector('input[name="currency"]');
-        if (priceInput && unit.price != null) {
-            priceInput.value = String(unit.price);
-        }
-        if (currencyInput && unit.currency) {
-            currencyInput.value = String(unit.currency);
-        }
-
         const result = document.createElement('div');
         result.className = 'pera-portal-quote-result';
 
+        const panel = document.createElement('div');
+        panel.className = 'pp-offers';
+        const submit = form.querySelector('[type=submit]');
+        let revision = '';
+        let submitting = false;
+        function choose(plan, button) {
+            revision = plan.revision;
+            priceInput.value = (plan.total_minor / 100).toFixed(2);
+            currencyInput.value = plan.currency;
+            for (const other of panel.querySelectorAll('[aria-pressed]')) {
+                other.setAttribute('aria-pressed',String(other === button));
+            }
+            result.textContent = '';
+            submit.disabled = false;
+        }
+        async function loadOffers() {
+            revision = '';
+            submit.disabled = true;
+            priceInput.readOnly = currencyInput.readOnly = true;
+            panel.textContent = 'Loading payment options…';
+            try {
+                const rows = await fetchJson('comparison?mode=' + mode + '&ids=' + unit.id);
+                const record = rows.find(row => Number(row.id) === Number(unit.id));
+                if (!record) throw Error('This unit is unavailable.');
+                if (record.payment_error) throw Error(record.payment_error);
+                const offers = record.payment_plans || [];
+                panel.replaceChildren();
+                priceInput.value = record.price ?? '';
+                currencyInput.value = record.currency || '';
+                if (!offers.length) {
+                    priceInput.readOnly = currencyInput.readOnly = false;
+                    submit.disabled = false;
+                    return;
+                }
+                const prompt = document.createElement('p');
+                prompt.textContent = 'Choose a plan for the client quote. Monthly payments start one month after the upfront payment.';
+                panel.append(prompt);
+                offers.forEach(plan => panel.append(paymentCard(plan,choose)));
+            } catch (error) {
+                panel.textContent = error.message || 'Payment options unavailable.';
+                const retry = document.createElement('button');
+                retry.type = 'button';
+                retry.textContent = 'Retry';
+                retry.onclick = loadOffers;
+                panel.append(retry);
+            }
+        }
+        wrap.append(panel);
+        loadOffers();
+
         form.addEventListener('submit', async function (event) {
             event.preventDefault();
+            if (submit.disabled || submitting) return;
+            submitting = true;
+            submit.disabled = true;
+            panel.inert = true;
             result.textContent = 'Creating quote…';
 
             const fd = new FormData(form);
             const payload = {
                 unit_id: unit.id,
+                payment_revision: revision,
                 quoted_price: Number(fd.get('quoted_price') || 0),
                 currency: String(fd.get('currency') || ''),
                 expires_at: String(fd.get('expires_at') || ''),
@@ -779,6 +878,11 @@
                 }
             } catch (error) {
                 result.textContent = String(error && error.message ? error.message : 'Unable to create quote at this time.');
+                if (error.status === 409) await loadOffers();
+            } finally {
+                submitting = false;
+                panel.inert = false;
+                submit.disabled = priceInput.readOnly && !revision;
             }
         });
 

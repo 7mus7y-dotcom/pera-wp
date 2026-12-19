@@ -100,6 +100,7 @@ function pera_portal_register_quote_rest_routes()
         'permission_callback' => 'pera_portal_quote_user_can_create',
         'args' => [
             'unit_id' => ['required' => true, 'type' => 'integer', 'sanitize_callback' => 'absint'],
+            'payment_revision' => ['required' => false, 'type' => 'string'],
             'quoted_price' => ['required' => true, 'type' => 'number'],
             'currency' => ['required' => true, 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field'],
             'expires_at' => ['required' => true, 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field'],

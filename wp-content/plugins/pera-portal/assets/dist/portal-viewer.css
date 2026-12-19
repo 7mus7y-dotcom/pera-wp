@@ -1516,3 +1516,30 @@ body.is-dark.pera-portal-page #pera-portal-root .pera-portal-topbar {
   #pera-portal-root .pera-portal-compare__table td {min-width:10rem}
 }
 @media print { #pera-portal-root :is(.pp-buildings,[data-save-id],[data-jump]) {display:none!important} }
+
+/* Approved payment options, shared by the comparison and quote form. */
+#pera-portal-root .pp-offers:empty {display:none}
+#pera-portal-root .pp-offers {margin-bottom:14px;font-size:.85rem;line-height:1.5}
+#pera-portal-root .pp-payment {
+    padding:12px;margin:8px 0;background:var(--portal-surface);
+    border:1px solid var(--portal-border);border-radius:10px;color:var(--portal-text);
+    font-size:.82rem;line-height:1.5;white-space:normal;overflow-wrap:anywhere;
+}
+#pera-portal-root .pp-payment strong {display:block;font-size:1rem;margin-bottom:6px}
+#pera-portal-root .pp-payment div {
+    display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 6px;padding:3px 0;
+}
+#pera-portal-root .pp-payment b {margin-left:auto;font-variant-numeric:tabular-nums}
+#pera-portal-root .pp-payment div:nth-of-type(3) {border-top:1px solid var(--portal-border);font-weight:700}
+#pera-portal-root .pp-payment summary {cursor:pointer;padding:6px 0;font-weight:600}
+#pera-portal-root .pp-payment details {max-height:220px;overflow:auto}
+#pera-portal-root .pp-offers button {
+    display:block;width:100%;cursor:pointer;margin-top:8px;min-height:40px;
+    border:1px solid var(--pera-portal-brand,#1f7a3f);color:var(--portal-text);
+    font:inherit;font-weight:600;background:var(--portal-surface);border-radius:8px;
+}
+#pera-portal-root .pp-offers button[aria-pressed=true] {
+    background:var(--pera-portal-brand,#1f7a3f);color:var(--pera-portal-brand-contrast,#fff);
+}
+#pera-portal-root .pera-portal-quote-form button:disabled {opacity:.55;cursor:default}
+#pera-portal-root .pera-portal-quote-form :is(label,input,textarea) {min-width:0;box-sizing:border-box;width:100%}
