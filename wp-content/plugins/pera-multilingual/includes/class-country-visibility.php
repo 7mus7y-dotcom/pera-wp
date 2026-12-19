@@ -3,6 +3,7 @@ defined( 'ABSPATH' ) || exit;
 
 /** One rule per original post ID, shared by all translated URLs. */
 final class Pera_ML_Country_Visibility {
+	const TYPES = array( 'post', 'property', 'page' );
 	const META = '_pera_country_rule';
 	private $geo;
 	private $rules;
@@ -52,11 +53,12 @@ final class Pera_ML_Country_Visibility {
 			$this->rules = $this->denied = null;
 		}
 		if ( null === $this->rules ) {
+			$types = implode( ',', array_fill( 0, count( self::TYPES ), '%s' ) );
 			$rows = $wpdb->get_results( $wpdb->prepare(
 				"SELECT pm.post_id, pm.meta_value FROM {$wpdb->postmeta} pm
 				INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
-				WHERE pm.meta_key = %s AND p.post_type IN ('post','property') AND p.post_status <> 'trash'",
-				self::META
+				WHERE pm.meta_key = %s AND p.post_type IN ($types) AND p.post_status <> 'trash'",
+				array_merge( array( self::META ), self::TYPES )
 			) );
 			if ( ! is_array( $rows ) || $wpdb->last_error ) wp_die( 'Service unavailable', '', array( 'response' => 503 ) );
 			$this->rules = $rows;
@@ -107,7 +109,8 @@ final class Pera_ML_Country_Visibility {
 	}
 
 	public function protect_single( $preempt, $query ) {
-		if ( ! $query->is_singular( array( 'post', 'property' ) ) ) return $preempt;
+		// WordPress treats the assigned posts page as an archive, even on its own URL.
+		if ( ! $query->is_posts_page && ! $query->is_singular( self::TYPES ) ) return $preempt;
 		$id = $query->get_queried_object_id();
 		if ( ! $this->visible( $id ) ) {
 			nocache_headers();
@@ -127,7 +130,8 @@ final class Pera_ML_Country_Visibility {
 		if ( ! $ids ) return;
 		// get_posts() normally suppresses SQL filters. Core ignores post__not_in with post__in.
 		if ( ! $query->get( 'suppress_filters' ) ) return;
-		if ( isset( $ids[ absint( $query->get( 'p' ) ) ] ) ) {
+		if ( isset( $ids[ absint( $query->get( 'p' ) ) ] ) || isset( $ids[ absint( $query->get( 'page_id' ) ) ] ) ) {
+			$query->set( 'page_id', 0 );
 			$query->set( 'p', 0 );
 			$query->set( 'post__in', array( 0 ) );
 			return;
@@ -179,7 +183,7 @@ final class Pera_ML_Country_Visibility {
 		if ( ! $this->blocked() ) return $response;
 		$route = $request->get_route();
 		$id = 0;
-		foreach ( array( 'post', 'property' ) as $type ) {
+		foreach ( self::TYPES as $type ) {
 			$object = get_post_type_object( $type );
 			if ( ! $object ) continue;
 			$base = '/' . ( $object->rest_namespace ?: 'wp/v2' ) . '/' . ( $object->rest_base ?: $type );

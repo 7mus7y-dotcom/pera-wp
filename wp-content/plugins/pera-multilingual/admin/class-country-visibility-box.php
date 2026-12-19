@@ -8,7 +8,7 @@ final class Pera_ML_Country_Visibility_Box {
 	}
 
 	public function boxes() {
-		add_meta_box( 'pera-country-visibility', 'Geographical visibility', array( $this, 'render' ), array( 'post', 'property' ), 'side', 'high' );
+		add_meta_box( 'pera-country-visibility', 'Geographical visibility', array( $this, 'render' ), Pera_ML_Country_Visibility::TYPES, 'side', 'high' );
 	}
 
 	public function render( $post ) {
@@ -27,6 +27,9 @@ final class Pera_ML_Country_Visibility_Box {
 					<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $mode, $value ); ?>><?php echo esc_html( $label ); ?></option>
 				<?php endforeach; ?>
 			</select>
+			<?php if ( 'page' === $post->post_type ) : ?>
+				<p class="description">Child pages have their own visibility settings.</p>
+			<?php endif; ?>
 			<div id="pera-country-list">
 				<p><input class="widefat" type="search" aria-label="Search countries" placeholder="Search countries or codes" autocomplete="off"></p>
 				<div style="max-height:175px;overflow:auto" tabindex="0" role="group" aria-label="Countries">
@@ -68,7 +71,7 @@ final class Pera_ML_Country_Visibility_Box {
 	}
 
 	public function save( $id, $post ) {
-		if ( ! in_array( $post->post_type, array( 'post', 'property' ), true )
+		if ( ! in_array( $post->post_type, Pera_ML_Country_Visibility::TYPES, true )
 			|| ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $id )
 			|| ! isset( $_POST['pera_country_nonce'], $_POST['pera_country_mode'] )
 			|| ! is_string( $_POST['pera_country_nonce'] )
