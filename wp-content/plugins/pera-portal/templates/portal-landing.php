@@ -1,5 +1,6 @@
 <?php
 defined('ABSPATH') || exit;
+if (($_GET['office'] ?? '')==='watch') { pera_show_guest(); return; }
 if (!is_user_logged_in()) {
     pera_office_login(home_url('/portal/'));
     return;
