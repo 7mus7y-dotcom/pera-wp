@@ -22,7 +22,11 @@ def handle(route):
         if req.method=='POST':
             data=req.post_data_json
             op=data['operation']
+            if op=='check':
+                return route.fulfill(json={'matches':[{'id':23,'name':'Existing'}] if data.get('email')=='existing@example.test' else []})
             if op=='create':
+                client['details']={k:data[k] for k in ['language','layout','budget_max','currency']}
+                client['enquiries']=[dict(id=3,received=1800000000,seen=0,payload=dict(source='Web',message=data['message']))]
                 client.update(data)
             elif op=='activity':
                 client['events'].append(dict(data,id=42,client=1,by='Alex',created_at=1800000000,due_at=data.get('due',0),done_at=0))
@@ -68,11 +72,22 @@ with sync_playwright() as pw:
         click('New lead')
         dialog.locator('[name=name]').fill('Ada')
         dialog.locator('[name=phone]').fill('+905551111111')
+        dialog.locator('[name=email]').fill('existing@example.test')
+        expect(dialog.get_by_role('button',name='Open Existing #23')).to_be_visible()
         dialog.locator('[name=email]').fill('ada@example.test')
+        dialog.locator('[name=message]').fill('Initial website enquiry')
+        dialog.get_by_text('Customer',exact=True).click()
+        dialog.locator('[name=language]').fill('Turkish')
+        dialog.get_by_text('Purchase',exact=True).click()
+        dialog.locator('[name=budget_max]').fill('550000')
+        dialog.locator('[name=currency]').select_option('USD')
         dialog.locator('[name=source]').fill('Web')
         dialog.locator('[name=stage]').select_option('Qualified')
         click('Create lead')
         expect(dialog.locator('a').first).to_have_attribute('href','https://wa.me/905551111111')
+        expect(dialog).to_contain_text('Preferred language: Turkish')
+        dialog.locator('summary').filter(has_text='Enquiry history').click()
+        expect(dialog.get_by_text('Web\nInitial website enquiry')).to_be_visible()
         dialog.locator('[name=kind]').select_option('Appointment')
         dialog.locator('[name=note]').fill('Discuss 3+1 units')
         dialog.locator('[name=when]').fill('2031-01-01T12:00')

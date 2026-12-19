@@ -109,6 +109,9 @@
         }
         if (desk.value) {
             const {reports,agenda:items} = desk.value;
+            const unread=desk.value.inbox?.length || 0, review=desk.value.review?.length || 0;
+            if (unread) agenda.append(link('Unread enquiries ('+unread+(unread===30?'+':'')+') →',section('clients'),'po-line'));
+            if (review) agenda.append(link('Review possible duplicates ('+review+(review===20?'+':'')+') →',section('clients'),'po-line'));
             const count = fn=>reports.reduce((n,row)=>n+(fn(row.stage)?Number(row.total):0),0);
             metric('Open leads',count(s=>!['Lost','Sold','Dormant'].includes(s)),'clients');
             metric('Proposals',count(s=>s==='Proposal'),'reports');
