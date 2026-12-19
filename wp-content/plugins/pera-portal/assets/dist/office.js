@@ -99,7 +99,121 @@
         panel.append(grid);
         if (!cfg.buildings.length) panel.append(el('p','No published buildings yet.'));
     }
+    function toggle(parent,label,checked) {
+        const wrap=el('label','','pr-toggle');
+        const control=el('input');
+        control.type='checkbox';
+        control.checked=checked;
+        wrap.append(control,document.createTextNode(label));
+        parent.append(wrap);
+        return control;
+    }
+    async function routing() {
+        const {users,settings:s,timezone,version}=await api('routing');
+        const form=el('form','','po-card');
+        form.append(el('h2','Assignment rules'),el('p','Route new enquiries by language and campaign. Equal matches rotate. Returning clients keep their advisor.'));
+        const switches=box('po-row');
+        const enabled=toggle(switches,'Automatic routing',s.enabled);
+        const reassign=toggle(switches,'Reassign unanswered leads once',s.reassign);
+        const fallback=field(switches,'Overflow advisor','fallback',s.fallback,'select',[[0,'Choose an advisor'],...users.map(u=>[u.id,u.name])]);
+        fallback.required=false;
+        form.append(switches,el('h2','Advisor availability'),
+            el('p','Choose On duty to receive leads. Enter comma-separated languages and campaigns. Leave a field blank to accept any value. Overflow receives unmatched leads.'));
+        const roster=box('pr-roster');
+        const team=users.map(u=>{
+            const member=s.team[u.id];
+            const row=box('po-row',el('strong',u.name));
+            const duty=field(row,'Availability','duty'+u.id,member?(member.available?'on':'off'):'out','select',
+                [['out','Outside rotation'],['on','On duty'],['off','Off duty']]);
+            const languages=field(row,'Languages','languages'+u.id,member?.languages||'');
+            const campaigns=field(row,'Campaigns','campaigns'+u.id,member?.campaigns||'');
+            languages.required=campaigns.required=false;
+            languages.placeholder='English, Turkish';
+            campaigns.placeholder='Launch, Search';
+            roster.append(row);
+            return {id:u.id,duty,languages,campaigns};
+        });
+        form.append(roster,el('h2','Response targets'),el('p','Minutes from receipt, in increasing order. Changes apply to future enquiries. Turning off reassignment pauses pending transfers.'));
+        const times=box('po-row');
+        const timers={};
+        for (const [key,title] of Object.entries({reminder:'Reminder',deadline:'Overdue',escalation:'Manager escalation',transfer:'Reassignment'})) {
+            const n=field(times,title,key,s[key],'number');
+            n.step='1'; n.min='1'; n.max='1440';
+            timers[key]=n;
+        }
+        const hours=box('po-row');
+        const limited=toggle(hours,'Count only office hours · '+timezone,s.hours);
+        const start=field(hours,'Opening time','start',s.start,'time');
+        const end=field(hours,'Closing time','end',s.end,'time');
+        const week=box('po-row');
+        const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((label,i)=>toggle(week,label,s.days.includes(i+1)));
+        form.append(times,hours,week);
+        save(form,'Save routing rules',async ()=>{
+            const data={version,enabled:enabled.checked,reassign:reassign.checked,fallback:Number(fallback.value),
+                hours:limited.checked,start:start.value,end:end.value,days:days.flatMap((d,i)=>d.checked?[i+1]:[]),
+                team:team.filter(m=>m.duty.value!=='out').map(m=>({id:m.id,available:m.duty.value==='on',
+                    languages:m.languages.value,campaigns:m.campaigns.value}))};
+            for (const key in timers) data[key]=Number(timers[key].value);
+            await api('routing',data);
+            await render('Routing rules saved');
+        });
+        panel.append(form);
+    }
+    let responseTimer;
+    function monitorResponses(draw,params=()=>({})) {
+        let serial=0;
+        async function refresh() {
+            const ticket=++serial;
+            try {
+                const result=await api('responses?'+new URLSearchParams(params()));
+                if (ticket===serial) draw(result);
+            } catch (error) { if (ticket===serial) draw(null,error.message); }
+        }
+        clearInterval(responseTimer);
+        responseTimer=setInterval(()=>{if (!document.hidden) refresh();},60000);
+        refresh();
+        return refresh;
+    }
+    function alertSummary() {
+        const area=box('po-card pr-summary');
+        area.setAttribute('role','status');
+        panel.append(area);
+        monitorResponses((data,error)=>{
+            if (!data) return area.replaceChildren(el('span',error,'po-error'));
+            area.replaceChildren(link('Response queue ('+data.total+') →',section('responses')));
+            for (const state of ['Escalated','Overdue','Reminder']) {
+                const count=data.counts[state];
+                if (count) area.append(el('strong',state+' · '+count,state==='Reminder'?'':'po-error'));
+            }
+        });
+    }
+    function responses() {
+        const controls=box('po-row'),list=box('po-card');
+        const search=field(controls,'Client or advisor','search','','search');
+        const state=field(controls,'Response status','state','','select',[['','All pending'],...['New','Reminder','Overdue','Escalated'].map(v=>[v,v])]);
+        let page=1,timer;
+        const refresh=monitorResponses((data,error)=>{
+            if (!data) {list.replaceChildren(el('p',error,'po-error'));return;}
+            if (!data.rows.length && page>1) {page=1;refresh();return;}
+            list.replaceChildren(el('small',data.total+' pending · Page '+page));
+            if (!data.rows.length) list.append(el('p','No pending enquiries match.'));
+            for (const row of data.rows) {
+                const client=link(row.name+' · #'+row.enquiry,section('clients')+'&client='+row.client);
+                const tag=el('strong',row.state,['Escalated','Overdue'].includes(row.state)?'po-error':'');
+                const owner=box('',el('strong',row.owner),el('small',Number(row.moved)?'Reassigned':row.reason));
+                list.append(box('po-line',client,owner,el('span','Due '+date(row.deadline)),tag));
+            }
+            if (page>1) list.append(button('Previous',()=>{page--;refresh();}));
+            if (page*50<data.total) list.append(button('Next',()=>{page++;refresh();}));
+        },()=>({q:search.value.trim(),state:state.value,page}));
+        search.oninput=()=>{page=1;clearTimeout(timer);timer=setTimeout(refresh,230);};
+        state.onchange=()=>{page=1;refresh();};
+        controls.append(button('Refresh',refresh));
+        list.append(el('p','Loading enquiries…'));
+        panel.append(el('p','Open the client to log a call, sent email or sent WhatsApp. Marking an enquiry read leaves the timer running. Updates every minute.'),controls,list);
+    }
     async function overview() {
+        alertSummary();
         const [desk,holds] = await Promise.allSettled([api('clients'),api('reservations')]);
         const stats = box('po-grid'), agenda = box('po-card',el('h2','Next follow-ups'));
         function metric(title,count,page) {
@@ -269,7 +383,7 @@
         panel.replaceChildren();
         message.textContent='Loading…';
         try {
-            await ({home:overview,buildings,inventory,plans,reservations,staff,settings})[cfg.page](ticket);
+            await ({home:overview,buildings,inventory,plans,reservations,staff,settings,routing,responses})[cfg.page](ticket);
             if (ticket===serial || cfg.page==='inventory') message.textContent=note;
         } catch (e) {
             if (ticket===serial) message.replaceChildren(e.message,button('Retry',()=>render()));

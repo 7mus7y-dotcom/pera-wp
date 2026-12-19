@@ -139,6 +139,7 @@ function pera_desk_assets()
     wp_localize_script('pera-sales-desk','PeraDeskConfig',[
         'url'=>rest_url(PERA_PORTAL_REST_NAMESPACE.'/clients'),'nonce'=>wp_create_nonce('wp_rest'),
         'scope'=>get_current_blog_id().'-'.get_current_user_id(),
+        'autoRoute'=>pera_desk_manager() && pera_routing_settings()['enabled'],
         'user'=>get_current_user_id(),'advisors'=>$advisors,'stages'=>pera_desk_stages(),
     ]);
 }

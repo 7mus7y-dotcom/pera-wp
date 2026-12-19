@@ -4,6 +4,9 @@ if (PHP_SAPI !== 'cli') exit;
 define('ABSPATH',__DIR__);
 define('ARRAY_A','ARRAY_A');
 function add_action(...$args) {}
+function add_filter(...$args) {}
+function wp_timezone(){return new DateTimeZone('Europe/Istanbul');}
+function get_option($key,$default=[]) {return $GLOBALS['options'][$key] ?? $default;}
 function check($ok) { if (!$ok) throw new Exception('Desk assertion failed on line '.debug_backtrace()[0]['line']); }
 function sanitize_text_field($s) { return trim(strip_tags($s)); }
 function sanitize_textarea_field($s) { return sanitize_text_field($s); }
@@ -40,7 +43,7 @@ class Request {
 }
 function rest_ensure_response($data){return new Request($data);}
 class FixtureDB {
-    public $prefix='wp_', $db, $insert_id, $last_error='', $fail=false;
+    public $users='wp_users', $prefix='wp_', $db, $insert_id, $last_error='', $fail=false;
     function __construct(){
         $this->db=new PDO('sqlite::memory:');
         $this->db->exec("CREATE TABLE wp_pera_desk_clients(id INTEGER PRIMARY KEY,advisor INTEGER,name TEXT,email TEXT,phone TEXT,stage TEXT,source TEXT,campaign TEXT,shortlist TEXT,revision INTEGER DEFAULT 1,created_at INTEGER,updated_at INTEGER);
@@ -48,6 +51,10 @@ class FixtureDB {
             CREATE TABLE wp_pera_desk_profiles(client INTEGER PRIMARY KEY,details TEXT);
             INSERT INTO wp_pera_desk_profiles VALUES(0,'{}');
             CREATE TABLE wp_pera_desk_enquiries(id INTEGER PRIMARY KEY,client INTEGER,actor INTEGER,received INTEGER,request_key TEXT UNIQUE,fingerprint TEXT,payload TEXT,seen INTEGER DEFAULT 0,reviewed_by INTEGER DEFAULT 0);
+            CREATE TABLE wp_pera_desk_responses(enquiry INTEGER PRIMARY KEY,client INTEGER,assigned INTEGER,pool TEXT,reason TEXT,
+                reminder INTEGER,deadline INTEGER,escalation INTEGER,transfer INTEGER,retry_at INTEGER,escalated_at INTEGER DEFAULT 0,moved INTEGER DEFAULT 0,replied INTEGER DEFAULT 0,responder INTEGER DEFAULT 0);
+            CREATE TABLE wp_users(ID INTEGER PRIMARY KEY,display_name TEXT);
+            INSERT INTO wp_users VALUES(7,'Alex'),(8,'Deniz'),(9,'Manager');
             CREATE TABLE bookings(id INTEGER PRIMARY KEY,unit_code TEXT,building_id INTEGER,event_type TEXT,created_at INTEGER,expires_at INTEGER,client_ref TEXT);
             INSERT INTO bookings VALUES (1,'A11',31,'held',32503680000,0,'PORTAL:1'),(2,'OLD',31,'held',1,2,'PORTAL:1');");
     }
@@ -79,6 +86,7 @@ class FixtureDB {
 }
 require __DIR__.'/../includes/desk/clients.php';
 require __DIR__.'/../includes/desk/intake.php';
+require __DIR__.'/../includes/desk/routing.php';
 require __DIR__.'/../includes/desk/api.php';
 function change($data){return pera_desk_write(new Request($data));}
 function read_clients($data=[]){return pera_desk_read(new Request($data));}
@@ -173,3 +181,67 @@ check(intake(['external_id'=>'partner1','phone'=>'+44123456789','email'=>'new@ex
 $actor=9;
 check(read_clients(['id'=>3])->params['advisor']==8);
 echo "Profile validation, repeat intake, retries, consent, scoping, conflict review and rollback passed.\n";
+
+// Phase 9B. The fixture calls the same intake, CRM activity and scheduled handlers.
+$config=pera_routing_settings();
+check(!$config['enabled'] && !$config['reassign']);
+check(is_wp_error(pera_routing_validate(['deadline'=>3]+$config)));
+$roster=[
+    ['id'=>7,'languages'=>'English, Turkish','campaigns'=>'Launch','available'=>true],
+    ['id'=>8,'languages'=>'English','campaigns'=>'','available'=>true],
+    ['id'=>9,'languages'=>'','campaigns'=>'Launch','available'=>true],
+];
+$config=pera_routing_validate(['enabled'=>true,'reassign'=>true,'fallback'=>9,'team'=>$roster]+$config);
+check(!is_wp_error($config));
+$input=['campaign'=>'launch','details'=>['language'=>'ENGLISH']];
+check(pera_routing_pick($config,$input)['assigned']===7);
+check(pera_routing_pick($config,$input,7)['assigned']===8);
+check(pera_routing_pick($config,['campaign'=>'Launch'])['assigned']===9);
+check(pera_routing_pick($config,['campaign'=>'Unmatched'])['reason']==='Overflow');
+$config['team'][7]['available']=false;
+check(pera_routing_pick($config,$input)['assigned']===8);
+$friday=(new DateTimeImmutable('2026-12-18 17:53:00',wp_timezone()))->getTimestamp();
+$times=pera_routing_times($friday,['hours'=>true,'days'=>[1,2,3,4,5]]+$config);
+check($times['reminder']===$friday+300);
+check($times['deadline']===(new DateTimeImmutable('2026-12-21 09:08:00',wp_timezone()))->getTimestamp());
+$roster=[['id'=>7,'available'=>true],['id'=>8,'available'=>true]];
+$options['pera_response_settings']=pera_routing_validate(['team'=>$roster]+$config);
+$actor=10;
+for ($i=1;$i<=3;$i++) {
+    $msg=['external_id'=>'route'.$i,'name'=>'Route '.$i,'email'=>'route'.$i.'@example.test'];
+    check(intake($msg)->params['accepted']);
+    check(intake($msg)->params['accepted']);
+}
+$actor=9;
+foreach ([4=>7,5=>8,6=>7] as $id=>$expected) check(read_clients(['id'=>$id])->params['advisor']==$expected);
+check(change(['advisor'=>'auto','email'=>'four@example.test']+$lead)->params['id']===7);
+check(read_clients(['id'=>7])->params['advisor']==8);
+$actor=7;
+check(!pera_routing_manage());
+check(!array_diff(array_column(pera_routing_results(7)['rows'],'advisor'),[7]));
+check(change(['operation'=>'activity','id'=>4,'kind'=>'Note','note'=>'Checked'])->params['id']===4);
+check(change(['operation'=>'activity','id'=>6,'kind'=>'Call','note'=>'Called'])->params['id']===6);
+$actor=9;
+check(pera_routing_manage());
+check(change(['operation'=>'edit','revision'=>1,'id'=>7,'advisor'=>7,'email'=>'four@example.test']+$lead)->params['id']===7);
+check(change(['operation'=>'create','advisor'=>8,'email'=>'route2@example.test']+$lead)->params['outcome']==='repeat');
+$table=pera_routing_table();
+$wpdb->query("UPDATE $table SET retry_at=1,deadline=1,escalation=1 WHERE retry_at>0");
+check(pera_routing_results(7)['rows'][0]['state']==='Escalated');
+$wpdb->fail=true;
+pera_routing_tick();
+check(read_clients(['id'=>4])->params['advisor']==7);
+$wpdb->fail=false;
+pera_routing_tick();
+pera_routing_tick();
+foreach ([4=>8,5=>8,6=>7,7=>7] as $id=>$expected) check(read_clients(['id'=>$id])->params['advisor']==$expected);
+check(!in_array(6,array_column(pera_routing_results(0)['rows'],'client')));
+check((int)$wpdb->db->query("SELECT COUNT(*) FROM $table WHERE moved>0")->fetchColumn()===1);
+check((int)$wpdb->db->query("SELECT COUNT(*) FROM wp_pera_desk_activity WHERE kind='Manager escalation'")->fetchColumn()===1);
+$options['pera_response_settings']['reassign']=false;
+$wpdb->query("UPDATE $table SET escalation=1 WHERE client=7");
+pera_routing_tick();
+check((int)$wpdb->db->query("SELECT COUNT(*) FROM $table WHERE escalated_at>0")->fetchColumn()===2);
+check(pera_routing_results(7,'Deniz')['total']===0);
+check(pera_routing_results(0,'Route 1','Escalated')['total']===1);
+echo "Routing priorities, working hours, rotation, ownership protections, escalation and reassignment passed.\n";

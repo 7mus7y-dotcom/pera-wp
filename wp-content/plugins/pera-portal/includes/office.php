@@ -14,6 +14,8 @@ function pera_office_pages()
         'clients'=>'Clients', 'schedule'=>'Schedule', 'buildings'=>'Buildings',
         'inventory'=>'Inventory', 'reservations'=>'Reservations', 'reports'=>'Reports',
     ];
+    $pages['responses']='Response queue';
+    if (pera_desk_manager()) $pages['routing']='Lead routing';
     if (pera_portal_inventory_access()) {
         $pages['manage'] = 'Manage stock';
         if (current_user_can('manage_options') || current_user_can('pera_portal_manage_payment_plans')) {

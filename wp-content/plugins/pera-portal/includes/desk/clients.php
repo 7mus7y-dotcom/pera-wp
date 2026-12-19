@@ -60,6 +60,7 @@ function pera_desk_error($text, $status=400)
 
 function pera_desk_label($id)
 {
+    if (!(int)$id) return 'System';
     $user = get_userdata((int) $id);
     return $user ? $user->display_name : 'Former advisor';
 }
@@ -150,6 +151,7 @@ function pera_desk_apply($input)
                 pera_desk_event($id,'Marketing consent',($details['marketing_consent'] ?? 'Unknown').' · '.($details['consent_reference'] ?? ''));
             }
         }
+        if ($data['stage']!==$old['stage'] || $data['advisor']!==(int)$old['advisor']) pera_routing_stop($id);
         $changes += $data;
         if ($old['stage'] !== $data['stage']) pera_desk_event($id,'Stage',$old['stage'].' → '.$data['stage']);
         if ((int) $old['advisor'] !== $data['advisor']) {
@@ -180,6 +182,7 @@ function pera_desk_apply($input)
             if (!$due || $due<1 || $due>32503680000) return pera_desk_error('Choose a valid date and time.');
         }
         pera_desk_event($id,$kind,$note,$due);
+        if (in_array($kind,['Call','Email sent','WhatsApp sent'],true)) pera_routing_stop($id,true);
     } elseif (in_array($op,['complete','cancel'],true)) {
         $task = absint($input['task'] ?? 0);
         $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM $activity WHERE id=%d AND client=%d AND due_at>0 AND done_at=0",$task,$id), ARRAY_A);

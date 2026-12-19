@@ -17,6 +17,7 @@ $pera_portal_bootstrap_files = [
     PERA_PORTAL_PATH . '/includes/architecture.php',
     PERA_PORTAL_PATH . '/includes/desk/clients.php',
     PERA_PORTAL_PATH . '/includes/desk/intake.php',
+    PERA_PORTAL_PATH . '/includes/desk/routing.php',
     PERA_PORTAL_PATH . '/includes/desk/api.php',
     PERA_PORTAL_PATH . '/includes/payments.php',
     PERA_PORTAL_PATH . '/includes/admin/payment-plans.php',
