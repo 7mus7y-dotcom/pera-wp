@@ -88,7 +88,7 @@ function pera_portal_rest_create_quote(WP_REST_Request $request)
 
 function pera_portal_rest_revoke_quote(WP_REST_Request $request)
 {
-    if (!pera_portal_quote_user_can_create()) {
+    if (!pera_portal_current_user_can_revoke_quotes()) {
         return new WP_Error('pera_portal_quote_forbidden', __('Portal access required.', 'pera-portal'), ['status' => is_user_logged_in() ? 403 : 401]);
     }
 
@@ -132,7 +132,7 @@ function pera_portal_register_quote_rest_routes()
     register_rest_route(PERA_PORTAL_REST_NAMESPACE, '/quotes/(?P<quote_id>[0-9]+)/revoke', [
         'methods' => WP_REST_Server::EDITABLE,
         'callback' => 'pera_portal_rest_revoke_quote',
-        'permission_callback' => 'pera_portal_quote_user_can_create',
+        'permission_callback' => 'pera_portal_current_user_can_revoke_quotes',
     ]);
 }
 

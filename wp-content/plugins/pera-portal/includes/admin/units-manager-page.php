@@ -10,7 +10,7 @@ function pera_portal_register_units_manager_submenu()
         'pera-portal',
         __('Units Manager', 'pera-portal'),
         __('Units Manager', 'pera-portal'),
-        'read',
+        'pera_portal_manage_inventory',
         'pera-portal-units-manager',
         'pera_portal_render_units_manager_page'
     );
@@ -873,7 +873,7 @@ function pera_portal_units_manager_persist_unit($unit_id, $floor_id, array $payl
 
 function pera_portal_units_manager_handle_save_row_action()
 {
-    if (!function_exists('pera_portal_current_user_can_access') || !pera_portal_current_user_can_access()) {
+    if (!pera_portal_inventory_access()) {
         wp_die(esc_html__('Access denied.', 'pera-portal'));
     }
 
@@ -923,7 +923,7 @@ function pera_portal_units_manager_handle_save_row_action()
 
 function pera_portal_units_manager_handle_create_row_action()
 {
-    if (!function_exists('pera_portal_current_user_can_access') || !pera_portal_current_user_can_access()) {
+    if (!pera_portal_inventory_access()) {
         wp_die(esc_html__('Access denied.', 'pera-portal'));
     }
 
@@ -974,7 +974,7 @@ function pera_portal_units_manager_handle_create_row_action()
 
 function pera_portal_units_manager_handle_delete_row_action()
 {
-    if (!function_exists('pera_portal_current_user_can_access') || !pera_portal_current_user_can_access()) {
+    if (!pera_portal_inventory_access()) {
         wp_die(esc_html__('Access denied.', 'pera-portal'));
     }
 
@@ -1008,7 +1008,7 @@ function pera_portal_units_manager_handle_delete_row_action()
 
 function pera_portal_units_manager_handle_export_csv_action()
 {
-    if (!function_exists('pera_portal_current_user_can_access') || !pera_portal_current_user_can_access()) {
+    if (!pera_portal_inventory_access()) {
         wp_die(esc_html__('Access denied.', 'pera-portal'));
     }
 
@@ -1109,7 +1109,7 @@ function pera_portal_units_manager_handle_export_csv_action()
 
 function pera_portal_units_manager_handle_import_preview_action()
 {
-    if (!function_exists('pera_portal_current_user_can_access') || !pera_portal_current_user_can_access()) {
+    if (!pera_portal_inventory_access()) {
         wp_die(esc_html__('Access denied.', 'pera-portal'));
     }
 
@@ -1179,7 +1179,7 @@ function pera_portal_units_manager_persist_unit_without_plan_changes($unit_id, $
 
 function pera_portal_units_manager_handle_import_commit_action()
 {
-    if (!function_exists('pera_portal_current_user_can_access') || !pera_portal_current_user_can_access()) {
+    if (!pera_portal_inventory_access()) {
         wp_die(esc_html__('Access denied.', 'pera-portal'));
     }
 
@@ -1266,7 +1266,7 @@ function pera_portal_units_manager_handle_import_commit_action()
 
 function pera_portal_render_units_manager_page()
 {
-    if (!function_exists('pera_portal_current_user_can_access') || !pera_portal_current_user_can_access()) {
+    if (!pera_portal_inventory_access()) {
         wp_die(esc_html__('Access denied.', 'pera-portal'));
     }
 

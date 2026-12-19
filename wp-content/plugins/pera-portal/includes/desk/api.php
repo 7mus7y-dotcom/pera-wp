@@ -123,7 +123,7 @@ function pera_desk_assets()
     wp_enqueue_script('pera-sales-desk',pera_portal_get_dist_asset_url('desk.js'),[],pera_portal_get_asset_version('desk.js'),true);
     $advisors = [];
     if (pera_desk_manager()) {
-        $eligible = ['manage_options','manage_network','manage_network_options','edit_crm_clients','edit_crm_leads','edit_crm_deals'];
+        $eligible = ['access_pera_portal','manage_options','manage_network','manage_network_options','edit_crm_clients','edit_crm_leads','edit_crm_deals'];
         if (defined('PERA_PORTAL_ACCESS_CAP')) $eligible[] = PERA_PORTAL_ACCESS_CAP;
         foreach (get_users(['fields'=>['ID','display_name'],'orderby'=>'display_name','capability__in'=>$eligible]) as $user) {
             if (pera_portal_user_can_access((int) $user->ID)) $advisors[] = [(int) $user->ID,$user->display_name];

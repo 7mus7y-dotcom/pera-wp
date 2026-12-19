@@ -1141,6 +1141,60 @@
         }
     }
 
+    function addUnitMedia(wrap,unit) {
+        if (!config.architecture || !state.buildingId) return;
+        const building = state.buildingId;
+        loadArchitecture(building).then(data => {
+            if (!wrap.isConnected || state.buildingId !== building) return;
+            const floor = data?.floors.find(row => row.id === state.floorId);
+            const plan = floor?.units.find(row => row.id === Number(unit.id));
+            if (!plan) return;
+            const photo = document.createElement('img');
+            const figure = document.createElement('figure');
+            figure.className = 'pp-room-photo';
+            const caption = document.createElement('figcaption');
+            figure.append(photo,caption);
+            figure.hidden = true;
+            const buttons = document.createElement('div');
+            buttons.className = 'pp-room-list';
+            const preview = wrap.querySelector('.pera-portal-unit-plan__preview');
+            function option(label,url,point) {
+                const src = safeUrl(url);
+                if (!src) return;
+                const choice = bookingText('button',label);
+                choice.type = 'button';
+                choice.onclick = () => {
+                    photo.src = src;
+                    photo.alt = label;
+                    caption.textContent = label;
+                    figure.hidden = false;
+                    for (const b of buttons.querySelectorAll('button')) b.setAttribute('aria-pressed',String(b===choice));
+                };
+                buttons.append(choice);
+                if (point && preview) {
+                    const pin = bookingText('button',String(point.index));
+                    pin.type = 'button';
+                    pin.title = label;
+                    pin.setAttribute('aria-label',label);
+                    pin.style.left = point.x + '%';
+                    pin.style.top = point.y + '%';
+                    pin.onclick = () => choice.click();
+                    preview.append(pin);
+                }
+            }
+            option('Apartment view',plan.photo);
+            (plan.rooms || []).forEach((room,i) => option((i+1)+'. '+room.label,room.photo,{...room,index:i+1}));
+            if (plan.tour && plan.tour.startsWith('https://')) {
+                const tour = bookingText('a','Open apartment tour');
+                tour.href = plan.tour;
+                tour.target = '_blank';
+                tour.rel = 'noopener noreferrer';
+                buttons.append(tour);
+            }
+            if (buttons.childElementCount) wrap.append(buttons,figure);
+        });
+    }
+
     function renderDetails(unit) {
         if (!detailsContainer) {
             return;
@@ -1288,6 +1342,7 @@
             detailsContainer.appendChild(planWrap);
         }
 
+        addUnitMedia(planWrap,unit);
         renderQuoteTools(unit);
     }
 
@@ -1730,13 +1785,23 @@
         explorer = null;
         display3D(false, message);
     }
+    const architectureCache = new Map();
+    async function loadArchitecture(id) {
+        if (!config.architecture || !id) return null;
+        if (!architectureCache.has(id)) {
+            architectureCache.set(id,fetchJson('architecture?building_id=' + id)
+                .then(data => data.model)
+                .catch(() => { architectureCache.delete(id); return null; }));
+        }
+        return architectureCache.get(id);
+    }
     async function openExplorer() {
         if ((!ready && !showTower) || !host) return;
         const ticket = ++request;
         want3D = true;
         notice.textContent = 'Loading 3D…';
         try {
-            const module = await import(host.dataset.module);
+            const [module, geometry] = await Promise.all([import(host.dataset.module),loadArchitecture(state.buildingId)]);
             if (ticket !== request) return;
             display3D(true);
             explorer ??= module.mount(host, () => closeExplorer('Graphics unavailable. Showing the 2D plan.'));
@@ -1749,13 +1814,13 @@
                 ? 'Gold segments match your filters. Select one to open its floor.'
                 : 'Drag to rotate, pinch to zoom or tap a lower floor. The selected floor is shown on top.';
             if (showTower && inventory) {
-                explorer.buildOverview(floorsData, inventory, visitMatch);
+                explorer.buildOverview(floorsData, inventory, visitMatch, geometry);
                 return;
             }
             explorer.build(svgUnits, floorsData, state.floorId, id => {
                 floorSelect.value = String(id);
                 floorSelect.dispatchEvent(new Event('change'));
-            });
+            }, geometry);
         } catch (error) {
             if (ticket === request) closeExplorer('3D unavailable. Showing the 2D plan.');
         }
