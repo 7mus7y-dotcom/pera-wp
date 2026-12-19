@@ -4,6 +4,19 @@ This is the operational guide for an LLM or developer adding and filling a new t
 
 It documents the current architecture. Do not infer translation coverage from what is visible in WordPress alone: visitor copy comes from several distinct source contracts.
 
+## Site-wide missing translations excluding Turkish
+
+From the WordPress root, preview the totals by language before running a potentially large paid translation job.
+
+```bash
+wp eval-file wp-content/plugins/pera-multilingual/tools/pera-translate-latest.php all-missing dry-run
+wp eval-file wp-content/plugins/pera-multilingual/tools/pera-translate-latest.php all-missing
+```
+
+This mode scans approved theme templates for literal `pera_ml_ui()` calls and includes newly discovered strings in the preview without writing the catalogue. The live run registers those strings and translates missing Translation Health rows for all enabled targets except Turkish, including staged languages such as Persian. It covers registered UI, published posts, pages, properties, team profiles, archive settings and supported taxonomies. Unregistered dynamic calls and hard-coded text outside the translation system require separate review.
+
+Current and stale rows are skipped. The sweep has no 500-row cap. It accepts only the optional `dry-run` argument. The existing ten-error stop still applies. Review errors and rerun the same command after an interruption to pick up remaining work. Existing filtered commands retain their previous language selection.
+
 ## 1. Architecture and source of truth
 
 English is canonical. Translated routes resolve the same WordPress objects and read stored translations from `{prefix}pera_ml_translations`. Frontend rendering must never call a translation provider.

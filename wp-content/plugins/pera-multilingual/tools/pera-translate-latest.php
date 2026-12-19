@@ -14,6 +14,16 @@ $cli_args = isset( $args ) && is_array( $args )
     ? $args
     : array();
 
+// Full missing-only sweep. Keep existing filtered and explicit Turkish commands unchanged.
+$all_missing = in_array( 'all-missing', $cli_args, true );
+if ( $all_missing ) {
+    if ( array_diff( $cli_args, array( 'all-missing', 'dry-run' ) ) ) {
+        echo 'ERROR: all-missing accepts only the optional dry-run flag.' . PHP_EOL;
+        return;
+    }
+    $status = 'missing';
+}
+
 foreach ( $cli_args as $arg ) {
     if ( 'dry-run' === $arg ) {
         $dry_run = true;
@@ -155,10 +165,27 @@ if ( null !== $language ) {
         . ' (' . $language . ')';
 }
 
+$inventory_ui = $p->ui();
+if ( $all_missing ) {
+    $filter_summary .= ' | Excluded: tr';
+    $catalogue = $p->ui_registry();
+    if ( $dry_run ) {
+        $catalogue = $catalogue->preview();
+        $inventory_ui = new Pera_ML_UI( $p->router(), $p->storage(), $p->translator(), $catalogue );
+    }
+
+    $discovery = new Pera_ML_Theme_UI_Discovery( $catalogue );
+    $stats = $discovery->run( Pera_ML_Theme_UI_Discovery::approved_directories() );
+    printf(
+        "Theme files: %d | New UI strings: %d | Dynamic calls skipped: %d\n",
+        $stats['files_scanned'], $stats['newly_registered'], $stats['dynamic_skipped']
+    );
+}
+
 $health = new Pera_ML_Translation_Health(
     $p->status(),
     $p->storage(),
-    $p->ui(),
+    $inventory_ui,
     $p->registry()
 );
 
@@ -179,6 +206,10 @@ $rows      = isset( $inventory['rows'] ) && is_array( $inventory['rows'] )
 $pending = array();
 
 foreach ( $rows as $row ) {
+    if ( $all_missing && ( empty( $row['language'] ) || 'tr' === $row['language'] ) ) {
+        continue;
+    }
+
     // When $force is set, ignore all status/missing checks
     if ( ! $force ) {
         if (
@@ -233,12 +264,27 @@ foreach ( $rows as $row ) {
     $pending[] = $row;
 }
 
+unset( $inventory, $rows );
+
 if ( ! $pending ) {
     echo 'No incomplete translations found. Status filter: '
         . $status
         . $filter_summary
         . PHP_EOL;
     return;
+}
+
+if ( $all_missing ) {
+    $limit = count( $pending );
+    $counts = array_count_values( array_column( $pending, 'language' ) );
+    ksort( $counts );
+    foreach ( $counts as $code => $count ) {
+        printf( "%s: %d missing\n", strtoupper( $code ), $count );
+    }
+    if ( $dry_run ) {
+        echo 'Dry run: ' . $limit . ' missing translations' . $filter_summary . PHP_EOL;
+        return;
+    }
 }
 
 $success = 0;
@@ -255,7 +301,7 @@ foreach ( $pending as $row ) {
         break;
     }
 
-    $number = $dry_run ? $shown + 1 : $success + 1;
+    $number = $all_missing ? $success + $errors + 1 : ( $dry_run ? $shown + 1 : $success + 1 );
 
     echo '[' . $number . '/' . $limit . '] '
         . strtoupper( isset( $row['language'] ) ? $row['language'] : '' )
@@ -294,7 +340,9 @@ foreach ( $pending as $row ) {
 }
 
 if ( ! $dry_run ) {
-    wp_cache_flush();
+    if ( ! $all_missing || $success ) {
+        wp_cache_flush();
+    }
 }
 
 echo PHP_EOL;
@@ -306,6 +354,9 @@ if ( $dry_run ) {
         . $filter_summary
         . PHP_EOL;
 } else {
+    if ( $all_missing ) {
+        $skipped = $limit - $success - $errors;
+    }
     echo 'Completed: ' . $success
         . ' | Errors: ' . $errors
         . ' | Skipped: ' . $skipped

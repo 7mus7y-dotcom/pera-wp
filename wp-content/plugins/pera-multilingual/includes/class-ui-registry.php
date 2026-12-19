@@ -5,6 +5,15 @@ defined( 'ABSPATH' ) || exit;
 final class Pera_ML_UI_Registry {
 	const OPTION = 'pera_ml_ui_registry';
 
+	/** A detached catalogue for previewing newly discovered strings without database writes. */
+	private $preview_items = null;
+
+	public function preview() {
+		$copy = clone $this;
+		$copy->preview_items = $this->all();
+		return $copy;
+	}
+
 	/** Register canonical copy without creating or changing any translation row. */
 	public function register( $source, $key = '' ) {
 		$source = (string) $source;
@@ -26,14 +35,18 @@ final class Pera_ML_UI_Registry {
 				'first_seen' => isset( $existing['first_seen'] ) ? $existing['first_seen'] : $now,
 				'last_seen' => $now,
 			);
-			update_option( self::OPTION, $items, false );
+			if ( null !== $this->preview_items ) {
+				$this->preview_items = $items;
+			} else {
+				update_option( self::OPTION, $items, false );
+			}
 		}
 		return isset( $items[ $identity ] ) ? $items[ $identity ] : null;
 	}
 
 	/** @return array<string,array<string,string>> */
 	public function all() {
-		$items = get_option( self::OPTION, array() );
+		$items = $this->preview_items ?? get_option( self::OPTION, array() );
 		if ( ! is_array( $items ) ) return array();
 		ksort( $items, SORT_STRING );
 		return $items;
