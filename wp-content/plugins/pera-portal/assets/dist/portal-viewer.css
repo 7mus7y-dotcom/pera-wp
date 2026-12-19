@@ -1419,3 +1419,60 @@ body.is-dark.pera-portal-page #pera-portal-root .pera-portal-topbar {
 @media print {
   #pera-portal-root :is(.pp3,.pp3-switch) {display:none!important}
 }
+
+/* Mirror the property archive toolbar and field styles within the Portal only. */
+#pera-portal-root .pp-find {
+    grid-column:1/-1; min-width:0;
+    background:var(--bg,var(--portal-surface)); color:var(--text,var(--portal-text));
+    padding:clamp(12px,2vw,22px); font-size:.9rem;
+    border:1px solid var(--border-neutral-soft,var(--portal-border));
+    border-radius:var(--radius-xl,18px);
+}
+#pera-portal-root .pp-find [hidden], #pera-portal-root .pp-find[hidden] {display:none!important}
+.pp-find .pp-find-main, .pp-find #pp-find-extra {
+    display:grid; gap:var(--space-sm,12px); align-items:end;
+    grid-template-columns:2fr 1fr 1fr 1.2fr auto auto;
+}
+.pp-find #pp-find-extra {grid-template-columns:repeat(5,minmax(0,1fr));margin-top:14px}
+.pp-find [data-ranges] {display:contents}
+.pp-find fieldset {display:flex; min-width:0; margin:0; padding:0; border:0; gap:6px}
+.pp-find :is(label,legend) {display:block;min-width:0;font-size:.8rem;font-weight:600;letter-spacing:.025em}
+.pp-find legend {padding:0;margin-bottom:6px;float:none;width:auto}
+#pera-portal-root .pp-find :is(input:not([type=checkbox]),select,button) {
+    box-sizing:border-box; width:100%; min-width:0; min-height:42px; margin:0;
+    border-radius:var(--radius-sm,8px); border:1px solid var(--border-neutral-soft,var(--portal-border));
+    background:var(--portal-surface); color:inherit; font:inherit; font-size:.9rem;
+    font-weight:400; padding:8px 10px; text-transform:none; letter-spacing:normal;
+}
+#pera-portal-root .pp-find label :is(input:not([type=checkbox]),select) {display:block;margin-top:6px}
+#pera-portal-root .pp-find button {width:auto;cursor:pointer;font-weight:600}
+#pera-portal-root .pp-find :is([data-expand],[data-list],button:hover) {
+    background:var(--pera-portal-brand,#1f7a3f);color:var(--pera-portal-brand-contrast,#fff);
+}
+.pp-find :focus-visible {outline:3px solid var(--portal-focus);outline-offset:2px}
+.pp-find-bar {display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px}
+.pp-find-bar [role=status] {margin-right:auto;font-weight:500}
+.pp-find .pera-portal-filters {display:flex;flex-wrap:wrap;gap:6px}
+.pp-find .pera-portal-filter-pill {display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.pp-find [data-results] {border-top:1px solid var(--portal-border);margin-top:14px;padding-top:12px}
+.pp-find [data-results] label {max-width:220px}
+.pp-find [data-rows] {max-height:290px;overflow:auto;margin-top:10px;display:grid;gap:5px}
+#pera-portal-root .pp-find [data-rows] button {
+    display:grid;grid-template-columns:1fr 1.3fr 1.2fr;gap:8px;text-align:left;
+    overflow-wrap:anywhere;align-items:center;white-space:normal;
+}
+.pp-find [data-rows] span:nth-child(2) {font-weight:400}
+.pp-find [data-rows] span:last-child {text-align:right}
+#pera-portal-root .pp3 [data-overview] {position:absolute;top:12px;left:12px}
+#pera-portal-root .pp3 [data-units] {max-height:190px;overflow:auto}
+#pera-portal-root .unit.is-hidden {opacity:.08!important;pointer-events:none!important}
+@media(max-width:1050px) {
+    .pp-find .pp-find-main, .pp-find #pp-find-extra {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px) {
+    .pp-find .pp-find-main label:first-child,.pp-find .pp-find-main label:nth-child(4),.pp-find fieldset,.pp-find #pp-find-extra > label:first-child {grid-column:1/-1}
+    #pera-portal-root .pp-find [data-rows] button {grid-template-columns:minmax(0,1fr);gap:3px}
+    .pp-find [data-rows] span:last-child {text-align:left}
+    #pera-portal-root .pp-find :is(input:not([type=checkbox]),select) {font-size:16px}
+}
+@media print { #pera-portal-root .pp-find {display:none!important} }

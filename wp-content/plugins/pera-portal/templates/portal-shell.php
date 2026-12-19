@@ -24,6 +24,34 @@ if (!defined('ABSPATH')) {
 <section class="section section-soft pera-portal-viewer-wrap">
     <div class="container">
         <div id="pera-portal-root" class="pera-portal-shell">
+            <form class="pp-find" hidden role="search" aria-label="Search this building">
+                <div class="pp-find-main">
+                    <label>Search this building<input name="q" type="search" maxlength="100" placeholder="Unit code, type or view"></label>
+                    <label>Bedrooms<select name="bedrooms"><option value="">Any</option></select></label>
+                    <label>Currency<select name="currency"><option value="">All</option></select></label>
+                    <label>Max price<input type="number" name="price_max" min="0" step="any" placeholder="No limit"></label>
+                    <button type="button" data-expand aria-expanded="false" aria-controls="pp-find-extra">More filters</button>
+                    <button type="reset">Clear</button>
+                </div>
+                <div id="pp-find-extra" hidden>
+                    <label>Min price<input type="number" name="price_min" min="0" step="any" placeholder="Any"></label>
+                    <div data-ranges></div>
+                    <label>Orientation<select name="orientation"><option value="">Any</option></select></label>
+                    <label>View<select name="view"><option value="">Any</option></select></label>
+                    <label>Balcony<select name="balcony"><option value="">Any</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+                    <label>Terrace<select name="terrace"><option value="">Any</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+                </div>
+                <div class="pp-find-bar">
+                    <div data-status-slot></div>
+                    <span role="status" aria-live="polite"></span>
+                    <button type="submit" hidden>Retry</button>
+                    <button type="button" data-list aria-expanded="false" hidden>Show matches</button>
+                </div>
+                <div data-results hidden>
+                    <label>Sort by<select name="sort"><option value="">Floor</option><option value="price">Lowest price</option><option value="-price">Highest price</option><option value="price_per_sqm">Price per m²</option><option value="-gross_size">Largest gross area</option><option value="-net_size">Largest net area</option></select></label>
+                    <div data-rows></div>
+                </div>
+            </form>
             <div id="portal-print-scope" class="portal-print-scope">
             <section class="pera-portal-panel pera-portal-panel--svg" aria-label="Floor plan viewer">
                 <div class="pera-portal-panel__head">
@@ -107,6 +135,7 @@ if (!defined('ABSPATH')) {
                     <div class="pp3-stage">
                         <canvas aria-label="Illustrative tower. Select units using the buttons below."></canvas>
                         <strong data-tip></strong>
+                        <button type="button" hidden data-overview>All matches</button>
                         <button type="button" data-reset>Reset view</button>
                     </div>
                     <div class="pp3-tools">
@@ -115,7 +144,7 @@ if (!defined('ABSPATH')) {
                         <button type="button" data-save disabled>Shortlist</button>
                     </div>
                     <p>Illustrative model · Istanbul lighting. Unit positions and sizes are symbolic. Use the 2D plan for the actual layout.</p>
-                    <p>Drag to rotate, pinch to zoom or tap a lower floor. The selected floor is shown on top.</p>
+                    <p data-instructions>Drag to rotate, pinch to zoom or tap a lower floor. The selected floor is shown on top.</p>
                     <div data-units></div>
                 </div>
                 <div class="pera-portal-svg-placeholder"><?php echo esc_html__('Select a floor to view the plan.', 'pera-portal'); ?></div>

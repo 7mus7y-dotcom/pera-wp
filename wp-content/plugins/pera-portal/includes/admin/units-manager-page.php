@@ -131,6 +131,66 @@ function pera_portal_units_manager_floor_matches_context($floor_id, $building_id
     return $floor_building > 0 && $floor_building === $building_id;
 }
 
+function pera_portal_unit_search_fields()
+{
+    return ['bedrooms', 'orientation', 'view', 'balcony', 'terrace'];
+}
+
+function pera_portal_unit_search_payload(array $input)
+{
+    $fields = [];
+    foreach (pera_portal_unit_search_fields() as $key) {
+        // Older CSVs omit these columns. Preserve existing values on update.
+        if (!isset($input[$key]) || !is_scalar($input[$key])) {
+            continue;
+        }
+        $value = sanitize_text_field((string) $input[$key]);
+        if ($key === 'bedrooms') {
+            $value = str_replace(',', '.', $value);
+            if ($value !== '' && (!is_numeric($value) || $value < 0)) {
+                continue;
+            }
+            $value = $value === '' ? '' : (string) (float) $value;
+        }
+        if (in_array($key, ['balcony', 'terrace'], true)) {
+            $value = strtolower($value);
+            if (!in_array($value, ['', 'yes', 'no'], true)) {
+                continue;
+            }
+        }
+        $fields[$key] = $value;
+    }
+    return $fields;
+}
+
+function pera_portal_render_unit_search_fields(array $row, $form_id = '')
+{
+    ?>
+    <details style="margin-top:6px">
+        <summary><?php esc_html_e('Search details', 'pera-portal'); ?></summary>
+        <?php foreach (pera_portal_unit_search_fields() as $key) :
+            $value = (string) ($row[$key] ?? '');
+            $form = $form_id !== '' ? ' form="' . esc_attr($form_id) . '"' : '';
+            ?>
+            <label style="display:block;margin:6px 0">
+                <?php echo esc_html(ucfirst($key)); ?>
+                <?php if (in_array($key, ['balcony', 'terrace'], true)) : ?>
+                    <select name="<?php echo esc_attr($key); ?>"<?php echo $form; ?>>
+                        <?php foreach (['' => 'Unknown', 'yes' => 'Yes', 'no' => 'No'] as $option => $label) : ?>
+                            <option value="<?php echo esc_attr($option); ?>" <?php selected($value, $option); ?>><?php echo esc_html($label); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php else : ?>
+                    <input style="width:100%" name="<?php echo esc_attr($key); ?>"<?php echo $form; ?>
+                        <?php echo $key === 'bedrooms' ? 'type="number" min="0" step="any" placeholder="Auto from type"' : 'type="text" placeholder="Separate with |"'; ?>
+                        value="<?php echo esc_attr($value); ?>" />
+                <?php endif; ?>
+            </label>
+        <?php endforeach; ?>
+    </details>
+    <?php
+}
+
 function pera_portal_units_manager_get_units_for_floor($floor_id)
 {
     $query = new WP_Query([
@@ -153,7 +213,11 @@ function pera_portal_units_manager_get_units_for_floor($floor_id)
     foreach ($query->posts as $unit_post) {
         $unit_id = (int) $unit_post->ID;
 
-        $rows[] = [
+        $specs = [];
+        foreach (pera_portal_unit_search_fields() as $key) {
+            $specs[$key] = (string) get_post_meta($unit_id, '_pera_' . $key, true);
+        }
+        $rows[] = $specs + [
             'id' => $unit_id,
             'title' => (string) $unit_post->post_title,
             'unit_code' => sanitize_text_field((string) pera_portal_units_manager_get_field('unit_code', $unit_id)),
@@ -287,12 +351,15 @@ function pera_portal_units_manager_build_unit_diagnostics_map(array $issues)
 
 function pera_portal_units_manager_get_base_args_from_request()
 {
+    // Row forms post their own status and unit code alongside the list filters.
+    $status = $_REQUEST['filter_status'] ?? $_REQUEST['status'] ?? 'all';
+    $code = $_REQUEST['filter_unit_code'] ?? $_REQUEST['unit_code'] ?? '';
     return [
         'page' => 'pera-portal-units-manager',
         'building_id' => isset($_REQUEST['building_id']) ? absint(wp_unslash($_REQUEST['building_id'])) : 0,
         'floor_id' => isset($_REQUEST['floor_id']) ? absint(wp_unslash($_REQUEST['floor_id'])) : 0,
-        'status' => isset($_REQUEST['status']) ? sanitize_key((string) wp_unslash($_REQUEST['status'])) : 'all',
-        'unit_code' => isset($_REQUEST['unit_code']) ? sanitize_text_field((string) wp_unslash($_REQUEST['unit_code'])) : '',
+        'status' => sanitize_key((string) wp_unslash($status)),
+        'unit_code' => sanitize_text_field((string) wp_unslash($code)),
     ];
 }
 
@@ -376,6 +443,7 @@ function pera_portal_units_manager_get_csv_import_allowed_headers()
         'currency',
         'status',
         'unit_type',
+        ...pera_portal_unit_search_fields(),
         'net_size',
         'gross_size',
         'price',
@@ -391,7 +459,7 @@ function pera_portal_units_manager_get_csv_import_allowed_headers()
 
 function pera_portal_units_manager_normalize_import_row(array $raw_row)
 {
-    return [
+    return pera_portal_unit_search_payload($raw_row) + [
         'unit_code' => trim(sanitize_text_field((string) ($raw_row['unit_code'] ?? ''))),
         'unit_type' => sanitize_text_field((string) ($raw_row['unit_type'] ?? '')),
         'net_size' => trim((string) ($raw_row['net_size'] ?? '')),
@@ -778,6 +846,9 @@ function pera_portal_units_manager_persist_unit($unit_id, $floor_id, array $payl
     pera_portal_units_manager_update_field('currency', $payload['currency'], $unit_id);
     pera_portal_units_manager_update_field('status', $payload['status'], $unit_id);
     pera_portal_units_manager_update_field('sort_order', $payload['sort_order'], $unit_id);
+    foreach (pera_portal_unit_search_payload($payload) as $key => $value) {
+        update_post_meta($unit_id, '_pera_' . $key, wp_slash($value));
+    }
 
     $remove_plan = isset($_POST['remove_plan']) && (string) wp_unslash($_POST['remove_plan']) === '1';
     if ($remove_plan) {
@@ -817,7 +888,7 @@ function pera_portal_units_manager_handle_save_row_action()
         pera_portal_units_manager_redirect_with_notice('error', [__('Invalid unit selected.', 'pera-portal')], $base_args);
     }
 
-    $payload = [
+    $payload = pera_portal_unit_search_payload(wp_unslash($_POST)) + [
         'unit_code' => isset($_POST['unit_code']) ? wp_unslash($_POST['unit_code']) : '',
         'unit_type' => isset($_POST['unit_type']) ? wp_unslash($_POST['unit_type']) : '',
         'net_size' => isset($_POST['net_size']) ? wp_unslash($_POST['net_size']) : '',
@@ -857,7 +928,7 @@ function pera_portal_units_manager_handle_create_row_action()
         pera_portal_units_manager_redirect_with_notice('error', [__('Invalid floor selected.', 'pera-portal')], $base_args);
     }
 
-    $payload = [
+    $payload = pera_portal_unit_search_payload(wp_unslash($_POST)) + [
         'unit_code' => isset($_POST['unit_code']) ? wp_unslash($_POST['unit_code']) : '',
         'unit_type' => isset($_POST['unit_type']) ? wp_unslash($_POST['unit_type']) : '',
         'net_size' => isset($_POST['net_size']) ? wp_unslash($_POST['net_size']) : '',
@@ -985,6 +1056,7 @@ function pera_portal_units_manager_handle_export_csv_action()
         'unit_id',
         'unit_code',
         'unit_type',
+        ...pera_portal_unit_search_fields(),
         'net_size',
         'gross_size',
         'price',
@@ -1006,6 +1078,9 @@ function pera_portal_units_manager_handle_export_csv_action()
             (int) ($unit_row['id'] ?? 0),
             (string) ($unit_row['unit_code'] ?? ''),
             (string) ($unit_row['unit_type'] ?? ''),
+            ...array_map(static function ($key) use ($unit_row) {
+                return (string) ($unit_row[$key] ?? '');
+            }, pera_portal_unit_search_fields()),
             (string) ($unit_row['net_size'] ?? ''),
             (string) ($unit_row['gross_size'] ?? ''),
             (string) ($unit_row['price'] ?? ''),
@@ -1085,6 +1160,9 @@ function pera_portal_units_manager_persist_unit_without_plan_changes($unit_id, $
     pera_portal_units_manager_update_field('currency', $payload['currency'], $unit_id);
     pera_portal_units_manager_update_field('status', $payload['status'], $unit_id);
     pera_portal_units_manager_update_field('sort_order', $payload['sort_order'], $unit_id);
+    foreach (pera_portal_unit_search_payload($payload) as $key => $value) {
+        update_post_meta($unit_id, '_pera_' . $key, wp_slash($value));
+    }
 }
 
 function pera_portal_units_manager_handle_import_commit_action()
@@ -1473,14 +1551,14 @@ function pera_portal_render_units_manager_page()
                 <?php wp_nonce_field('pera_portal_units_manager_create_row'); ?>
                 <input type="hidden" name="building_id" value="<?php echo esc_attr((string) $building_id); ?>" />
                 <input type="hidden" name="floor_id" value="<?php echo esc_attr((string) $floor_id); ?>" />
-                <input type="hidden" name="status" value="<?php echo esc_attr($status_filter); ?>" />
-                <input type="hidden" name="unit_code" value="<?php echo esc_attr($unit_code_search); ?>" />
+                <input type="hidden" name="filter_status" value="<?php echo esc_attr($status_filter); ?>" />
+                <input type="hidden" name="filter_unit_code" value="<?php echo esc_attr($unit_code_search); ?>" />
 
                 <table class="widefat striped" style="margin-bottom:16px;">
                     <tbody>
                         <tr>
                             <td><input type="text" name="unit_code" value="<?php echo esc_attr((string) $new_row_defaults['unit_code']); ?>" placeholder="<?php echo esc_attr__('Unit Code', 'pera-portal'); ?>" required /></td>
-                            <td><input type="text" name="unit_type" value="<?php echo esc_attr((string) $new_row_defaults['unit_type']); ?>" placeholder="<?php echo esc_attr__('Unit Type', 'pera-portal'); ?>" /></td>
+                            <td><input type="text" name="unit_type" value="<?php echo esc_attr((string) $new_row_defaults['unit_type']); ?>" placeholder="<?php echo esc_attr__('Unit Type', 'pera-portal'); ?>" /><?php pera_portal_render_unit_search_fields($new_row_defaults); ?></td>
                             <td><input type="text" name="net_size" value="<?php echo esc_attr((string) $new_row_defaults['net_size']); ?>" placeholder="<?php echo esc_attr__('Net Size', 'pera-portal'); ?>" /></td>
                             <td><input type="text" name="gross_size" value="<?php echo esc_attr((string) $new_row_defaults['gross_size']); ?>" placeholder="<?php echo esc_attr__('Gross Size', 'pera-portal'); ?>" /></td>
                             <td><input type="text" name="price" value="<?php echo esc_attr((string) $new_row_defaults['price']); ?>" placeholder="<?php echo esc_attr__('Price', 'pera-portal'); ?>" /></td>
@@ -1550,7 +1628,7 @@ function pera_portal_render_units_manager_page()
                             <tr>
                                 <td><?php echo esc_html((string) $unit_id); ?></td>
                                 <td><input form="<?php echo esc_attr($row_form_id); ?>" type="text" name="unit_code" value="<?php echo esc_attr((string) $unit_row['unit_code']); ?>" required /></td>
-                                <td><input form="<?php echo esc_attr($row_form_id); ?>" type="text" name="unit_type" value="<?php echo esc_attr((string) $unit_row['unit_type']); ?>" /></td>
+                                <td><input form="<?php echo esc_attr($row_form_id); ?>" type="text" name="unit_type" value="<?php echo esc_attr((string) $unit_row['unit_type']); ?>" /><?php pera_portal_render_unit_search_fields($unit_row, $row_form_id); ?></td>
                                 <td><input form="<?php echo esc_attr($row_form_id); ?>" type="text" name="net_size" value="<?php echo esc_attr((string) $unit_row['net_size']); ?>" /></td>
                                 <td><input form="<?php echo esc_attr($row_form_id); ?>" type="text" name="gross_size" value="<?php echo esc_attr((string) $unit_row['gross_size']); ?>" /></td>
                                 <td><input form="<?php echo esc_attr($row_form_id); ?>" type="text" name="price" value="<?php echo esc_attr((string) $unit_row['price']); ?>" /></td>
@@ -1591,8 +1669,8 @@ function pera_portal_render_units_manager_page()
                                         <input type="hidden" name="unit_id" value="<?php echo esc_attr((string) $unit_id); ?>" />
                                         <input type="hidden" name="building_id" value="<?php echo esc_attr((string) $building_id); ?>" />
                                         <input type="hidden" name="floor_id" value="<?php echo esc_attr((string) $floor_id); ?>" />
-                                        <input type="hidden" name="status" value="<?php echo esc_attr($status_filter); ?>" />
-                                        <input type="hidden" name="unit_code" value="<?php echo esc_attr($unit_code_search); ?>" />
+                                        <input type="hidden" name="filter_status" value="<?php echo esc_attr($status_filter); ?>" />
+                                        <input type="hidden" name="filter_unit_code" value="<?php echo esc_attr($unit_code_search); ?>" />
                                         <button type="submit" class="button button-primary button-small"><?php echo esc_html__('Save', 'pera-portal'); ?></button>
                                     </form>
                                     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline; margin-left: 6px;" onsubmit="return window.confirm('<?php echo esc_js(__('Move this unit to trash?', 'pera-portal')); ?>');">

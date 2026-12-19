@@ -529,12 +529,12 @@
 
         unitsData.forEach(function (unit) {
             totals[unit.status] += 1;
-            if (enabledStatuses.has(unit.status)) {
+            if (enabledStatuses.has(unit.status) && visibleUnit(unit)) {
                 visibleTotal += 1;
             }
         });
 
-        countsContainer.textContent = 'Total units: ' + unitsData.length + ' (Visible: ' + visibleTotal + ') · Available: ' + totals.available + ' · Reserved: ' + totals.reserved + ' · Sold: ' + totals.sold;
+        countsContainer.textContent = 'Current floor · Total units: ' + unitsData.length + ' (Visible: ' + visibleTotal + ') · Available: ' + totals.available + ' · Reserved: ' + totals.reserved + ' · Sold: ' + totals.sold;
     }
 
     async function createQuote(payload) {
@@ -732,6 +732,9 @@
         appendFact('Gross m²', grossValue);
         appendFact('Code', codeValue);
         appendFact('Type', typeValue);
+        for (const key of ['bedrooms','orientation','view','balcony','terrace']) {
+            if (unit[key]) appendFact(key[0].toUpperCase() + key.slice(1), unit[key]);
+        }
 
         card.appendChild(facts);
 
@@ -842,15 +845,256 @@
         renderQuoteTools(null);
     }
 
+    const search = root.querySelector('.pp-find');
+    let inventory = null;
+    let matchingIds = null;
+    let activeSearch = false;
+    let showTower = false;
+
+    function visibleUnit(unit) {
+        return !matchingIds || matchingIds.has(Number(unit.id));
+    }
+
+    async function visitMatch(unit) {
+        showTower = false;
+        if (!floorsData.some(f => Number(f.id) === Number(unit.floor_id))) return;
+        if (Number(unit.floor_id) !== state.floorId || !unitsData.length) {
+            floorSelect.value = String(unit.floor_id);
+            state.floorId = Number(unit.floor_id);
+            updateUrl(true);
+            await loadFloor();
+        } else if (want3D && ready) {
+            await openExplorer();
+        }
+        if (state.floorId !== Number(unit.floor_id)) return;
+        const match = svgUnits.find(entry => Number(entry.unit.id) === Number(unit.id));
+        if (match && !match.element.classList.contains('is-hidden')) {
+            match.element.dispatchEvent(new MouseEvent('click', {bubbles:true}));
+        } else if (visibleUnit(unit)) {
+            // Inventory can exist before an architect supplies the matching SVG.
+            const record = unitsData.find(row => Number(row.id) === Number(unit.id));
+            if (!record) {
+                notice.textContent = 'This unit could not be opened. Refresh the search.';
+                return;
+            }
+            clearSelection();
+            selectedUnit = record;
+            state.selectedUnitCode = record.unit_code;
+            updateUrl(false);
+            renderDetails(record);
+            notice.textContent = 'Unit details available. No linked shape on this floor.';
+        }
+        (want3D ? host : svgPanel).scrollIntoView({block:'nearest'});
+    }
+
+    function startSearch() {
+        if (!search || !filtersContainer || !floorsData.length) return;
+        const find = selector => search.querySelector(selector);
+        const extra = find('#pp-find-extra');
+        const status = find('[role=status]');
+        const toggle = find('[data-list]');
+        const retry = find('[type=submit]');
+        const results = find('[data-results]');
+        const rows = find('[data-rows]');
+        const checks = [...filtersContainer.querySelectorAll('[data-status-filter]')];
+        const ranges = {floor_number:'Floor', gross_size:'Gross m²', net_size:'Net m²', price_per_sqm:'Price per m²'};
+        for (const [key, title] of Object.entries(ranges)) {
+            const field = document.createElement('fieldset');
+            const legend = document.createElement('legend');
+            legend.textContent = title;
+            field.append(legend);
+            for (const side of ['min','max']) {
+                const input = document.createElement('input');
+                input.name = key + '_' + side;
+                input.type = 'number';
+                input.step = 'any';
+                if (key !== 'floor_number') input.min = '0';
+                input.placeholder = side === 'min' ? 'Min' : 'Max';
+                input.setAttribute('aria-label', title + ' ' + side);
+                field.append(input);
+            }
+            find('[data-ranges]').append(field);
+        }
+        find('[data-status-slot]').append(filtersContainer);
+        const controls = [...search.querySelectorAll('[name]')];
+        const field = name => search.elements.namedItem(name);
+        for (const el of controls) {
+            const value = urlParams.get('pf_' + el.name);
+            if (!value) continue;
+            if (el.tagName === 'SELECT' && el.options.length === 1) el.add(new Option(value, value));
+            el.value = value;
+        }
+        if (urlParams.has('pf_statuses')) {
+            const enabled = urlParams.get('pf_statuses').split(',');
+            checks.forEach(box => { box.checked = enabled.includes(box.dataset.statusFilter); });
+        }
+        function expand(open) {
+            extra.hidden = !open;
+            find('[data-expand]').setAttribute('aria-expanded', String(open));
+            find('[data-expand]').textContent = open ? 'Fewer filters' : 'More filters';
+        }
+        expand(controls.some(el => extra.contains(el) && el.value));
+        find('[data-expand]').onclick = () => expand(extra.hidden);
+        function list(open) {
+            results.hidden = !open;
+            toggle.textContent = open ? 'Hide matches' : 'Show matches';
+            toggle.setAttribute('aria-expanded', String(open));
+        }
+        toggle.onclick = () => list(results.hidden);
+        const fmt = new Intl.NumberFormat('en-GB', {maximumFractionDigits:2});
+        const floors = new Map(floorsData.map((floor,i) => [Number(floor.id), i]));
+        function renderRows() {
+            rows.replaceChildren();
+            const sort = field('sort').value;
+            const key = sort.replace('-', '');
+            const ordered = [...inventory.matches].sort((a,b) => {
+                if (key) {
+                    if (key.startsWith('price') && a.currency !== b.currency) return a.currency.localeCompare(b.currency);
+                    if (a[key] == null || b[key] == null) return Number(a[key] == null) - Number(b[key] == null);
+                    if (a[key] !== b[key]) return (sort.startsWith('-') ? -1 : 1) * (a[key] - b[key]);
+                }
+                return floors.get(a.floor_id) - floors.get(b.floor_id) ||
+                    a.unit_code.localeCompare(b.unit_code, undefined, {numeric:true});
+            });
+            for (const unit of ordered) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                const floor = floorsData[floors.get(unit.floor_id)];
+                const text = [
+                    [unit.unit_code, unit.unit_type, unit.floor_number !== '' ? 'Floor ' + unit.floor_number : floor?.title].filter(Boolean),
+                    [unit.gross_size != null && fmt.format(unit.gross_size) + ' m² gross',
+                     unit.net_size != null && fmt.format(unit.net_size) + ' m² net', unit.orientation, unit.view].filter(Boolean),
+                    [unit.price != null && fmt.format(unit.price) + ' ' + unit.currency,
+                     unit.price_per_sqm != null && fmt.format(unit.price_per_sqm) + '/m²', unit.status].filter(Boolean)
+                ];
+                for (const parts of text) {
+                    const span = document.createElement('span');
+                    span.textContent = parts.join(' · ');
+                    button.append(span);
+                }
+                button.onclick = () => visitMatch(unit);
+                rows.append(button);
+            }
+        }
+        let timer, controller;
+        function schedule(delay = 220, autoOpen = true) {
+            clearTimeout(timer);
+            controller?.abort();
+            const query = new URLSearchParams({building_id:state.buildingId, mode});
+            const url = new URL(location.href);
+            let invalid = !search.checkValidity();
+            activeSearch = false;
+            for (const el of controls) {
+                const value = el.value.trim();
+                const param = 'pf_' + el.name;
+                if (value) url.searchParams.set(param, value);
+                else url.searchParams.delete(param);
+                if (el.name === 'sort' || !value) continue;
+                activeSearch = true;
+                query.set(el.name, value);
+                if (el.name.endsWith('_min')) {
+                    const max = field(el.name.replace('_min','_max')).value;
+                    if (max && Number(value) > Number(max)) invalid = true;
+                }
+            }
+            const enabled = [...getEnabledStatuses()];
+            if (enabled.length < checks.length) {
+                activeSearch = true;
+                query.set('statuses', enabled.join(','));
+                url.searchParams.set('pf_statuses', enabled.join(','));
+            } else url.searchParams.delete('pf_statuses');
+            history.replaceState({}, '', url);
+            syncShareLinks();
+            retry.hidden = true;
+            toggle.hidden = true;
+            rows.replaceChildren();
+            showTower = false;
+            inventory = null;
+            if (!activeSearch || invalid) matchingIds = null;
+            applyFilters();
+            if (want3D && ready && explorer?.overview) openExplorer();
+            if (invalid) {
+                status.textContent = 'Check the ranges. Minimums must not exceed maximums.';
+                list(false);
+                return;
+            }
+            status.textContent = 'Searching…';
+            timer = setTimeout(async () => {
+                const task = new AbortController();
+                controller = task;
+                try {
+                    const response = await fetch(restBase + 'unit-search?' + query, {
+                        credentials:'same-origin', headers, signal:task.signal, cache:'no-store'
+                    });
+                    if (!response.ok) throw Error('Search unavailable');
+                    const data = await response.json();
+                    if (task.signal.aborted) return;
+                    if (!Array.isArray(data.matches) || !data.options || !data.layout) throw Error('Invalid inventory');
+                    for (const name of ['bedrooms','currency','orientation','view']) {
+                        const el = field(name);
+                        const prior = el.value;
+                        const values = new Set(data.options[name]);
+                        if (prior) values.add(prior);
+                        el.length = 1;
+                        for (const v of [...values].sort((a,b) => a.localeCompare(b, undefined, {numeric:true}))) {
+                            el.add(new Option(name === 'bedrooms' && v === '0' ? 'Studio' : v, v));
+                        }
+                        el.value = prior;
+                    }
+                    inventory = data;
+                    matchingIds = activeSearch ? new Set(data.matches.map(row => Number(row.id))) : null;
+                    const count = data.matches.length;
+                    const levels = new Set(data.matches.map(row => row.floor_id)).size;
+                    const money = ['price_min','price_max','price_per_sqm_min','price_per_sqm_max'].some(k => query.has(k));
+                    status.textContent = count ? count + (count === 1 ? ' unit' : ' units') + ' across ' + levels +
+                        (levels === 1 ? ' floor' : ' floors') : 'No matches. Try widening your filters.';
+                    if (money && !field('currency').value && data.options.currency.length > 1) {
+                        status.textContent += ' Prices use each unit’s currency. Choose one to compare.';
+                    }
+                    toggle.hidden = !count;
+                    renderRows();
+                    list(count > 0 && (autoOpen ? activeSearch : !results.hidden));
+                    applyFilters();
+                    showTower = activeSearch && count > 0;
+                    if (spatial) spatial.disabled = !ready && !showTower;
+                    if (want3D && (ready || showTower)) openExplorer();
+                    else if (want3D) closeExplorer('No 3D matches on this floor.');
+                } catch (error) {
+                    if (task.signal.aborted) return;
+                    matchingIds = null;
+                    applyFilters();
+                    status.textContent = 'Building search unavailable. Showing the current floor with status filters only.';
+                    retry.hidden = false;
+                    list(false);
+                }
+            }, delay);
+        }
+        search.hidden = false;
+        search.oninput = e => {
+            if (!e.target.name) return;
+            schedule(e.target.tagName === 'SELECT' ? 0 : 220, e.target.name !== 'sort');
+        };
+        search.onsubmit = e => { e.preventDefault(); schedule(0); };
+        search.onreset = () => setTimeout(() => {
+            checks.forEach(box => {box.checked = true;});
+            expand(false);
+            list(false);
+            schedule(0);
+        }, 0);
+        filtersContainer.addEventListener('change', () => schedule(0));
+        schedule(0);
+    }
+
     function applyFilters() {
         const enabledStatuses = getEnabledStatuses();
 
         svgUnits.forEach(function (entry) {
-            const isVisible = enabledStatuses.has(entry.status);
+            const isVisible = enabledStatuses.has(entry.status) && visibleUnit(entry.unit);
             entry.element.classList.toggle('is-hidden', !isVisible);
         });
 
-        if (selectedElement && selectedUnit && !enabledStatuses.has(selectedUnit.status)) {
+        if (selectedUnit && (!enabledStatuses.has(selectedUnit.status) || !visibleUnit(selectedUnit))) {
+            updateUrl(true);
             clearSelection('Select a visible unit to update details.');
         }
 
@@ -983,7 +1227,7 @@
         display3D(false, message);
     }
     async function openExplorer() {
-        if (!ready || !host) return;
+        if ((!ready && !showTower) || !host) return;
         const ticket = ++request;
         want3D = true;
         notice.textContent = 'Loading 3D…';
@@ -992,6 +1236,18 @@
             if (ticket !== request) return;
             display3D(true);
             explorer ??= module.mount(host, () => closeExplorer('Graphics unavailable. Showing the 2D plan.'));
+            const overview = host.querySelector('[data-overview]');
+            overview.hidden = !activeSearch || !inventory?.matches.length;
+            overview.textContent = showTower ? 'Current floor' : 'All matches';
+            overview.disabled = showTower && !ready;
+            overview.onclick = () => { showTower = !showTower; openExplorer(); };
+            host.querySelector('[data-instructions]').textContent = showTower
+                ? 'Gold segments match your filters. Select one to open its floor.'
+                : 'Drag to rotate, pinch to zoom or tap a lower floor. The selected floor is shown on top.';
+            if (showTower && inventory) {
+                explorer.buildOverview(floorsData, inventory, visitMatch);
+                return;
+            }
             explorer.build(svgUnits, floorsData, state.floorId, id => {
                 floorSelect.value = String(id);
                 floorSelect.dispatchEvent(new Event('change'));
@@ -1013,6 +1269,8 @@
         const token = ++generation;
         request++;
         ready = false;
+        svgUnits = [];
+        unitsData = [];
         if (spatial) {
             spatial.disabled = true;
             display3D(false);
@@ -1036,6 +1294,8 @@
         try {
             const units = await fetchJson('units?floor_id=' + encodeURIComponent(String(state.floorId)) + (state.buildingId > 0 ? '&building_id=' + encodeURIComponent(String(state.buildingId)) : '') + '&mode=' + encodeURIComponent(mode));
             if (token !== generation) return;
+            unitsData = (units || []).filter(unit => unit && unit.unit_code)
+                .map(unit => Object.assign({}, unit, {status:normalizeStatus(unit.status)}));
             const selectedFloor = floorsData.find(function (floor) {
                 return Number(floor && floor.id) === state.floorId;
             }) || null;
@@ -1083,15 +1343,9 @@
                 return;
             }
 
-            const normalizedUnits = (units || []).filter(function (unit) {
-                return unit && unit.unit_code;
-            }).map(function (unit) {
-                return Object.assign({}, unit, { status: normalizeStatus(unit.status) });
-            });
-
             const matchedSvgUnits = [];
 
-            normalizedUnits.forEach(function (unit) {
+            unitsData.forEach(function (unit) {
                 const target = svg.querySelector('#' + CSS.escape(String(unit.unit_code)));
                 if (!target || !target.classList) {
                     return;
@@ -1113,7 +1367,6 @@
                 });
             });
 
-            unitsData = normalizedUnits;
             svgUnits = matchedSvgUnits;
 
             if (initialShortlistCodes.length) {
@@ -1209,8 +1462,8 @@
 
             if (spatial) {
                 ready = svgUnits.length > 0;
-                spatial.disabled = !ready;
-                if (ready && want3D) openExplorer();
+                spatial.disabled = !ready && !showTower;
+                if ((ready || showTower) && want3D) openExplorer();
                 if (!ready) notice.textContent = '3D requires a unit linked to the floor plan.';
             }
             if (!selectedUnit) {
@@ -1350,6 +1603,7 @@
                     state.floorId = Number(floorsData[0].id || 0);
                 }
                 populateFloorSelect();
+                startSearch();
             } catch (error) {
                 const message = error && error.message ? error.message : 'Unknown error';
                 if (error && (error.status === 401 || error.status === 403)) {
@@ -1364,6 +1618,7 @@
 
             if (floorSelect) {
                 floorSelect.addEventListener('change', function () {
+                    showTower = false;
                     state.floorId = Number(floorSelect.value || 0);
                     updateUrl(true);
                     loadFloor();

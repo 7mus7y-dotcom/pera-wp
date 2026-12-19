@@ -274,6 +274,52 @@ function pera_portal_rest_floor_belongs_to_building($floor_id, $building_id)
     return false;
 }
 
+require_once __DIR__ . '/unit-search.php';
+
+function pera_portal_unit_summary($unit_id)
+{
+    $unit_code = function_exists('get_field') ? get_field('unit_code', $unit_id) : get_post_meta($unit_id, 'unit_code', true);
+    $unit_type = function_exists('get_field') ? get_field('unit_type', $unit_id) : get_post_meta($unit_id, 'unit_type', true);
+    $net_size = function_exists('get_field') ? get_field('net_size', $unit_id) : get_post_meta($unit_id, 'net_size', true);
+    $gross_size = function_exists('get_field') ? get_field('gross_size', $unit_id) : get_post_meta($unit_id, 'gross_size', true);
+    $price = function_exists('get_field') ? get_field('price', $unit_id) : get_post_meta($unit_id, 'price', true);
+    $currency = function_exists('get_field') ? get_field('currency', $unit_id) : get_post_meta($unit_id, 'currency', true);
+    $status = function_exists('get_field') ? get_field('status', $unit_id) : get_post_meta($unit_id, 'status', true);
+    $price_value = is_numeric($price) ? (float) $price : null;
+    $gross_size_value = is_numeric($gross_size) ? (float) $gross_size : null;
+    $net_size_value = is_numeric($net_size) ? (float) $net_size : null;
+    $size_for_ppsqm = $gross_size_value !== null ? $gross_size_value : $net_size_value;
+    $price_per_sqm = null;
+
+    if ($price_value !== null && $size_for_ppsqm !== null && $size_for_ppsqm > 0) {
+        $price_per_sqm = $price_value / $size_for_ppsqm;
+    }
+
+    $currency = is_string($currency) ? trim($currency) : $currency;
+    $status = is_string($status) ? trim($status) : $status;
+
+    $currency = $currency ? $currency : 'GBP';
+    $status = $status ? $status : 'available';
+    $status = sanitize_key((string) $status);
+
+    if (!in_array($status, ['available', 'reserved', 'sold'], true)) {
+        $status = 'available';
+    }
+
+    return [
+        'id' => $unit_id,
+        'title' => wp_strip_all_tags((string) get_the_title($unit_id), true),
+        'unit_code' => sanitize_text_field((string) $unit_code),
+        'unit_type' => sanitize_text_field((string) $unit_type),
+        'net_size' => $net_size_value,
+        'gross_size' => $gross_size_value,
+        'price' => $price_value,
+        'price_per_sqm' => $price_per_sqm,
+        'currency' => sanitize_text_field((string) $currency),
+        'status' => $status,
+    ];
+}
+
 function pera_portal_rest_get_units(WP_REST_Request $request)
 {
     $floor_id = absint($request->get_param('floor_id'));
@@ -316,13 +362,6 @@ function pera_portal_rest_get_units(WP_REST_Request $request)
     foreach ($query->posts as $unit_post) {
         $unit_id = (int) $unit_post->ID;
 
-        $unit_code = function_exists('get_field') ? get_field('unit_code', $unit_id) : get_post_meta($unit_id, 'unit_code', true);
-        $unit_type = function_exists('get_field') ? get_field('unit_type', $unit_id) : get_post_meta($unit_id, 'unit_type', true);
-        $net_size = function_exists('get_field') ? get_field('net_size', $unit_id) : get_post_meta($unit_id, 'net_size', true);
-        $gross_size = function_exists('get_field') ? get_field('gross_size', $unit_id) : get_post_meta($unit_id, 'gross_size', true);
-        $price = function_exists('get_field') ? get_field('price', $unit_id) : get_post_meta($unit_id, 'price', true);
-        $currency = function_exists('get_field') ? get_field('currency', $unit_id) : get_post_meta($unit_id, 'currency', true);
-        $status = function_exists('get_field') ? get_field('status', $unit_id) : get_post_meta($unit_id, 'status', true);
         $plan = function_exists('get_field') ? get_field('unit_detail_plan', $unit_id) : null;
 
         $plan_url = '';
@@ -335,38 +374,8 @@ function pera_portal_rest_get_units(WP_REST_Request $request)
             $plan_mime = isset($plan['mime_type']) ? (string) $plan['mime_type'] : '';
         }
 
-        $price_value = is_numeric($price) ? (float) $price : null;
-        $gross_size_value = is_numeric($gross_size) ? (float) $gross_size : null;
-        $net_size_value = is_numeric($net_size) ? (float) $net_size : null;
-        $size_for_ppsqm = $gross_size_value !== null ? $gross_size_value : $net_size_value;
-        $price_per_sqm = null;
-
-        if ($price_value !== null && $size_for_ppsqm !== null && $size_for_ppsqm > 0) {
-            $price_per_sqm = $price_value / $size_for_ppsqm;
-        }
-
-        $currency = is_string($currency) ? trim($currency) : $currency;
-        $status = is_string($status) ? trim($status) : $status;
-
-        $currency = $currency ? $currency : 'GBP';
-        $status = $status ? $status : 'available';
-        $status = sanitize_key((string) $status);
-
-        if (!in_array($status, ['available', 'reserved', 'sold'], true)) {
-            $status = 'available';
-        }
-
-        $units[] = [
-            'id' => $unit_id,
-            'title' => wp_strip_all_tags((string) get_the_title($unit_id), true),
-            'unit_code' => sanitize_text_field((string) $unit_code),
-            'unit_type' => sanitize_text_field((string) $unit_type),
-            'net_size' => $net_size_value,
-            'gross_size' => $gross_size_value,
-            'price' => $price_value,
-            'price_per_sqm' => $price_per_sqm,
-            'currency' => sanitize_text_field((string) $currency),
-            'status' => $status,
+        $summary = pera_portal_unit_summary($unit_id);
+        $units[] = $summary + pera_portal_search_specs($unit_id, $summary['unit_type']) + [
             'detail_plan_url' => esc_url_raw($plan_url),
             'detail_plan_filename' => sanitize_file_name((string) $plan_filename),
             'detail_plan_mime' => sanitize_mime_type((string) $plan_mime),
@@ -594,6 +603,16 @@ function pera_portal_rest_get_diag()
 
 function pera_portal_register_rest_routes()
 {
+    register_rest_route(PERA_PORTAL_REST_NAMESPACE, '/unit-search', [
+        'methods' => WP_REST_Server::READABLE,
+        'callback' => 'pera_portal_rest_search_units',
+        'permission_callback' => 'pera_portal_rest_permission_public_building_floors',
+        'args' => [
+            'building_id' => ['type' => 'integer', 'required' => true, 'minimum' => 1],
+            'mode' => ['type' => 'string', 'default' => 'external', 'enum' => ['internal', 'external', 'investor']],
+        ],
+    ]);
+
     register_rest_route(PERA_PORTAL_REST_NAMESPACE, '/floor', [
         'methods' => WP_REST_Server::READABLE,
         'callback' => 'pera_portal_rest_get_floor',
