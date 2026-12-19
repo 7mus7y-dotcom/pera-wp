@@ -98,6 +98,26 @@ if (!defined('ABSPATH')) {
                     </div>
                     <div class="pera-portal-counts" aria-live="polite"></div>
                 </div>
+                <div class="pp3-switch" hidden role="group" aria-label="View">
+                    <button type="button" aria-pressed="true">2D plan</button>
+                    <button type="button" aria-pressed="false" disabled>3D explorer</button>
+                    <span role="status"></span>
+                </div>
+                <div class="pp3" hidden data-module="<?php echo esc_url(add_query_arg('ver', pera_portal_get_asset_version('portal-3d.js'), pera_portal_get_dist_asset_url('portal-3d.js'))); ?>">
+                    <div class="pp3-stage">
+                        <canvas aria-label="Illustrative tower. Select units using the buttons below."></canvas>
+                        <strong data-tip></strong>
+                        <button type="button" data-reset>Reset view</button>
+                    </div>
+                    <div class="pp3-tools">
+                        <select aria-label="Istanbul lighting season"><option value="172">Summer</option><option value="80">Equinox</option><option value="355">Winter</option></select>
+                        <label>Solar time <input type="range" min="6" max="20" value="12"><output>12:00</output></label>
+                        <button type="button" data-save disabled>Shortlist</button>
+                    </div>
+                    <p>Illustrative model · Istanbul lighting. Unit positions and sizes are symbolic. Use the 2D plan for the actual layout.</p>
+                    <p>Drag to rotate, pinch to zoom or tap a lower floor. The selected floor is shown on top.</p>
+                    <div data-units></div>
+                </div>
                 <div class="pera-portal-svg-placeholder"><?php echo esc_html__('Select a floor to view the plan.', 'pera-portal'); ?></div>
             </section>
             <aside class="pera-portal-panel pera-portal-panel--details" aria-label="Unit details">
