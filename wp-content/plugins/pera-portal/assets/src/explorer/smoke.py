@@ -7,7 +7,7 @@ s=s[s.index('<section'):]
 s=re.sub(r'<\?php echo esc_url\(add_query_arg.*?\?>','/portal-3d.js',s)
 s=re.sub(r"<\?php echo esc_html__\('([^']*)'.*?\?>",r'\1',s)
 s=re.sub(r'<\?php.*?\?>','',s)
-html="""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/portal-viewer.css"><link rel="stylesheet" href="/portal-compat.css"><script>window.PeraPortalConfig={building_id:1,floor_id:3,rest_url:'/api/',shortlist_scope:'1-7',buildings:[{id:1,title:'North'},{id:2,title:'South'}]}</script>"""+s+'<script src="/portal-viewer.js"></script>'
+html="""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/portal-viewer.css"><link rel="stylesheet" href="/portal-compat.css"><script>window.PeraPortalConfig={building_id:1,floor_id:3,rest_url:'/api/',shortlist_scope:'1-7',reservations:true,buildings:[{id:1,title:'North'},{id:2,title:'South'}]}</script>"""+s+'<script src="/portal-viewer.js"></script>'
 def units_for(f):
  return [dict(id=int(f)*10+i+1,unit_code='A'+str(f)+str(i),price=5000+i*1000,status=status,
               floor_id=int(f),floor_number=str(f),slot=i,currency='USD',bedrooms='3' if i==0 else '2',
@@ -21,9 +21,30 @@ plans=[
  dict(label='12 months',discount_bp=500,deposit_bp=5000,months=12,currency='USD',list_minor=500000,
       discount_minor=25000,total_minor=475000,deposit_minor=237500,balance_minor=237500,
       instalments=[19792]*8+[19791]*4,revision='monthly')]
+active=[]
+events=[]
 def handle(route):
  path=route.request.url.split('test/')[-1]
  if path.split('?')[0]=='':return route.fulfill(body=html,content_type='text/html')
+ if path.startswith('api/reservations'):
+  if route.request.method=='POST':
+   req=route.request.post_data_json
+   assert req['unit_id']==31
+   action=req['operation']
+   if action=='hold':
+    assert req['client_ref']=='CLIENT-42'
+    active.append(dict(id=1,unit_id=31,unit_code='A30',floor_id=3,building_id=1,advisor='Alex',actor='Alex',
+       client_ref='CLIENT-42',own=True,event='held',price=5000,currency='USD',created=1700000000,expires=2000000000))
+   elif action=='approve':
+    assert req['event_id']==1 and req['deposit']=='500' and req['receipt_ref']=='R-1'
+    active[0]=dict(active[0],event='approved',expires=0,deposit=500,receipt_ref='R-1',id=2)
+   elif action=='release':
+    assert req['event_id']==2 and req['reason']=='Client withdrew'
+    active.clear()
+   events.append(action)
+   return route.fulfill(json={'event_id':len(events)})
+  return route.fulfill(json=dict(history=active,active=active,manager=True,hours=24,
+      status='reserved' if active else 'available'))
  if path=='api/quotes':
   payload=route.request.post_data_json
   assert payload['quoted_price']==4750 and payload['currency']=='USD' and payload['payment_revision']=='monthly'
@@ -38,7 +59,8 @@ def handle(route):
  if path.startswith('api/floors'):return route.fulfill(json=[dict(id=i,title='Level '+str(i),floor_number=str(i)) for i in range(1,5)])
  if path.startswith('api/units'):
   f=path.split('floor_id=')[1][0]
-  return route.fulfill(json=[dict(u,id=u['id']+(100 if 'building_id=2' in path else 0)) for u in units_for(f)])
+  return route.fulfill(json=[dict(u,id=u['id']+(100 if 'building_id=2' in path else 0),
+      status='reserved' if active and u['id']==31 else u['status']) for u in units_for(f)])
  if path.startswith('api/unit-search?'):
   args=dict((k,v[0]) for k,v in parse_qs(urlsplit(route.request.url).query,keep_blank_values=True).items())
   all_units=[u for f in range(1,5) for u in units_for(f)]
@@ -216,6 +238,22 @@ with sync_playwright() as p:
    page.goto('https://portal.test/?compare_ids=999999,31')
    expect(q('[data-compare-notice]')).to_contain_text('Unavailable units')
    expect(q('[data-jump]').first).to_have_text('Compare (1)')
+   desk=q('[data-booking-panel]')
+   q('svg #A30').dispatch_event('click')
+   desk.locator('[name=client_ref]').fill('CLIENT-42')
+   desk.locator('[data-booking-action=hold]').click()
+   expect(desk).to_contain_text('Held by Alex')
+   expect(q('svg #A30')).to_have_class(re.compile('status-reserved'))
+   desk.locator('[name=deposit]').fill('500')
+   desk.locator('[name=receipt_ref]').fill('R-1')
+   desk.locator('[data-booking-action=approve]').click()
+   expect(desk).to_contain_text('Reserved by Alex')
+   expect(desk).to_contain_text('R-1')
+   desk.locator('[name=reason]').fill('Client withdrew')
+   desk.locator('[data-booking-action=release]').click()
+   expect(desk).to_contain_text('Hold for 24 hours')
+   expect(q('svg #A30')).to_have_class(re.compile('status-available'))
+   assert events[-3:]==['hold','approve','release']
    assert not errors,errors
    print('passed',width)
   finally:

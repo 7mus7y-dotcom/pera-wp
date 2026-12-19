@@ -904,6 +904,182 @@
         planContainer.appendChild(emptyState);
     }
 
+    // Only live reservation changes refresh the viewer. Avoid resetting a draft quote on each poll.
+    let bookingRequest = 0;
+    let lastClaims = null;
+    const bookingStrip = root.querySelector('[data-bookings]');
+    const bookingDate = time => new Date(time * 1000).toLocaleString();
+    function bookingText(tag, value) {
+        const node = document.createElement(tag);
+        node.textContent = value;
+        return node;
+    }
+
+    async function syncBookings(force = false) {
+        if (!config.reservations || !bookingStrip || document.hidden) return;
+        const token = ++bookingRequest;
+        const id = Number(selectedUnit?.id || 0);
+        const building = state.buildingId;
+        const floor = state.floorId;
+        const valid = () => token === bookingRequest && building === state.buildingId &&
+            floor === state.floorId && id === Number(selectedUnit?.id || 0);
+        const panel = root.querySelector('[data-booking-panel]');
+        try {
+            const data = await fetchJson('reservations?building_id=' + building + '&unit_id=' + id);
+            if (!valid()) return;
+            const key = building + ':' + data.active.map(row => row.id).join(',');
+            const changed = lastClaims !== null && lastClaims !== key;
+            if (changed || force || (id && data.status && data.status !== selectedUnit.status)) {
+                const rows = await fetchJson('units?floor_id=' + floor + '&mode=' + mode + (building ? '&building_id=' + building : ''));
+                if (!valid()) return;
+                const byId = new Map(rows.map(row => [Number(row.id),row.status]));
+                for (const unit of unitsData) {
+                    const status = byId.get(Number(unit.id));
+                    if (status) unit.status = status;
+                }
+                for (const entry of svgUnits) {
+                    const status = entry.unit.status;
+                    if (entry.status === status) continue;
+                    entry.element.classList.replace('status-' + entry.status,'status-' + status);
+                    entry.element.dataset.status = entry.status = status;
+                }
+                const badge = detailsContainer.querySelector('.pera-portal-unit-card__status');
+                if (selectedUnit && badge) {
+                    badge.textContent = selectedUnit.status;
+                    badge.className = 'pera-portal-unit-card__status pera-portal-unit-card__status--' + selectedUnit.status;
+                }
+                applyFilters();
+                if (restartSearch) restartSearch(false, true);
+                else if (ready && want3D) openExplorer();
+                if (selectedIds.size) refreshComparison();
+                if (!valid()) {
+                    syncBookings();
+                    return;
+                }
+            }
+            if (!valid()) return;
+            if (key !== lastClaims || force || bookingStrip.dataset.error) {
+                delete bookingStrip.dataset.error;
+                bookingStrip.hidden = false;
+                const list = document.createElement('details');
+                list.open = !!bookingStrip.querySelector('details[open]');
+                list.append(bookingText('summary','Holds and reservations (' + data.active.length + ')'));
+                for (const row of data.active) {
+                    const label = row.unit_code + ' · ' + row.event + ' · ' + row.advisor +
+                        (row.expires ? ' · until ' + bookingDate(row.expires) : '');
+                    const button = bookingText('button',label);
+                    button.type = 'button';
+                    button.disabled = !building && floor !== row.floor_id;
+                    button.onclick = async () => {
+                        if (restartSearch && activeSearch) {
+                            search.reset();
+                            await new Promise(resolve => setTimeout(resolve,0));
+                        }
+                        await visitMatch({id:row.unit_id, floor_id:row.floor_id, status:'reserved'});
+                        detailsContainer.scrollIntoView({block:'nearest'});
+                    };
+                    list.append(button);
+                }
+                bookingStrip.replaceChildren(list);
+                lastClaims = key;
+            }
+            if (!panel?.isConnected || !id) return;
+            const live = data.active.find(row => row.unit_id === id);
+            if (quoteToolsContainer) {
+                quoteToolsContainer.hidden = Boolean(live && !live.own && !data.manager);
+            }
+            const version = [live?.id,data.status,data.manager,data.hours,data.history[0]?.id].join(':');
+            if (panel.dataset.version !== version) {
+                drawBooking(panel,selectedUnit,data,live);
+                panel.dataset.version = version;
+            }
+        } catch (_) {
+            if (!valid()) return;
+            bookingStrip.hidden = false;
+            bookingStrip.dataset.error = '1';
+            bookingStrip.textContent = 'Reservation updates interrupted. Retrying automatically.';
+            if (panel && !panel.dataset.version) panel.textContent = 'Unable to check reservations.';
+        }
+    }
+
+    function drawBooking(panel, unit, data, live) {
+        panel.replaceChildren(bookingText('h4','Reservation'));
+        function field(name,label,limit) {
+            const wrap = bookingText('label',label);
+            const input = document.createElement('input');
+            input.name = name;
+            input.maxLength = limit;
+            input.autocomplete = 'off';
+            wrap.append(input);
+            panel.append(wrap);
+            return input;
+        }
+        const feedback = bookingText('p','');
+        feedback.setAttribute('role','status');
+        function action(operation,label) {
+            const button = bookingText('button',label);
+            button.type = 'button';
+            button.dataset.bookingAction = operation;
+            button.onclick = async () => {
+                const input = {operation,unit_id:unit.id,unit_code:unit.unit_code,price:unit.price,currency:unit.currency};
+                if (live) input.event_id = live.id;
+                for (const el of panel.querySelectorAll('input')) input[el.name] = el.value.trim();
+                const buttons = panel.querySelectorAll('button');
+                buttons.forEach(el => {el.disabled = true;});
+                feedback.textContent = 'Saving…';
+                try {
+                    const response = await fetch(restBase + 'reservations',{
+                        method:'POST', credentials:'same-origin',
+                        headers:{...headers,'Content-Type':'application/json'}, body:JSON.stringify(input)
+                    });
+                    const result = await response.json();
+                    if (!response.ok) throw Error(result.message || 'Reservation update failed.');
+                    feedback.textContent = 'Saved. Checking availability…';
+                    await syncBookings(true);
+                } catch (error) {
+                    feedback.textContent = error.message || 'Check availability before retrying.';
+                    buttons.forEach(el => {el.disabled = false;});
+                    await syncBookings();
+                }
+            };
+            panel.append(button);
+        }
+        if (!live && data.status === 'available') {
+            field('client_ref','Client reference or CRM ID',100);
+            panel.append(bookingText('small','Use a reference only. Keep contact details in your client system.'));
+            action('hold','Hold for ' + data.hours + ' hours');
+        } else if (live) {
+            const held = live.event === 'held';
+            panel.append(bookingText('p',(held ? 'Held by ' : 'Reserved by ') + live.advisor +
+                (held ? ' until ' + bookingDate(live.expires) : ' · approved')));
+            if (live.client_ref) {
+                panel.append(bookingText('p',live.client_ref + ' · List price at hold ' + money(live.price,live.currency)));
+                if (live.deposit) panel.append(bookingText('p','Deposit ' + money(live.deposit,live.currency) + ' · ' + live.receipt_ref));
+            }
+            if (held && data.manager) {
+                field('deposit','Deposit already received (' + live.currency + ', optional)',18).inputMode = 'decimal';
+                field('receipt_ref','Receipt reference',100);
+                action('approve','Approve reservation');
+            }
+            if (data.manager || (held && live.own)) {
+                if (live.deposit) panel.append(bookingText('small','Releasing does not issue a refund.'));
+                field('reason',held && data.manager ? 'Reason for rejection' : 'Reason for release',255);
+                if (held && data.manager) action('reject','Reject hold');
+                else action('release', held ? 'Release my hold' : 'Release reservation');
+            }
+        } else panel.append(bookingText('p','This unit cannot be held.'));
+        panel.append(feedback);
+        if (data.history.length) {
+            const history = document.createElement('details');
+            history.append(bookingText('summary','Reservation history'));
+            for (const event of data.history) {
+                history.append(bookingText('p',[bookingDate(event.created),event.event,event.actor,event.client_ref,
+                    event.deposit ? money(event.deposit,event.currency) + ' / ' + event.receipt_ref : '',event.reason].filter(Boolean).join(' · ')));
+            }
+            panel.append(history);
+        }
+    }
+
     function renderDetails(unit) {
         if (!detailsContainer) {
             return;
@@ -1037,6 +1213,12 @@
 
         card.append(shortlistButton(unit));
         detailsContainer.appendChild(card);
+        if (config.reservations) {
+            const panel = bookingText('section','Checking reservations…');
+            panel.dataset.bookingPanel = '';
+            detailsContainer.append(panel);
+            syncBookings();
+        }
         setShortlistCount();
 
         if (planContainer) {
@@ -1321,14 +1503,14 @@
                 }
             }, delay);
         }
-        restartSearch = (openingComparison) => {
+        restartSearch = (openingComparison, preserveList = false) => {
             matchingIds = null;
             if (openingComparison && activeSearch) {
                 controls.forEach(el => { el.value = ''; });
                 checks.forEach(box => { box.checked = true; });
                 list(false);
             }
-            schedule(0);
+            schedule(0, !preserveList);
         };
         search.hidden = false;
         search.oninput = e => {
@@ -1717,6 +1899,7 @@
                 if (!ready) notice.textContent = '3D requires a unit linked to the floor plan.';
             }
             if (!selectedUnit) {
+                syncBookings();
                 setMessage(detailsContainer, 'Step 2: Select any highlighted unit to view details and plan options.');
             }
         } catch (error) {
@@ -1867,5 +2050,9 @@
         loadFloor();
     }
 
+    if (config.reservations) {
+        setInterval(() => syncBookings(), 15000);
+        document.addEventListener('visibilitychange', () => syncBookings());
+    }
     init();
 })();

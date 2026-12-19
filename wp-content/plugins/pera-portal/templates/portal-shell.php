@@ -30,6 +30,7 @@ if (!defined('ABSPATH')) {
                 <span data-compare-notice role="status"></span>
                 <button type="button" data-compare-retry hidden>Retry shortlist</button>
             </div>
+            <div data-bookings hidden></div>
             <form class="pp-find" hidden role="search" aria-label="Search this building">
                 <div class="pp-find-main">
                     <label>Search this building<input name="q" type="search" maxlength="100" placeholder="Unit code, type or view"></label>
