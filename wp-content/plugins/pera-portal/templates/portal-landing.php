@@ -20,7 +20,13 @@ if ($desk) {
     pera_desk_assets();
 } else {
     $asset = $page==='manage' ? 'inventory.js' : 'office.js';
-    wp_enqueue_script('pera-office',pera_portal_get_dist_asset_url($asset),[],pera_portal_get_asset_version($asset),true);
+    $deps=[];
+    if (isset($GLOBALS['pera_suite'][$page])) {
+        $module=$page.'.js';
+        wp_enqueue_script('pera-module',pera_portal_get_dist_asset_url($module),[],pera_portal_get_asset_version($module),true);
+        $deps[]='pera-module';
+    }
+    wp_enqueue_script('pera-office',pera_portal_get_dist_asset_url($asset),$deps,pera_portal_get_asset_version($asset),true);
     wp_localize_script('pera-office','PeraOffice',[
         'page'=>$page,'buildings'=>$buildings,'rest'=>rest_url(PERA_PORTAL_REST_NAMESPACE.'/'),
         'nonce'=>wp_create_nonce('wp_rest'),'home'=>home_url('/portal/'),

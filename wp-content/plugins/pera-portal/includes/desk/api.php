@@ -103,7 +103,8 @@ function pera_desk_read($request)
         WHERE $scope AND a.done_at=0 AND a.due_at>0 ORDER BY a.due_at ASC LIMIT 100", ARRAY_A);
     $owners = [];
     foreach ($reports as $row) $owners[$row['advisor']] = pera_desk_label($row['advisor']);
-    return pera_desk_response(pera_desk_inbox($advisor)+['rows'=>array_slice($rows,0,25),'more'=>count($rows)>25,'reports'=>$reports,'agenda'=>$agenda,'owners'=>$owners]);
+    $dueCount=(int)$wpdb->get_var("SELECT COUNT(*) FROM $activity a JOIN $clients c ON a.client=c.id WHERE $scope AND a.due_at>0 AND a.done_at=0 AND a.due_at<=".time());
+    return pera_desk_response(['overdue'=>$dueCount]+pera_desk_inbox($advisor)+['rows'=>array_slice($rows,0,25),'more'=>count($rows)>25,'reports'=>$reports,'agenda'=>$agenda,'owners'=>$owners]);
 }
 
 add_action('rest_api_init', static function () {

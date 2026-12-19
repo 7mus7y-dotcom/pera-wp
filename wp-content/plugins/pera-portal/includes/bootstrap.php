@@ -12,6 +12,8 @@ $pera_portal_bootstrap_files = [
     PERA_PORTAL_PATH . '/includes/inventory/files.php',
     PERA_PORTAL_PATH . '/includes/inventory/stock.php',
     PERA_PORTAL_PATH . '/includes/inventory/api.php',
+    PERA_PORTAL_PATH . '/includes/suite/core.php',
+    PERA_PORTAL_PATH . '/includes/suite/pipeline.php',
     PERA_PORTAL_PATH . '/includes/office.php',
     PERA_PORTAL_PATH . '/includes/office-api.php',
     PERA_PORTAL_PATH . '/includes/architecture.php',

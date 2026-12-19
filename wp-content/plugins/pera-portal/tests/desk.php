@@ -72,6 +72,7 @@ class FixtureDB {
         return $this->db->prepare("REPLACE INTO $table (client,details) VALUES (?,?)")->execute(array_values($data));
     }
     function get_results($q,$mode){return $this->db->query(str_replace(' FOR UPDATE','',$q))->fetchAll(PDO::FETCH_ASSOC);}
+    function get_var($q){return $this->db->query($q)->fetchColumn();}
     function get_row($q,$mode){return $this->get_results($q,$mode)[0]??null;}
     function insert($table,$data){
         if ($this->fail && str_ends_with($table,'activity')) return false;

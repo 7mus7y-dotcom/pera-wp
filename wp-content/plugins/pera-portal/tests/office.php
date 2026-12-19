@@ -10,6 +10,7 @@ function current_user_can($cap) { return in_array($cap,$GLOBALS['caps'],true); }
 function user_can($user,$cap) { return in_array('administrator',$user->roles,true); }
 function get_current_user_id() { return 7; }
 function pera_portal_current_user_can_access() { return current_user_can('access_pera_portal'); }
+function pera_routing_manage(){return pera_desk_manager();}
 function pera_desk_manager() { return current_user_can('pera_portal_manage_clients') || current_user_can('manage_options'); }
 function pera_desk_error($message,$code=400) { return $code; }
 function pera_desk_response($data) { return $data; }
@@ -33,6 +34,7 @@ class OfficeRequest {
 }
 require __DIR__.'/../includes/accounts.php';
 require __DIR__.'/../includes/payments.php';
+require __DIR__.'/../includes/suite/core.php';
 require __DIR__.'/../includes/office.php';
 require __DIR__.'/../includes/office-api.php';
 require __DIR__.'/../includes/inventory/api.php';
@@ -66,6 +68,7 @@ check(pera_office_api_stock($request)===409);
 check(count($audit)===1 && $audit[0][2]['price']==='100' && $audit[0][3]['price']==='110');
 if (empty($argv[1])) {echo "Office access, holds and outdated edits passed.\n";exit;}
 
+require __DIR__.'/../includes/suite/pipeline.php';
 // Render the real template for the browser fixture.
 function get_option($key,$fallback) {return $fallback;}
 function is_user_logged_in() {return $GLOBALS['argv'][1]!=='login';}

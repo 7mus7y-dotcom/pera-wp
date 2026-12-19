@@ -110,3 +110,13 @@ body.po-workspace {
 #po-panel .pr-roster .po-row {margin:0;padding:14px 2px;align-items:center}
 #po-panel .pr-roster .po-row+.po-row {border-top:1px solid var(--po-line)}
 #po-panel .pr-roster strong {flex:1 1 130px;overflow-wrap:anywhere}
+.ps-board,.ps-calendar {display:grid;overflow:auto;gap:10px;padding-bottom:16px}
+.ps-board {grid-auto-flow:column;grid-auto-columns:272px;max-height:75vh;align-items:stretch}
+.ps-lane {padding:10px;background:#e6ece6;border-radius:14px;overflow:auto}
+#po-panel .ps-lane h2 {font-size:17px;margin:6px 0 14px}
+.ps-lane .po-card {padding:14px;margin-bottom:12px;cursor:grab;font-size:13px}
+.ps-lane .po-card small {margin:6px 0}
+.ps-lane.ps-over {outline:3px solid var(--po-accent);outline-offset:-3px}
+.ps-calendar {grid-template-columns:repeat(7,minmax(100px,1fr))}
+#po-panel .ps-calendar button {margin:0;padding:10px}
+#po-panel .ps-calendar button:hover {background:var(--po-accent);color:white}

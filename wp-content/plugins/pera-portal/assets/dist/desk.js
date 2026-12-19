@@ -259,7 +259,7 @@
     }
     function activityForm(client) {
         const form = node('form','','pd-form');
-        const kinds = ['Note','Call','Email sent','Email received','WhatsApp sent','WhatsApp received','Follow-up','Appointment','Payment discussion'];
+        const kinds = ['Note','Missed appointment','Call','Email sent','Email received','WhatsApp sent','WhatsApp received','Follow-up','Appointment','Payment discussion'];
         const kind = field(form,'Activity','kind','Note','select',kinds);
         const due = field(form,'Local date and time','when','','datetime-local');
         const note = field(form,'Description','note','','textarea');
@@ -272,6 +272,59 @@
         submit(form,'Save activity',v => write({operation:'activity',id:client.id,kind:v.kind,note:v.note,
             due:due.required ? Math.floor(new Date(v.when).getTime()/1000) : 0},detail));
         return form;
+    }
+    function matchPanel(c) {
+        const panel=node('details','','pd-profile');
+        const summary=node('summary','Matching apartments');
+        const body=node('div');
+        panel.append(summary,body);
+        const d=c.details||{};
+        const norm=x=>String(x||'').trim().toLowerCase();
+        const choices=buildings.filter(([,name])=>!d.block || norm(name).includes(norm(d.block)));
+        const filters={currency:d.currency,price_min:d.budget_min,price_max:d.budget_max,net_size_min:d.net_min,
+            floor_number_min:d.floor_min,floor_number_max:d.floor_max,balcony:d.balcony?.toLowerCase(),terrace:d.terrace?.toLowerCase()};
+        let ticket=0;
+        async function refresh() {
+            const stamp=++ticket;
+            let count=0,failures=0;
+            body.replaceChildren(node('small','Available units only. Confirm payment terms and citizenship eligibility separately.'));
+            for (const [url,name] of choices) {
+                if (stamp!==ticket || !panel.isConnected) return;
+                try {
+                    const endpoint=new URL('unit-search',cfg.url);
+                    endpoint.searchParams.set('building_id',new URL(url).pathname.split('/').filter(Boolean).pop());
+                    endpoint.searchParams.set('statuses','available');
+                    for (const [k,v] of Object.entries(filters)) if (v) endpoint.searchParams.set(k,v);
+                    const res=await fetch(endpoint,{cache:'no-store',headers:{'X-WP-Nonce':cfg.nonce}});
+                    if (!res.ok) throw Error();
+                    const data=await res.json();
+                    if (stamp!==ticket) return;
+                    for (const unit of data.matches) {
+                        if (unit.status!=='available' || (d.layout && norm(d.layout)!==norm(unit.unit_type))) continue;
+                        if (['view','orientation'].some(k=>d[k] && !String(unit[k]||'').split('|').map(norm).includes(norm(d[k])))) continue;
+                        count++;
+                        const target=new URL(url);
+                        target.searchParams.set('floor_id',unit.floor_id);
+                        target.searchParams.set('unit',unit.unit_code);
+                        const open=button('View',()=>{
+                            sessionStorage.setItem(handoffKey,JSON.stringify({id:c.id,at:Date.now(),path:target.pathname}));
+                            location.assign(target.href);
+                        });
+                        const row=group(node('strong',name+' · '+unit.unit_code),node('span',unit.unit_type+' · '+(unit.price==null?'Unpriced':unit.currency+' '+Number(unit.price).toLocaleString())),open);
+                        if (!c.shortlist.map(Number).includes(Number(unit.id))) row.append(button('Shortlist',()=>write({
+                            operation:'shortlist',id:c.id,revision:c.revision,units:[...c.shortlist.map(Number),Number(unit.id)]
+                        },detail)));
+                        body.append(row);
+                    }
+                } catch (_) {failures++;}
+            }
+            summary.textContent='Matching apartments · '+count;
+            if (failures) body.append(node('p',failures+' buildings could not be checked.'));
+            body.append(button('Refresh matches',refresh));
+        }
+        if (d.layout || d.block || d.view || d.orientation || Object.values(filters).some(Boolean)) setTimeout(refresh,0);
+        else panel.ontoggle=()=>{if (panel.open && !ticket) refresh();};
+        return panel;
     }
     async function detail(id) {
         reset('Client record');
@@ -318,6 +371,7 @@
                 node('p',[c.phone,c.email].filter(Boolean).join(' · ')),controls);
             if (profileText(c.details)) info.append(node('p',profileText(c.details)));
             main.append(info);
+            if (buildings.length) main.append(matchPanel(c));
             if (c.enquiries?.length) {
                 const history=node('details','','pd-profile');
                 history.append(node('summary','Enquiry history · '+c.enquiries.length));

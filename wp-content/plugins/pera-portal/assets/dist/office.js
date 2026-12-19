@@ -223,6 +223,7 @@
         }
         if (desk.value) {
             const {reports,agenda:items} = desk.value;
+            if (desk.value.overdue) agenda.append(link('Overdue tasks ('+desk.value.overdue+') →',section('schedule'),'po-line'));
             const unread=desk.value.inbox?.length || 0, review=desk.value.review?.length || 0;
             if (unread) agenda.append(link('Unread enquiries ('+unread+(unread===30?'+':'')+') →',section('clients'),'po-line'));
             if (review) agenda.append(link('Review possible duplicates ('+review+(review===20?'+':'')+') →',section('clients'),'po-line'));
@@ -383,7 +384,16 @@
         panel.replaceChildren();
         message.textContent='Loading…';
         try {
-            await ({home:overview,buildings,inventory,plans,reservations,staff,settings,routing,responses})[cfg.page](ticket);
+            if (window.PeraModule) {
+                const endpoint='office/'+cfg.page;
+                const load=(args={})=>api(endpoint+'?'+new URLSearchParams(args));
+                const post=data=>api(endpoint,data);
+                const client=id=>section('clients')+'&client='+Number(id);
+                const run=async fn=>{
+                    try {await fn();} catch(e) {message.textContent=e.message;message.scrollIntoView({block:'nearest'});}
+                };
+                await window.PeraModule({panel,cfg,message,el,box,field,button,edit,link,save,date,price,section,api,render,client,load,post,run});
+            } else await ({home:overview,buildings,inventory,plans,reservations,staff,settings,routing,responses})[cfg.page](ticket);
             if (ticket===serial || cfg.page==='inventory') message.textContent=note;
         } catch (e) {
             if (ticket===serial) message.replaceChildren(e.message,button('Retry',()=>render()));
