@@ -75,8 +75,55 @@ export function mount(host, onLoss) {
         host.querySelector('[data-units]').replaceChildren();
         host.querySelector('[data-tip]').textContent = '';
     }
+    // The same slot order as the floor API keeps segments fixed as filters change.
+    function segment(index, slot, count) {
+        const points = outlinePoints(index);
+        if (count === 1) return points;
+        const steps = Math.max(2, Math.ceil(points.length / count));
+        const shape = [[0,0]];
+        for (let j = 0; j <= steps; j++) {
+            const x = (slot + j / steps) * points.length / count;
+            const i = Math.floor(x);
+            shape.push(points[i % points.length].map((a,k) =>
+                T.MathUtils.lerp(a, points[(i+1) % points.length][k], x-i)));
+        }
+        return shape;
+    }
+    let overview = false;
+    function buildOverview(floors, inventory, visit) {
+        clear();
+        overview = true;
+        level = floors.length * 3.3;
+        span = 26 + level;
+        const levels = new Map(floors.map((f,i) => [Number(f.id), i]));
+        add(prism(outlinePoints(0, 2), -0.9, -0.25), 0x294456);
+        floors.forEach((floor, i) => {
+            const y = i * 3.3;
+            add(prism(outlinePoints(i, 0.4), y-0.25, y+0.12), 0xe2e8ea);
+            add(prism(outlinePoints(i, -0.35), y+0.12, y+3.05), 0x385268);
+        });
+        for (const unit of inventory.matches) {
+            const index = levels.get(Number(unit.floor_id));
+            if (index == null) continue;
+            const count = inventory.layout[unit.floor_id];
+            const y = index * 3.3;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = unit.unit_code + ' · ' + (floors[index].title || unit.floor_number);
+            button.style.setProperty('--swatch', '#ffc253');
+            button.onclick = () => visit(unit);
+            host.querySelector('[data-units]').append(button);
+            const mesh = add(prism(segment(index,unit.slot,count), y+0.2, y+2.98),
+                0xffc253, {button, act:button.onclick});
+            const angle = (unit.slot+0.5)*2*Math.PI/count;
+            if (count > 1) mesh.position.set(0.16*Math.cos(angle),0,0.16*Math.sin(angle));
+        }
+        reset();
+        sync();
+    }
     function build(rows, floors, current, changeFloor) {
         clear();
+        overview = false;
         floorClick = changeFloor;
         const index = Math.max(0, floors.findIndex(f => Number(f.id) === current));
         level = index * 3.3;
@@ -101,18 +148,9 @@ export function mount(host, onLoss) {
             add(prism(outlinePoints(i, 0.25, 0.25), y + 0.15, y + 0.94), 0x86a5af, action);
         }
         const list = host.querySelector('[data-units]');
-        const steps = Math.max(2, Math.ceil(96 / rows.length));
-        const points = outlinePoints(index);
         const cols = {available: '#86efac', reserved: '#fdba74', sold: '#fca5a5'};
-        // Sample the same curved plate at each segment boundary, even for uneven counts.
-        function point(t) {
-            const x = t * points.length, i = Math.floor(x);
-            return points[i % points.length].map((a,k) =>
-                T.MathUtils.lerp(a, points[(i+1) % points.length][k], x-i));
-        }
         entries = rows.map(({unit, element, status}, i) => {
-            const ring = Array.from({length: steps+1}, (_, j) => point((i+j/steps)/rows.length));
-            const shape = rows.length === 1 ? ring.slice(0,-1) : [[0,0], ...ring];
+            const shape = segment(index, i, rows.length);
             const button = document.createElement('button');
             button.type = 'button';
             button.textContent = unit.unit_code + ' · ' + status;
@@ -121,7 +159,7 @@ export function mount(host, onLoss) {
             list.append(button);
             const mesh = add(prism(shape, level+0.15, level+2.95), cols[status], {button, act});
             mesh.scale.set(0.98,1,0.98);
-            const mid = point((i+0.5)/rows.length);
+            const mid = shape[Math.floor(shape.length / 2)];
             if (rows.length > 1) mesh.position.set(mid[0]*0.02, 0, mid[1]*0.02);
             return {button, element, mesh, colour:cols[status]};
         });
@@ -169,7 +207,7 @@ export function mount(host, onLoss) {
         host.querySelector('[data-tip]').textContent = action?.button?.textContent || action?.floor?.title || '';
     });
     listen(canvas,'pointerleave',() => {host.querySelector('[data-tip]').textContent = '';});
-    return {build, sync, destroy() {
+    return {build, buildOverview, get overview() { return overview; }, sync, destroy() {
         abort.abort();
         observer.disconnect();
         controls.dispose();

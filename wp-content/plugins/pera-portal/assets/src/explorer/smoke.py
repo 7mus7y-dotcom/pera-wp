@@ -1,4 +1,5 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
+from urllib.parse import parse_qs, urlsplit
 import re,json,pathlib,os
 plugin = pathlib.Path(__file__).resolve().parents[3]
 s=(plugin/"templates/portal-shell.php").read_text()
@@ -6,14 +7,34 @@ s=s[s.index('<section'):]
 s=re.sub(r'<\?php echo esc_url\(add_query_arg.*?\?>','/portal-3d.js',s)
 s=re.sub(r"<\?php echo esc_html__\('([^']*)'.*?\?>",r'\1',s)
 s=re.sub(r'<\?php.*?\?>','',s)
-html="""<!doctype html><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/portal-viewer.css"><link rel="stylesheet" href="/portal-compat.css"><script>window.PeraPortalConfig={building_id:1,floor_id:3,rest_url:'/api/'}</script>"""+s+'<script src="/portal-viewer.js"></script>'
+html="""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/portal-viewer.css"><link rel="stylesheet" href="/portal-compat.css"><script>window.PeraPortalConfig={building_id:1,floor_id:3,rest_url:'/api/'}</script>"""+s+'<script src="/portal-viewer.js"></script>'
+def units_for(f):
+ return [dict(id=int(f)*10+i+1,unit_code='A'+str(f)+str(i),price=5000+i*1000,status=status,
+              floor_id=int(f),floor_number=str(f),slot=i,currency='USD',bedrooms='3' if i==0 else '2',
+              view='Sea' if i==0 else 'Park',orientation='South',balcony='yes',terrace='no',
+              price_per_sqm=50+i,net_size=80,gross_size=100,unit_type='3+1' if i==0 else '2+1')
+         for i,status in enumerate(['available','sold','reserved','available'])]
+
 def handle(route):
  path=route.request.url.split('test/')[-1]
- if path=='':return route.fulfill(body=html,content_type='text/html')
+ if path.split('?')[0]=='':return route.fulfill(body=html,content_type='text/html')
  if path.startswith('api/floors'):return route.fulfill(json=[dict(id=i,title='Level '+str(i),floor_number=str(i)) for i in range(1,5)])
  if path.startswith('api/units'):
   f=path.split('floor_id=')[1][0]
-  return route.fulfill(json=[dict(id=i+1,unit_code='A'+f+str(i),price=5000+i*1000,status=status) for i,status in enumerate(['available','sold','reserved','available'])])
+  return route.fulfill(json=units_for(f))
+ if path.startswith('api/unit-search?'):
+  args=dict((k,v[0]) for k,v in parse_qs(urlsplit(route.request.url).query,keep_blank_values=True).items())
+  all_units=[u for f in range(1,5) for u in units_for(f)]
+  def matches(u):
+   for key,val in args.items():
+    if key=='statuses' and u['status'] not in val.split(','):return False
+    if key=='q' and val not in u['unit_code']:return False
+    if key.endswith('_min') and float(u[key[:-4]])<float(val):return False
+    if key.endswith('_max') and float(u[key[:-4]])>float(val):return False
+    if key in u and str(u[key])!=val:return False
+   return True
+  return route.fulfill(json=dict(matches=list(filter(matches,all_units)),layout={i:4 for i in range(1,5)},
+   options={k:sorted(set(u[k] for u in all_units)) for k in ['currency','bedrooms','orientation','view']}))
  if path.startswith('api/floor?'):
   f=path.split('floor_id=')[1][0]
   return route.fulfill(content_type='image/svg+xml',body='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 30">'+''.join(f'<rect id="A{f}{i}" width="28" height="28" x="{30*i}"/>' for i in range(4))+'</svg>')
@@ -30,6 +51,8 @@ with sync_playwright() as p:
   page.goto('https://portal.test/')
   q=page.locator
   try:
+   info=q('.pp-find [role=status]')
+   expect(info).to_contain_text('16 units')
    assert not page.evaluate('performance.getEntriesByType("resource").some(r=>r.name.includes("portal-3d"))')
    q('.pp3-switch button').last.click()
    if width==400:
@@ -45,7 +68,9 @@ with sync_playwright() as p:
    q('[data-save]').click()
    assert q('[data-shortlist-count]').first.inner_text()=='1'
    q('[data-status-filter=sold]').evaluate('el=>el.click()')
-   assert not units.nth(1).is_visible()
+   expect(info).to_contain_text('12 units')
+   if q('[data-overview]').inner_text()=='Current floor':q('[data-overview]').click()
+   expect(units.nth(1)).to_be_hidden()
    q('[data-color-mode=price]').first.evaluate('el=>el.click()')
    page.wait_for_timeout(100)
    print('price',units.first.get_attribute('style'))
@@ -58,6 +83,47 @@ with sync_playwright() as p:
    q('.pp3-switch button').last.click()
    q('.pera-portal-floor-select').select_option('2')
    q('[data-units] button').filter(has_text='A20').wait_for()
+   q('[name=bedrooms]').select_option('3')
+   expect(info).to_contain_text('4 units')
+   q('[data-expand]').click()
+   q('[name=floor_number_min]').fill('3')
+   q('[name=view]').select_option('Sea')
+   expect(info).to_contain_text('2 units')
+   expect(units).to_have_count(2)
+   expect(q('[data-rows] button')).to_have_count(2)
+   assert 'pf_view=Sea' in page.url
+   q('[name=sort]').select_option('-price')
+   expect(info).to_contain_text('2 units')
+   expect(units).to_have_count(2)
+   assert q('.pp-find').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+   assert q("[name=currency]").bounding_box()["width"] > 90
+   units.filter(has_text='A40').click()
+   expect(q('svg #A40')).to_have_class(re.compile('is-selected'))
+   expect(q('svg #A41')).to_have_class(re.compile('is-hidden'))
+   assert 'floor_id=4' in page.url and 'unit=A40' in page.url
+   q('[name=q]').fill('bad')
+   q('[name=q]').fill('A30')
+   expect(info).to_contain_text('1 unit')
+   q('[data-rows] button').first.click()
+   expect(q('svg #A30')).to_have_class(re.compile('is-selected'))
+   q('[name=price_max]').fill('20')
+   expect(info).to_contain_text('No matches')
+   q('.pp-find [type=reset]').click()
+   expect(info).to_contain_text('16 units')
+   assert 'pf_' not in page.url
+   q('[name=price_max]').fill('6000')
+   expect(info).to_contain_text('8 units')
+   page.reload()
+   expect(info).to_contain_text('8 units')
+   assert q('[name=price_max]').input_value()=='6000'
+   q('[data-expand]').click()
+   q('[name=price_min]').fill('7000')
+   expect(info).to_contain_text('Check the ranges')
+   page.route('**/api/unit-search?*',lambda route:route.fulfill(status=503),times=1)
+   q('[name=price_min]').fill('5500')
+   expect(info).to_contain_text('unavailable')
+   q('.pp-find [type=submit]').click()
+   expect(info).to_contain_text('4 units')
    assert not errors,errors
    print('passed',width)
   finally:
