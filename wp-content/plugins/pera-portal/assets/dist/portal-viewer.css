@@ -1543,3 +1543,28 @@ body.is-dark.pera-portal-page #pera-portal-root .pera-portal-topbar {
 }
 #pera-portal-root .pera-portal-quote-form button:disabled {opacity:.55;cursor:default}
 #pera-portal-root .pera-portal-quote-form :is(label,input,textarea) {min-width:0;box-sizing:border-box;width:100%}
+
+/* Sales office holds */
+#pera-portal-root [data-bookings] {grid-column:1/-1}
+#pera-portal-root :is([data-bookings],[data-booking-panel]) {
+    padding:14px; border:1px solid var(--portal-border); border-radius:12px;
+    color:var(--portal-text); background:var(--portal-surface-2); font-size:.87rem;
+    line-height:1.45; overflow-wrap:anywhere;
+}
+#pera-portal-root [data-booking-panel] {margin-top:14px}
+#pera-portal-root [data-booking-panel] h4 {margin:0 0 8px}
+#pera-portal-root :is([data-bookings],[data-booking-panel]) summary {font-weight:600;cursor:pointer}
+#pera-portal-root [data-booking-panel] label {display:block;margin:10px 0 4px;font-weight:500}
+#pera-portal-root :is([data-bookings] button,[data-booking-panel] input,[data-booking-panel] button) {
+    display:block; width:100%; min-height:40px; padding:8px 10px; margin:6px 0;
+    font:inherit; color:var(--portal-text); background:var(--portal-surface); box-sizing:border-box;
+    border:1px solid var(--portal-border);border-radius:8px;white-space:normal;
+}
+#pera-portal-root [data-bookings] button {text-align:left;cursor:pointer}
+#pera-portal-root [data-booking-panel] button {cursor:pointer;font-weight:600}
+#pera-portal-root :is([data-booking-action=hold],[data-booking-action=approve]) {
+    background:var(--pera-portal-brand,#1f7a3f);color:var(--pera-portal-brand-contrast,#fff);
+}
+#pera-portal-root [data-booking-panel] button:disabled {opacity:.55}
+#pera-portal-root [data-booking-panel] [role=status]:empty {display:none}
+@media print {#pera-portal-root :is([data-bookings],[data-booking-panel]) {display:none!important}}

@@ -220,6 +220,7 @@ function pera_portal_units_manager_get_units_for_floor($floor_id)
         foreach (pera_portal_unit_search_fields() as $key) {
             $specs[$key] = (string) get_post_meta($unit_id, '_pera_' . $key, true);
         }
+        $specs['booking_active'] = pera_portal_booking_status($unit_id,'available') === 'reserved';
         $rows[] = $specs + [
             'id' => $unit_id,
             'title' => (string) $unit_post->post_title,
@@ -902,6 +903,11 @@ function pera_portal_units_manager_handle_save_row_action()
         'sort_order' => isset($_POST['sort_order']) ? wp_unslash($_POST['sort_order']) : '',
     ];
 
+    if (pera_portal_booking_status($unit_id, 'available') === 'reserved' &&
+        ($floor_id !== (int) get_post_meta($unit_id,'floor',true) ||
+         $payload['unit_code'] !== get_post_meta($unit_id,'unit_code',true))) {
+        pera_portal_units_manager_redirect_with_notice('error', ['Do not rename or move a unit with a live reservation.'], $base_args);
+    }
     $validated = pera_portal_units_manager_validate_unit_payload($unit_id, $floor_id, $payload);
     if (!empty($validated['errors'])) {
         pera_portal_units_manager_redirect_with_notice('error', $validated['errors'], $base_args, [$unit_id => $validated['payload']]);
@@ -992,6 +998,9 @@ function pera_portal_units_manager_handle_delete_row_action()
         pera_portal_units_manager_redirect_with_notice('error', [__('Unit does not belong to selected floor.', 'pera-portal')], $base_args);
     }
 
+    if (pera_portal_booking_status($unit_id,'available') !== 'available') {
+        pera_portal_units_manager_redirect_with_notice('error', ['Release the reservation before deleting this unit.'], $base_args);
+    }
     wp_trash_post($unit_id);
 
     pera_portal_units_manager_redirect_with_notice('success', [__('Unit moved to trash.', 'pera-portal')], $base_args);
@@ -1629,7 +1638,7 @@ function pera_portal_render_units_manager_page()
                             $row_form_id = 'pera-portal-unit-row-' . $unit_id;
                             ?>
                             <tr>
-                                <td><?php echo esc_html((string) $unit_id); ?></td>
+                                <td><?php echo esc_html((string) $unit_id); ?><?php if (!empty($unit_row['booking_active'])) : ?><br><strong>Reservation lock</strong><?php endif; ?></td>
                                 <td><input form="<?php echo esc_attr($row_form_id); ?>" type="text" name="unit_code" value="<?php echo esc_attr((string) $unit_row['unit_code']); ?>" required /></td>
                                 <td><input form="<?php echo esc_attr($row_form_id); ?>" type="text" name="unit_type" value="<?php echo esc_attr((string) $unit_row['unit_type']); ?>" /><?php pera_portal_render_unit_search_fields($unit_row, $row_form_id); ?></td>
                                 <td><input form="<?php echo esc_attr($row_form_id); ?>" type="text" name="net_size" value="<?php echo esc_attr((string) $unit_row['net_size']); ?>" /></td>

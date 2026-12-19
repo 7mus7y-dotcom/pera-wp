@@ -316,7 +316,7 @@ function pera_portal_unit_summary($unit_id)
         'price' => $price_value,
         'price_per_sqm' => $price_per_sqm,
         'currency' => sanitize_text_field((string) $currency),
-        'status' => $status,
+        'status' => function_exists('pera_portal_booking_status') ? pera_portal_booking_status($unit_id, $status) : $status,
     ];
 }
 
@@ -395,7 +395,9 @@ function pera_portal_rest_get_units(WP_REST_Request $request)
         $units[] = pera_portal_unit_with_plan($unit_id);
     }
 
-    return rest_ensure_response($units);
+    $response = rest_ensure_response($units);
+    $response->header('Cache-Control', 'private, no-store');
+    return $response;
 }
 
 function pera_portal_rest_get_floors(WP_REST_Request $request)

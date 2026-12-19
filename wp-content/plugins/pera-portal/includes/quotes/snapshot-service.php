@@ -93,6 +93,12 @@ function pera_portal_quote_build_snapshot($unit_id, array $request)
         return new WP_Error('pera_portal_quote_invalid_building', __('Selected unit floor is missing building relation.', 'pera-portal'), ['status' => 400]);
     }
 
+    if (function_exists('pera_portal_booking_live')) {
+        $live = pera_portal_booking_live();
+        if ($live === null || (isset($live[$unit_id]) && (int) $live[$unit_id]['advisor_id'] !== get_current_user_id() && !pera_portal_booking_manager())) {
+            return new WP_Error('pera_portal_quote_reserved', 'Check the reservation with the assigned advisor before quoting.', ['status'=>409]);
+        }
+    }
     $now_gmt = gmdate('Y-m-d H:i:s');
     $expires_gmt = get_gmt_from_date((string) ($request['expires_at'] ?? ''));
 
@@ -144,7 +150,7 @@ function pera_portal_quote_build_snapshot($unit_id, array $request)
         'price' => $price,
         'payment_plan' => $payment,
         'currency' => $currency,
-        'unit_status' => sanitize_key((string) pera_portal_quote_get_field('status', $unit_id)),
+        'unit_status' => isset($live[$unit_id]) ? 'reserved' : sanitize_key((string) pera_portal_quote_get_field('status', $unit_id)),
         'consultant_note' => sanitize_textarea_field((string) ($request['consultant_note'] ?? '')),
         'issued_gmt' => $now_gmt,
         'expires_gmt' => $expires_gmt,
