@@ -10,7 +10,17 @@ function remove_accents($s) { return $s; }
 function absint($n) { return abs((int) $n); }
 function get_the_title($id) { return "Unit $id"; }
 function wp_strip_all_tags($s) { return strip_tags($s); }
-function pera_portal_current_user_can_access() { return false; }
+function pera_portal_current_user_can_access() { return !empty($GLOBALS['can_access']); }
+function is_user_logged_in() { return false; }
+function __($s, $domain) { return $s; }
+function esc_url_raw($s) { return $s; }
+function sanitize_file_name($s) { return $s; }
+function sanitize_mime_type($s) { return $s; }
+function get_post($id) {
+    $types = [1=>'pera_unit', 2=>'pera_unit', 3=>'pera_unit', 11=>'pera_floor', 12=>'pera_floor', 7=>'pera_building'];
+    return isset($types[$id]) ? (object)['ID'=>$id,'post_type'=>$types[$id],
+        'post_status'=>$GLOBALS['statuses'][$id] ?? 'publish'] : null;
+}
 function rest_ensure_response($data) {
     return new class($data) {
         public $data;
@@ -36,11 +46,11 @@ function get_posts($args) {
 }
 function get_post_meta($id, $key, $single) {
     $data = [
-        11 => ['floor_number'=>'-1'], 12 => ['floor_number'=>'4'],
+        11 => ['floor_number'=>'-1','building'=>7], 12 => ['floor_number'=>'4','building'=>7],
         1 => ['floor'=>11,'unit_code'=>'A10','unit_type'=>'Studio','status'=>'sold','currency'=>'TRY'],
         2 => ['floor'=>12,'unit_code'=>'B04','unit_type'=>'3+1','status'=>'available','currency'=>'USD',
               'price'=>'900000','gross_size'=>150,'net_size'=>120,'_pera_orientation'=>'South|West',
-              '_pera_view'=>'Sea|Garden','_pera_terrace'=>'yes','_pera_balcony'=>'no'],
+              '_pera_payment_options'=>'Cash|12 months','_pera_view'=>'Sea|Garden','_pera_terrace'=>'yes','_pera_balcony'=>'no'],
         3 => ['floor'=>99,'unit_code'=>'Outside'],
     ];
     return $data[$id][$key] ?? '';
@@ -72,3 +82,23 @@ $_REQUEST = ['status'=>'sold','filter_status'=>'all','filter_unit_code'=>'B','un
 $context = pera_portal_units_manager_get_base_args_from_request();
 check($context['status'] === 'all' && $context['unit_code'] === 'B');
 echo "Search tests passed\n";
+
+check(pera_portal_rest_permission_staff() instanceof WP_Error);
+$GLOBALS['can_access'] = true;
+check(pera_portal_rest_permission_staff() === true);
+check(!isset(pera_portal_unit_with_plan(2)['payment_options']));
+function comparison_fixture($mode = 'external') {
+    return pera_portal_rest_compare_units(new WP_REST_Request(['ids'=>'2,1,2,3,999,7','mode'=>$mode]))->data;
+}
+check(array_column(comparison_fixture(), 'id') === [2,1]);
+check(comparison_fixture()[0]['payment_options'] === 'Cash|12 months');
+check(comparison_fixture()[0]['floor_number'] === '4');
+$GLOBALS['statuses'] = [2=>'draft'];
+check(array_column(comparison_fixture(), 'id') === [1]);
+check(array_column(comparison_fixture('internal'), 'id') === [2,1]);
+$GLOBALS['statuses'] = [11=>'private'];
+check(array_column(comparison_fixture('internal'), 'id') === [2]);
+$GLOBALS['statuses'] = [7=>'draft'];
+check(comparison_fixture('internal') === []);
+check(pera_portal_units_manager_normalize_import_row(['payment_options'=>'Cash|24 months'])['payment_options'] === 'Cash|24 months');
+echo "Comparison tests passed\n";

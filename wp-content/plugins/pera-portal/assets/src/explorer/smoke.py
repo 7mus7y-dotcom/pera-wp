@@ -7,7 +7,7 @@ s=s[s.index('<section'):]
 s=re.sub(r'<\?php echo esc_url\(add_query_arg.*?\?>','/portal-3d.js',s)
 s=re.sub(r"<\?php echo esc_html__\('([^']*)'.*?\?>",r'\1',s)
 s=re.sub(r'<\?php.*?\?>','',s)
-html="""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/portal-viewer.css"><link rel="stylesheet" href="/portal-compat.css"><script>window.PeraPortalConfig={building_id:1,floor_id:3,rest_url:'/api/'}</script>"""+s+'<script src="/portal-viewer.js"></script>'
+html="""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/portal-viewer.css"><link rel="stylesheet" href="/portal-compat.css"><script>window.PeraPortalConfig={building_id:1,floor_id:3,rest_url:'/api/',shortlist_scope:'1-7',buildings:[{id:1,title:'North'},{id:2,title:'South'}]}</script>"""+s+'<script src="/portal-viewer.js"></script>'
 def units_for(f):
  return [dict(id=int(f)*10+i+1,unit_code='A'+str(f)+str(i),price=5000+i*1000,status=status,
               floor_id=int(f),floor_number=str(f),slot=i,currency='USD',bedrooms='3' if i==0 else '2',
@@ -18,13 +18,21 @@ def units_for(f):
 def handle(route):
  path=route.request.url.split('test/')[-1]
  if path.split('?')[0]=='':return route.fulfill(body=html,content_type='text/html')
+ if path.startswith('api/comparison?'):
+  ids=parse_qs(urlsplit(route.request.url).query)['ids'][0].split(',')
+  return route.fulfill(json=[dict(u,building_id=building,building_title='North' if building==1 else 'South',
+      id=u['id']+100*(building-1),currency='USD' if building==1 else 'TRY',payment_options='Cash | 12 months',
+      detail_plan_url='/test.pdf',detail_plan_mime='application/pdf')
+      for building in [1,2] for f in range(1,5) for u in units_for(f) if str(u['id']+100*(building-1)) in ids])
  if path.startswith('api/floors'):return route.fulfill(json=[dict(id=i,title='Level '+str(i),floor_number=str(i)) for i in range(1,5)])
  if path.startswith('api/units'):
   f=path.split('floor_id=')[1][0]
-  return route.fulfill(json=units_for(f))
+  return route.fulfill(json=[dict(u,id=u['id']+(100 if 'building_id=2' in path else 0)) for u in units_for(f)])
  if path.startswith('api/unit-search?'):
   args=dict((k,v[0]) for k,v in parse_qs(urlsplit(route.request.url).query,keep_blank_values=True).items())
   all_units=[u for f in range(1,5) for u in units_for(f)]
+  if args['building_id']=='2':
+   for u in all_units:u['id']+=100
   def matches(u):
    for key,val in args.items():
     if key=='statuses' and u['status'] not in val.split(','):return False
@@ -90,7 +98,7 @@ with sync_playwright() as p:
    q('[name=view]').select_option('Sea')
    expect(info).to_contain_text('2 units')
    expect(units).to_have_count(2)
-   expect(q('[data-rows] button')).to_have_count(2)
+   expect(q('[data-rows] button:first-child')).to_have_count(2)
    assert 'pf_view=Sea' in page.url
    q('[name=sort]').select_option('-price')
    expect(info).to_contain_text('2 units')
@@ -104,7 +112,7 @@ with sync_playwright() as p:
    q('[name=q]').fill('bad')
    q('[name=q]').fill('A30')
    expect(info).to_contain_text('1 unit')
-   q('[data-rows] button').first.click()
+   q('[data-rows] button:first-child').first.click()
    expect(q('svg #A30')).to_have_class(re.compile('is-selected'))
    q('[name=price_max]').fill('20')
    expect(info).to_contain_text('No matches')
@@ -124,6 +132,58 @@ with sync_playwright() as p:
    expect(info).to_contain_text('unavailable')
    q('.pp-find [type=submit]').click()
    expect(info).to_contain_text('4 units')
+   # The original 3D selection has survived changing floors, filters and reload.
+   expect(q('[data-jump]').first).to_have_text('Compare (1)')
+   q('.pp-find [type=reset]').click()
+   expect(info).to_contain_text('16 units')
+   q('[data-list]').click()
+   q('[data-rows] [data-save-id="21"]').click()
+   expect(q('[data-jump]').first).to_have_text('Compare (2)')
+   q('[data-building]').select_option('2')
+   expect(q('svg #A10')).to_have_count(1)
+   q('.pera-portal-floor-select').select_option('3')
+   expect(q('svg #A30')).to_have_count(1)
+   assert not q('svg #A30.is-shortlisted').count()
+   q('svg #A30').dispatch_event('click')
+   q('.pera-portal-unit-card [data-save-id]').click()
+   q('[data-jump]').first.click()
+   body=q('[data-compare-body]')
+   expect(body).to_contain_text('South')
+   expect(body).to_contain_text('North')
+   expect(body).to_contain_text('Cash · 12 months')
+   expect(body.locator('a')).to_have_count(3)
+   expect(body.locator('button').filter(has_text='A30')).to_have_count(2)
+   expect(q('[data-summary-total]')).to_contain_text('10,000 USD')
+   expect(q('[data-summary-total]')).to_contain_text('5,000 TRY')
+   assert 'compare_ids=31%2C21%2C131' in page.url
+   page.reload()
+   expect(body).to_contain_text('South')
+   body.locator('[aria-label="Remove North A30"]').click()
+   expect(q('[data-jump]').first).to_have_text('Compare (2)')
+   expect(q('svg #A30.is-shortlisted')).to_have_count(1)
+   body.locator('button').filter(has_text='A20').click()
+   expect(q('svg #A20.is-selected.is-shortlisted')).to_have_count(1)
+   assert 'building_id=1' in page.url
+   page.goto('https://portal.test/')
+   expect(q('[data-jump]').first).to_have_text('Compare (2)')
+   expect(q('[data-compare-body]')).to_contain_text('South')
+   page.route('**/api/comparison?*', lambda route:route.fulfill(status=503), times=1)
+   q('[data-jump]').first.click()
+   expect(q('[data-compare-retry]')).to_be_visible()
+   expect(q('[data-jump]').first).to_have_text('Compare (2)')
+   q('[data-compare-retry]').click()
+   expect(q('[data-compare-notice]')).to_have_text('')
+   q('[data-shortlist-clear]').click()
+   page.reload()
+   expect(q('[data-jump]').first).to_have_text('Compare (0)')
+   assert 'compare_ids' not in page.url
+   page.goto('https://portal.test/?units=A30')
+   expect(body).to_contain_text('North')
+   expect(q('svg #A30.is-shortlisted')).to_have_count(1)
+   assert 'compare_ids=31' in page.url
+   page.goto('https://portal.test/?compare_ids=999999,31')
+   expect(q('[data-compare-notice]')).to_contain_text('Unavailable units')
+   expect(q('[data-jump]').first).to_have_text('Compare (1)')
    assert not errors,errors
    print('passed',width)
   finally:

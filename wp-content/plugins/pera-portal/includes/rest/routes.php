@@ -320,6 +320,36 @@ function pera_portal_unit_summary($unit_id)
     ];
 }
 
+require_once __DIR__ . '/comparison.php';
+
+function pera_portal_unit_with_plan($unit_id, $resolve_attachment = false)
+{
+    $plan = function_exists('get_field') ? get_field('unit_detail_plan', $unit_id) : null;
+
+    if ($resolve_attachment && !is_array($plan)) {
+        $attachment = absint($plan ?: get_post_meta($unit_id, 'unit_detail_plan', true));
+        if ($attachment && get_post_type($attachment) === 'attachment') {
+            $plan = ['url' => wp_get_attachment_url($attachment), 'mime_type' => get_post_mime_type($attachment)];
+        }
+    }
+    $plan_url = '';
+    $plan_filename = '';
+    $plan_mime = '';
+
+    if (is_array($plan)) {
+        $plan_url = isset($plan['url']) ? (string) $plan['url'] : '';
+        $plan_filename = isset($plan['filename']) ? (string) $plan['filename'] : '';
+        $plan_mime = isset($plan['mime_type']) ? (string) $plan['mime_type'] : '';
+    }
+
+    $summary = pera_portal_unit_summary($unit_id);
+    return $summary + pera_portal_search_specs($unit_id, $summary['unit_type']) + [
+        'detail_plan_url' => esc_url_raw($plan_url),
+        'detail_plan_filename' => sanitize_file_name((string) $plan_filename),
+        'detail_plan_mime' => sanitize_mime_type((string) $plan_mime),
+    ];
+}
+
 function pera_portal_rest_get_units(WP_REST_Request $request)
 {
     $floor_id = absint($request->get_param('floor_id'));
@@ -362,24 +392,7 @@ function pera_portal_rest_get_units(WP_REST_Request $request)
     foreach ($query->posts as $unit_post) {
         $unit_id = (int) $unit_post->ID;
 
-        $plan = function_exists('get_field') ? get_field('unit_detail_plan', $unit_id) : null;
-
-        $plan_url = '';
-        $plan_filename = '';
-        $plan_mime = '';
-
-        if (is_array($plan)) {
-            $plan_url = isset($plan['url']) ? (string) $plan['url'] : '';
-            $plan_filename = isset($plan['filename']) ? (string) $plan['filename'] : '';
-            $plan_mime = isset($plan['mime_type']) ? (string) $plan['mime_type'] : '';
-        }
-
-        $summary = pera_portal_unit_summary($unit_id);
-        $units[] = $summary + pera_portal_search_specs($unit_id, $summary['unit_type']) + [
-            'detail_plan_url' => esc_url_raw($plan_url),
-            'detail_plan_filename' => sanitize_file_name((string) $plan_filename),
-            'detail_plan_mime' => sanitize_mime_type((string) $plan_mime),
-        ];
+        $units[] = pera_portal_unit_with_plan($unit_id);
     }
 
     return rest_ensure_response($units);
@@ -457,6 +470,11 @@ function pera_portal_rest_get_floors(WP_REST_Request $request)
 }
 
 function pera_portal_rest_permission_diag()
+{
+    return pera_portal_rest_permission_staff();
+}
+
+function pera_portal_rest_permission_staff()
 {
     $can_access = function_exists('pera_portal_current_user_can_access')
         ? (bool) pera_portal_current_user_can_access()
@@ -603,6 +621,21 @@ function pera_portal_rest_get_diag()
 
 function pera_portal_register_rest_routes()
 {
+    register_rest_route(PERA_PORTAL_REST_NAMESPACE, '/comparison', [
+        'methods' => WP_REST_Server::READABLE,
+        'callback' => 'pera_portal_rest_compare_units',
+        'permission_callback' => 'pera_portal_rest_permission_staff',
+        'args' => [
+            'ids' => [
+                'required' => true,
+                'validate_callback' => static function ($value) {
+                    return is_string($value) && preg_match('/^[1-9][0-9]{0,17}(?:,[1-9][0-9]{0,17}){0,39}$/D', $value) === 1;
+                },
+            ],
+            'mode' => ['type' => 'string', 'default' => 'external', 'enum' => ['internal', 'external', 'investor']],
+        ],
+    ]);
+
     register_rest_route(PERA_PORTAL_REST_NAMESPACE, '/unit-search', [
         'methods' => WP_REST_Server::READABLE,
         'callback' => 'pera_portal_rest_search_units',
