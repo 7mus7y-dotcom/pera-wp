@@ -2,6 +2,8 @@
 from pathlib import Path
 import hashlib
 import re
+import time
+import os
 import sys
 import zipfile
 
@@ -20,11 +22,12 @@ for module in re.findall(r"pera_suite_module\('([a-z]+)'", '\n'.join(p.read_text
 for name in ('portal-3d.js','portal-viewer.js','office.js','showroom.js','desk.js','inventory.js','THIRD-PARTY.txt'):
     if root/'assets/dist'/name not in files:
         raise SystemExit('Missing '+name)
+built=time.gmtime(int(os.getenv('SOURCE_DATE_EPOCH',str(int(time.time())))))[:6]
 with zipfile.ZipFile(output,'x',zipfile.ZIP_DEFLATED) as archive:
     for file in sorted(files):
         if file.is_symlink() or not file.resolve().is_relative_to(root):
             raise SystemExit('Refusing linked file '+str(file))
-        info=zipfile.ZipInfo('pera-portal/'+file.relative_to(root).as_posix())
+        info=zipfile.ZipInfo('pera-portal/'+file.relative_to(root).as_posix(),built)
         info.external_attr=0o100644 << 16
         archive.writestr(info,file.read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
 with zipfile.ZipFile(output) as archive:

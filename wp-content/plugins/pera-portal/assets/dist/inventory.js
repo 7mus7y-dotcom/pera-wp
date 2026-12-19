@@ -71,6 +71,7 @@
                 try {
                     await callback(new FormData(form));
                     dialog.close();
+                    dialog.remove();
                 } catch (e) { error.textContent=e.message; }
                 finally {save.disabled=cancel.disabled=false;dialog.oncancel=null;}
             };
