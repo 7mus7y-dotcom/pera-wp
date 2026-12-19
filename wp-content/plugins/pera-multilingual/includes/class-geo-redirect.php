@@ -59,10 +59,13 @@ final class Pera_ML_Geo_Redirect {
 		if ( ! in_array( $audience, array( 'human', 'visitor' ), true ) ) return;
 		$preference = isset( $_COOKIE[ self::COOKIE ] ) ? wp_unslash( $_COOKIE[ self::COOKIE ] ) : '';
 		if ( $this->language( $preference ) ) { $this->target = $preference; return; }
+		// Keep shared Persian links usable worldwide, including for visitors on VPNs.
+		if ( 'fa' === $this->router->current_language() ) return;
 		$country = $this->country();
 		if ( '' === $country ) return; // No reliable GeoIP: English default, without forced navigation.
 		$mapping = apply_filters( 'pera_ml_country_languages', require dirname( __DIR__ ) . '/config/country-languages.php' );
 		$code = is_array( $mapping ) && isset( $mapping[ $country ] ) ? $mapping[ $country ] : 'en';
+		if ( 'fa' === $code && ! $this->language( $code ) ) return;
 		$this->target = $this->language( $code ) ? $code : 'en';
 	}
 

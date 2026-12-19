@@ -2,17 +2,20 @@
 /**
  * Plugin Name: Pera Multilingual
  * Description: Server-rendered, stored multilingual versions of Pera Property content.
- * Version: 0.4.1
+ * Version: 0.5.0
  * Author: Pera Property
  * Text Domain: pera-multilingual
  */
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PERA_ML_VERSION', '0.4.1' );
+define( 'PERA_ML_VERSION', '0.5.0' );
 define( 'PERA_ML_FILE', __FILE__ );
 define( 'PERA_ML_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PERA_ML_URL', plugin_dir_url( __FILE__ ) );
+
+// Enable after translation review and cache checks. Preview requires an editor account.
+if ( ! defined( 'PERA_ML_PUBLIC_PERSIAN_ENABLED' ) ) define( 'PERA_ML_PUBLIC_PERSIAN_ENABLED', false );
 
 // Public launch control: Russian is publicly available by default and remains configurable.
 if ( ! defined( 'PERA_ML_PUBLIC_RUSSIAN_ENABLED' ) ) define( 'PERA_ML_PUBLIC_RUSSIAN_ENABLED', true );

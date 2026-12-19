@@ -659,7 +659,7 @@ final class Pera_ML_Translator {
 	 * English both use Latin script, so a script test would reject legitimate German.
 	 */
 	private function has_source_echo( $source, $translated, $language, $glossary = '' ) {
-		$target_patterns = array( 'zh' => '/\p{Han}/u', 'ar' => '/\p{Arabic}/u', 'ru' => '/\p{Cyrillic}/u' );
+		$target_patterns = array( 'zh' => '/\p{Han}/u', 'ar' => '/\p{Arabic}/u', 'fa' => '/\p{Arabic}/u', 'ru' => '/\p{Cyrillic}/u' );
 		$target_pattern = isset( $target_patterns[ $language ] ) ? $target_patterns[ $language ] : '';
 		if ( ! $target_pattern || ! preg_match( $target_pattern, (string) $translated ) ) return false;
 		$protected = $this->protect( $source );
