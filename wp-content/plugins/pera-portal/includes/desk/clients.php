@@ -215,7 +215,7 @@ function pera_desk_write($request)
     return pera_desk_transaction($request,false);
 }
 
-function pera_desk_transaction($request,$external)
+function pera_desk_transaction($request,$external,$service=false)
 {
     global $wpdb;
     $input = $request->get_json_params();
@@ -223,7 +223,7 @@ function pera_desk_transaction($request,$external)
     if ($wpdb->query('START TRANSACTION')===false) return pera_desk_error('Client storage unavailable.',503);
     try {
         if ($external || in_array($input['operation'] ?? '',['create','edit','resolve','seen'],true)) pera_desk_lead_lock();
-        $id = $external ? pera_desk_receive($input,true) : pera_desk_apply($input);
+        $id = $external ? pera_desk_receive($input,true,false,$service) : pera_desk_apply($input);
         if (is_wp_error($id)) {
             $wpdb->query('ROLLBACK');
             return $id;

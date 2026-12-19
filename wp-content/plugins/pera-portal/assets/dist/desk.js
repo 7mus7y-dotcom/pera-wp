@@ -342,6 +342,7 @@
             }
             title.textContent = c.name + ' · #' + c.id;
             const controls = group(button('Edit client',() => edit(c)));
+            if (host.dataset.inline) {const url=new URL(location.href);url.searchParams.set('office','messages');url.searchParams.set('client',c.id);controls.append(external('Communications',url.href));}
             if (host.viewer) {
                 controls.append(button('Use in viewer',() => {
                     if (host.viewer.units().length && !confirm('Load the saved shortlist and replace the current viewer selections?')) return;
