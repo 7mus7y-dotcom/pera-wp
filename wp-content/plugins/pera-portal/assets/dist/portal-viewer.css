@@ -1568,3 +1568,32 @@ body.is-dark.pera-portal-page #pera-portal-root .pera-portal-topbar {
 #pera-portal-root [data-booking-panel] button:disabled {opacity:.55}
 #pera-portal-root [data-booking-panel] [role=status]:empty {display:none}
 @media print {#pera-portal-root :is([data-bookings],[data-booking-panel]) {display:none!important}}
+
+#pera-portal-root [data-unit-study] {
+    background:var(--portal-surface-2);border:1px solid var(--portal-border);
+    border-radius:12px;padding:12px;margin:12px 0;font-size:.9rem;
+}
+#pera-portal-root [data-unit-study] img {display:block;width:100%;height:auto;max-height:380px;object-fit:contain;margin:10px 0}
+#pera-portal-root [data-unit-study] a {display:block;padding:10px 0;font-weight:600;color:var(--pera-portal-brand,#176447)}
+#pera-portal-root [data-unit-study][hidden] {display:none!important}
+#pera-portal-root .pera-portal-unit-plan__preview {position:relative}
+#pera-portal-root .pera-portal-unit-plan__preview img {display:block;max-height:none}
+#pera-portal-root .pera-portal-unit-plan__preview button {
+    position:absolute;transform:translate(-50%,-50%);border:2px solid white;
+    border-radius:50%;padding:0;width:28px;height:28px;cursor:pointer;background:#143b42;color:white;
+}
+#pera-portal-root .pp-room-list {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0}
+#pera-portal-root .pp-room-list button {
+    background:var(--portal-surface);color:var(--portal-text);border:1px solid var(--portal-border);
+    border-radius:20px;font-size:.85rem;min-height:38px;padding:6px 12px;cursor:pointer
+}
+#pera-portal-root .pp-room-list button[aria-pressed=true] {color:white;background:#143b42}
+#pera-portal-root .pp-room-photo {margin:0}
+#pera-portal-root .pp-room-photo[hidden] {display:none!important}
+@media print {#pera-portal-root :is(.pp-room-list,.pp-room-photo,.pera-portal-unit-plan__preview button) {display:none!important}}
+#pera-portal-root [data-compass] {
+    position:absolute;bottom:14px;right:14px;text-align:center;color:white;
+    background:#102e44cc;border-radius:24px;padding:6px 10px;pointer-events:none;
+    font-size:12px;line-height:1.1;
+}
+#pera-portal-root [data-compass] b {display:block;color:#ffda7a;font-size:24px}

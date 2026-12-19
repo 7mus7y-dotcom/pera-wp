@@ -31,51 +31,15 @@ if (!function_exists('pera_portal_user_can_access')) {
             }
         }
 
-        if (defined('PERA_PORTAL_ACCESS_MODE') && PERA_PORTAL_ACCESS_MODE === 'dedicated_cap') {
-            $access_cap = defined('PERA_PORTAL_ACCESS_CAP') ? (string) PERA_PORTAL_ACCESS_CAP : 'access_pera_portal';
-
-            if ((int) $user_id > 0) {
-                $user = get_userdata((int) $user_id);
-                if (!$user instanceof WP_User) {
-                    return false;
-                }
-
-                if (user_can($user, 'manage_options') || user_can($user, $access_cap)) {
-                    return true;
-                }
-
-                if (function_exists('peracrm_user_can_access_crm')) {
-                    return peracrm_user_can_access_crm($user_id);
-                }
-
-                return false;
-            }
-
-            if (current_user_can('manage_options') || current_user_can($access_cap)) {
-                return true;
-            }
-
-            if (function_exists('peracrm_user_can_access_crm')) {
-                return peracrm_user_can_access_crm(0);
-            }
-
-            return false;
+        $user = (int) $user_id > 0 ? get_userdata((int) $user_id) : wp_get_current_user();
+        if (!$user instanceof WP_User || !$user->ID) return false;
+        $cap = defined('PERA_PORTAL_ACCESS_CAP') ? PERA_PORTAL_ACCESS_CAP : 'access_pera_portal';
+        if (user_can($user, 'manage_options') || user_can($user, 'access_pera_portal') || user_can($user, $cap)) {
+            return true;
         }
-
-        if (function_exists('peracrm_user_can_access_crm')) {
-            return peracrm_user_can_access_crm($user_id);
-        }
-
-        if ((int) $user_id > 0) {
-            $user = get_userdata((int) $user_id);
-            if (!$user instanceof WP_User) {
-                return false;
-            }
-
-            return user_can($user, 'manage_options');
-        }
-
-        return current_user_can('manage_options');
+        // Existing Pera installations keep their CRM bridge unless explicitly isolated.
+        if (defined('PERA_PORTAL_ACCESS_MODE') && PERA_PORTAL_ACCESS_MODE === 'dedicated_cap') return false;
+        return function_exists('peracrm_user_can_access_crm') && peracrm_user_can_access_crm($user_id);
     }
 }
 
@@ -95,7 +59,8 @@ if (!function_exists('pera_portal_current_user_can_create_quotes')) {
             return false;
         }
 
-        return current_user_can('manage_options') || current_user_can('pera_portal_create_quotes') || pera_portal_current_user_can_access();
+        return current_user_can('manage_options') || current_user_can('pera_portal_create_quotes') ||
+            (PERA_PORTAL_ACCESS_MODE === 'reuse_crm' && function_exists('peracrm_user_can_access_crm') && peracrm_user_can_access_crm(0));
     }
 }
 
@@ -106,7 +71,7 @@ if (!function_exists('pera_portal_current_user_can_manage_quotes')) {
             return false;
         }
 
-        return current_user_can('manage_options') || current_user_can('pera_portal_manage_quotes') || pera_portal_current_user_can_access();
+        return current_user_can('manage_options') || current_user_can('pera_portal_manage_quotes');
     }
 }
 
@@ -117,6 +82,6 @@ if (!function_exists('pera_portal_current_user_can_revoke_quotes')) {
             return false;
         }
 
-        return current_user_can('manage_options') || current_user_can('pera_portal_revoke_quotes') || pera_portal_current_user_can_access();
+        return current_user_can('manage_options') || current_user_can('pera_portal_revoke_quotes');
     }
 }

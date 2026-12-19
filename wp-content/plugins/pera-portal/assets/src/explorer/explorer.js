@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {modelBounds, sunlight} from './architecture.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { outlinePoints, prism, solarPosition, sunDirection } from './arvea.js';
 
@@ -17,7 +18,11 @@ export function mount(host, onLoss) {
     scene.add(sun, new T.HemisphereLight(0xf5fbff, 0xafb9c4, 1.9));
     const model = new T.Group();
     scene.add(model);
-    const draw = () => renderer.render(scene, camera);
+    const compass = host.querySelector('[data-compass]');
+    const draw = () => {
+        compass.querySelector('b').style.transform = 'rotate(' + controls.getAzimuthalAngle() + 'rad)';
+        renderer.render(scene, camera);
+    };
     let span = 32, level = 0, entries = [], floorClick;
     const reset = () => {
         camera.zoom = 1;
@@ -47,10 +52,51 @@ export function mount(host, onLoss) {
     listen(host.querySelector('[data-reset]'), 'click', reset);
     const time = host.querySelector('input');
     const season = host.querySelector('select');
+    const study = host.querySelector('[data-unit-study]');
+    const caption = host.querySelector('[data-model-caption]');
+    const originalCaption = caption.textContent;
+    let architecture = null, studyKey = '';
+    function updateStudy() {
+        const selected = entries.find(e => e.mesh.visible && e.element.classList.contains('is-selected'));
+        const key = selected?.plan ? [selected.unitId,season.value,time.value].join('/') : '';
+        if (key === studyKey) return;
+        studyKey = key;
+        study.replaceChildren();
+        study.hidden = !selected?.plan;
+        if (study.hidden) return;
+        const result = sunlight(architecture,selected.floor,selected.plan,+season.value,+time.value);
+        const text = document.createElement('p');
+        text.textContent = selected.button.textContent + (result
+            ? ' · ' + (result.now ? 'Direct sun' : 'No direct sun') + ' at ' + time.value + ':00 solar time · Approx. ' +
+                Math.floor(result.minutes/60) + ' h ' + result.minutes%60 + ' min on the selected seasonal day.'
+            : ' · No window edges supplied for this unit.');
+        study.append(text);
+        if (result) {
+            const note = document.createElement('small');
+            note.textContent = 'Gold dots mark façade samples. This estimate uses the supplied building volumes and excludes weather and interior obstructions.';
+            study.append(note);
+        }
+        const {photo,tour} = selected.plan;
+        if (photo && /^https?:\/\//i.test(photo)) {
+            const image = document.createElement('img');
+            image.alt = 'View from ' + selected.button.textContent;
+            image.src = photo;
+            study.append(image);
+        }
+        if (tour && tour.startsWith('https://')) {
+            const link = document.createElement('a');
+            link.href = tour;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = 'Open apartment tour';
+            study.append(link);
+        }
+    }
     function light() {
-        const {azimuth, elevation} = solarPosition(+season.value, +time.value);
+        const {azimuth, elevation} = solarPosition(+season.value, +time.value, architecture?.latitude);
         sunDirection(azimuth, elevation, sun.position);
         sun.intensity = elevation > 0 ? 2.15 : 0;
+        updateStudy();
         host.querySelector('output').textContent = time.value + ':00';
         draw();
     }
@@ -60,17 +106,30 @@ export function mount(host, onLoss) {
 
     function add(geometry, colour, action) {
         const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({ color: colour }));
+        if (architecture) {
+            const edges = new T.LineSegments(new T.EdgesGeometry(geometry),
+                new T.LineBasicMaterial({color:0x173854,transparent:true,opacity:0.55}));
+            mesh.add(edges);
+        }
         mesh.userData.action = action;
         model.add(mesh);
         return mesh;
     }
     function clear() {
-        for (const mesh of model.children) {
+        compass.hidden = true;
+        model.traverse(mesh => {
+            if (mesh === model) return;
             if (mesh.isInstancedMesh) mesh.dispose();
             mesh.geometry.dispose();
             mesh.material.dispose();
-        }
+        });
         model.clear();
+        architecture = null;
+        studyKey = '';
+        study.replaceChildren();
+        study.hidden = true;
+        caption.textContent = originalCaption;
+        canvas.setAttribute('aria-label','Illustrative tower. Select units using the buttons below.');
         entries = [];
         host.querySelector('[data-units]').replaceChildren();
         host.querySelector('[data-tip]').textContent = '';
@@ -90,8 +149,87 @@ export function mount(host, onLoss) {
         return shape;
     }
     let overview = false;
-    function buildOverview(floors, inventory, visit) {
+    function buildMapped(data, floors, current, rows, changeFloor, inventory, visit) {
         clear();
+        overview = Boolean(inventory);
+        architecture = data;
+        compass.hidden = false;
+        const bounds = modelBounds(data);
+        const levels = new Map(data.floors.map(f => [f.id,f]));
+        const active = levels.get(current);
+        const source = overview ? inventory.matches : rows.map(e => e.unit);
+        const byUnit = new Map();
+        let missing = source.length;
+        for (const floor of data.floors) for (const plan of floor.units) byUnit.set(plan.id,{plan,floor});
+        function shape(points,base,top) {
+            return prism(points.map(([x,z]) => [(x-bounds.x)*bounds.scale,(z-bounds.z)*bounds.scale]),
+                (base-bounds.base)*bounds.scale,(top-bounds.base)*bounds.scale);
+        }
+        const visible = data.floors.filter(f => overview || f.base<=active.base);
+        level = (Math.max(...visible.map(f => f.base+f.height))-bounds.base)*bounds.scale;
+        span = 27 + level;
+        floorClick = changeFloor;
+        for (const floor of visible) {
+            const target = floors.find(f => Number(f.id)===floor.id);
+            const action = !overview && target && floor!==active ? {floor:target} : null;
+            add(shape(floor.outline,floor.base,floor.base+floor.height*0.06),0xded6c9,action);
+            if (!overview && floor!==active) {
+                add(shape(floor.outline,floor.base+floor.height*0.06,floor.base+floor.height*0.97),0x426178,action);
+            }
+            if (overview) {
+                for (const plan of floor.units) {
+                    if (!inventory.matches.some(u => Number(u.id)===plan.id)) {
+                        add(shape(plan.outline,floor.base+floor.height*0.07,floor.base+floor.height*0.94),0x385268);
+                    }
+                }
+            }
+        }
+        const list = host.querySelector('[data-units]');
+        const cols = {available:'#86efac',reserved:'#fdba74',sold:'#fca5a5'};
+        for (const [index,unit] of source.entries()) {
+            const mapped = byUnit.get(Number(unit.id));
+            const button = document.createElement('button');
+            button.type = 'button';
+            const element = overview ? null : rows[index].element;
+            const act = overview ? () => visit(unit) : shiftKey =>
+                element.dispatchEvent(new MouseEvent('click',{bubbles:true,shiftKey}));
+            button.onclick = e => act(e.shiftKey);
+            button.textContent = unit.unit_code + ' · ' + (overview ? ('Floor ' + unit.floor_number) : unit.status);
+            list.append(button);
+            if (!mapped || mapped.floor.id !== (overview ? Number(unit.floor_id) : current)) {
+                button.textContent += ' · unmapped';
+                if (element) button.hidden = element.classList.contains('is-hidden');
+                continue;
+            }
+            missing--;
+            const {plan,floor} = mapped;
+            const colour = overview ? '#ffc253' : cols[unit.status];
+            button.style.setProperty('--swatch',colour);
+            const mesh = add(shape(plan.outline,floor.base+floor.height*0.07,floor.base+floor.height*0.94),colour,{button,act});
+            if (!overview) {
+                // A small dot marks each declared façade sample without inventing window dimensions.
+                for (const i of plan.facades) {
+                    const a = plan.outline[i], b = plan.outline[(i+1)%plan.outline.length];
+                    const dot = new T.Mesh(new T.SphereGeometry(0.17,10,8),new T.MeshBasicMaterial({color:0xffda7a}));
+                    dot.position.set(((a[0]+b[0])/2-bounds.x)*bounds.scale,
+                        (floor.base+floor.height/2-bounds.base)*bounds.scale,
+                        ((a[1]+b[1])/2-bounds.z)*bounds.scale);
+                    mesh.add(dot);
+                }
+                entries.push({button,mesh,element,colour,plan,floor,unitId:unit.id});
+            }
+        }
+        caption.textContent = 'Imported geometry · ' + data.latitude + '° latitude · ' + data.floors.length + ' mapped floors' +
+            (missing ? ' · ' + missing + ' units without geometry' : '') + '.';
+        canvas.setAttribute('aria-label','Imported building geometry. Select units using the buttons below.');
+        light();
+        reset();
+        sync();
+    }
+    function buildOverview(floors, inventory, visit, data) {
+        if (data?.floors.length) return buildMapped(data,floors,null,null,null,inventory,visit);
+        clear();
+        light();
         overview = true;
         level = floors.length * 3.3;
         span = 26 + level;
@@ -121,8 +259,10 @@ export function mount(host, onLoss) {
         reset();
         sync();
     }
-    function build(rows, floors, current, changeFloor) {
+    function build(rows, floors, current, changeFloor, data) {
+        if (data?.floors.some(f => f.id === current)) return buildMapped(data,floors,current,rows,changeFloor);
         clear();
+        light();
         overview = false;
         floorClick = changeFloor;
         const index = Math.max(0, floors.findIndex(f => Number(f.id) === current));
@@ -176,13 +316,14 @@ export function mount(host, onLoss) {
             button.style.setProperty('--swatch', fill);
             // Three.js expects commas in HSL, while the SVG heat map uses spaces.
             mesh.material.color.set(selected ? '#208dd4' : fill.replace(/ +/g, ','));
-            mesh.position.y = selected ? 0.85 : 0;
+            mesh.position.y = selected && !architecture ? 0.85 : 0;
         }
         const selected = entries.find(e => e.mesh.visible && e.element.classList.contains('is-selected'));
         const star = host.querySelector('[data-save]');
         star.disabled = !selected;
         star.textContent = selected?.element.classList.contains('is-shortlisted') ? 'Remove from shortlist' : 'Shortlist';
         star.onclick = () => selected?.mesh.userData.action.act(true);
+        updateStudy();
         draw();
     }
     const ray = new T.Raycaster();

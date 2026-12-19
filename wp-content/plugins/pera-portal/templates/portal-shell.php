@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) {
         <h1><?php echo esc_html__('Pera Portal', 'pera-portal'); ?></h1>
         <p class="lead"><?php echo esc_html__('Browse current availability by floor, compare residences, and review each layout in one streamlined view.', 'pera-portal'); ?></p>
 
-        <?php if (function_exists('pera_portal_current_user_can_access') && pera_portal_current_user_can_access()) : ?>
+        <?php if (pera_portal_inventory_access()) : ?>
             <div class="hero-actions">
                 <span class="hero-actions__label"><?php echo esc_html__('Admin tools', 'pera-portal'); ?></span>
                 <a class="btn btn--ghost hero-actions__admin-link" href="<?php echo esc_url(admin_url('admin.php?page=pera-portal')); ?>">
@@ -23,6 +23,7 @@ if (!defined('ABSPATH')) {
 
 <section class="section section-soft pera-portal-viewer-wrap">
     <div class="container">
+        <?php pera_portal_account_bar(); ?>
         <div id="pera-portal-root" class="pera-portal-shell">
             <div data-sales-desk></div>
             <div class="pp-buildings" hidden>
@@ -164,17 +165,19 @@ if (!defined('ABSPATH')) {
                 <div class="pp3" hidden data-module="<?php echo esc_url(add_query_arg('ver', pera_portal_get_asset_version('portal-3d.js'), pera_portal_get_dist_asset_url('portal-3d.js'))); ?>">
                     <div class="pp3-stage">
                         <canvas aria-label="Illustrative tower. Select units using the buttons below."></canvas>
+                        <div data-compass hidden aria-label="True north"><span>N</span><b>↑</b></div>
                         <strong data-tip></strong>
                         <button type="button" hidden data-overview>All matches</button>
                         <button type="button" data-reset>Reset view</button>
                     </div>
                     <div class="pp3-tools">
-                        <select aria-label="Istanbul lighting season"><option value="172">Summer</option><option value="80">Equinox</option><option value="355">Winter</option></select>
+                        <select aria-label="Lighting season"><option value="172">Summer</option><option value="80">Equinox</option><option value="355">Winter</option></select>
                         <label>Solar time <input type="range" min="6" max="20" value="12"><output>12:00</output></label>
                         <button type="button" data-save disabled>Shortlist</button>
                     </div>
-                    <p>Illustrative model · Istanbul lighting. Unit positions and sizes are symbolic. Use the 2D plan for the actual layout.</p>
+                    <p data-model-caption>Illustrative model · Istanbul lighting. Unit positions and sizes are symbolic. Use the 2D plan for the actual layout.</p>
                     <p data-instructions>Drag to rotate, pinch to zoom or tap a lower floor. The selected floor is shown on top.</p>
+                    <div data-unit-study hidden></div>
                     <div data-units></div>
                 </div>
                 <div class="pera-portal-svg-placeholder"><?php echo esc_html__('Select a floor to view the plan.', 'pera-portal'); ?></div>
