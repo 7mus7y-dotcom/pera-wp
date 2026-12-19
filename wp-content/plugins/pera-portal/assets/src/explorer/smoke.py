@@ -15,13 +15,24 @@ def units_for(f):
               price_per_sqm=50+i,net_size=80,gross_size=100,unit_type='3+1' if i==0 else '2+1')
          for i,status in enumerate(['available','sold','reserved','available'])]
 
+plans=[
+ dict(label='Cash',discount_bp=1000,deposit_bp=10000,months=0,currency='USD',list_minor=500000,
+      discount_minor=50000,total_minor=450000,deposit_minor=450000,balance_minor=0,instalments=[],revision='cash'),
+ dict(label='12 months',discount_bp=500,deposit_bp=5000,months=12,currency='USD',list_minor=500000,
+      discount_minor=25000,total_minor=475000,deposit_minor=237500,balance_minor=237500,
+      instalments=[19792]*8+[19791]*4,revision='monthly')]
 def handle(route):
  path=route.request.url.split('test/')[-1]
  if path.split('?')[0]=='':return route.fulfill(body=html,content_type='text/html')
+ if path=='api/quotes':
+  payload=route.request.post_data_json
+  assert payload['quoted_price']==4750 and payload['currency']=='USD' and payload['payment_revision']=='monthly'
+  return route.fulfill(json=dict(quote_reference='Q-123',public_url='/quote/test'))
  if path.startswith('api/comparison?'):
   ids=parse_qs(urlsplit(route.request.url).query)['ids'][0].split(',')
   return route.fulfill(json=[dict(u,building_id=building,building_title='North' if building==1 else 'South',
       id=u['id']+100*(building-1),currency='USD' if building==1 else 'TRY',payment_options='Cash | 12 months',
+      payment_plans=plans if building==1 and u['id']==31 else [],
       detail_plan_url='/test.pdf',detail_plan_mime='application/pdf')
       for building in [1,2] for f in range(1,5) for u in units_for(f) if str(u['id']+100*(building-1)) in ids])
  if path.startswith('api/floors'):return route.fulfill(json=[dict(id=i,title='Level '+str(i),floor_number=str(i)) for i in range(1,5)])
@@ -73,6 +84,25 @@ with sync_playwright() as p:
    print(width,'pick',page.url)
    assert 'unit=' in page.url
    units.first.click()
+   panel=q('.pp-offers')
+   expect(panel.locator('.pp-payment')).to_have_count(2)
+   submit=q('.pera-portal-quote-form [type=submit]')
+   expect(submit).to_be_disabled()
+   panel.get_by_text('Use Cash',exact=True).click()
+   expect(q('[name=quoted_price]')).to_have_value('4500.00')
+   panel.get_by_text('Use 12 months',exact=True).click()
+   expect(q('[name=quoted_price]')).to_have_value('4750.00')
+   expect(q('[name=quoted_price]')).not_to_be_editable()
+   panel.locator('summary').click()
+   expect(panel.locator('details div')).to_have_count(12)
+   q('[name=expires_at]').fill('2035-12-31T16:30')
+   page.route('**/api/quotes',lambda route:route.fulfill(status=409,json={'message':'Terms changed'}),times=1)
+   submit.click()
+   expect(q('.pera-portal-quote-result')).to_contain_text('Terms changed')
+   expect(submit).to_be_disabled()
+   panel.get_by_text('Use 12 months',exact=True).click()
+   submit.click()
+   expect(q('.pera-portal-quote-result')).to_contain_text('Q-123')
    q('[data-save]').click()
    assert q('[data-shortlist-count]').first.inner_text()=='1'
    q('[data-status-filter=sold]').evaluate('el=>el.click()')
@@ -145,12 +175,14 @@ with sync_playwright() as p:
    expect(q('svg #A30')).to_have_count(1)
    assert not q('svg #A30.is-shortlisted').count()
    q('svg #A30').dispatch_event('click')
+   expect(q('[name=quoted_price]')).to_be_editable()
    q('.pera-portal-unit-card [data-save-id]').click()
    q('[data-jump]').first.click()
    body=q('[data-compare-body]')
    expect(body).to_contain_text('South')
    expect(body).to_contain_text('North')
    expect(body).to_contain_text('Cash · 12 months')
+   expect(body.locator('.pp-payment')).to_have_count(2)
    expect(body.locator('a')).to_have_count(3)
    expect(body.locator('button').filter(has_text='A30')).to_have_count(2)
    expect(q('[data-summary-total]')).to_contain_text('10,000 USD')

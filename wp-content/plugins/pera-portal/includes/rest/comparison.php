@@ -19,7 +19,10 @@ function pera_portal_comparison_unit($id, $mode)
     if (!$building || $building->post_type !== 'pera_building' || $building->post_status !== 'publish') {
         return null;
     }
+    $offers = pera_portal_payment_offers($building_id, $id);
     return pera_portal_unit_with_plan($id, true) + [
+        'payment_plans' => is_wp_error($offers) ? [] : $offers,
+        'payment_error' => is_wp_error($offers) ? $offers->get_error_message() : '',
         'payment_options' => sanitize_text_field((string) get_post_meta($id, '_pera_payment_options', true)),
         'building_id' => $building_id,
         'building_title' => wp_strip_all_tags(get_the_title($building_id)),

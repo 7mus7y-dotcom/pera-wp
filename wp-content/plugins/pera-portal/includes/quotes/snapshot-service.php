@@ -110,6 +110,16 @@ function pera_portal_quote_build_snapshot($unit_id, array $request)
         $currency = 'GBP';
     }
 
+    $payment = pera_portal_resolve_payment($building_id, $unit_id, $request);
+    if (is_wp_error($payment)) {
+        return $payment;
+    }
+    if ($payment) {
+        $currency = $payment['currency'];
+        $price = $payment['total_minor'] / 100;
+        unset($payment['revision']);
+    }
+
     $floor_svg = pera_portal_quote_resolve_floor_svg_markup($floor_id);
     if (is_wp_error($floor_svg)) {
         return $floor_svg;
@@ -132,6 +142,7 @@ function pera_portal_quote_build_snapshot($unit_id, array $request)
         'net_size' => pera_portal_quote_get_field('net_size', $unit_id),
         'gross_size' => pera_portal_quote_get_field('gross_size', $unit_id),
         'price' => $price,
+        'payment_plan' => $payment,
         'currency' => $currency,
         'unit_status' => sanitize_key((string) pera_portal_quote_get_field('status', $unit_id)),
         'consultant_note' => sanitize_textarea_field((string) ($request['consultant_note'] ?? '')),

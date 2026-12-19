@@ -92,7 +92,7 @@ function pera_portal_quote_save(array $record)
         '_pera_quote_source_context' => sanitize_text_field((string) ($record['source_context'] ?? 'portal')),
         '_pera_quote_source_channel' => sanitize_text_field((string) ($record['source_channel'] ?? '')),
         '_pera_quote_payload_version' => 1,
-        '_pera_quote_payload_v1' => wp_json_encode($record['payload'] ?? []),
+        '_pera_quote_payload_v1' => wp_slash(wp_json_encode($record['payload'] ?? [])),
         '_pera_quote_floor_plan_mode' => sanitize_key((string) ($record['floor_plan_mode'] ?? 'svg_markup')),
         '_pera_quote_floor_plan_svg' => (string) ($record['floor_plan_svg'] ?? ''),
         '_pera_quote_floor_plan_attachment_id' => absint($record['floor_plan_attachment_id'] ?? 0),

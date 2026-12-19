@@ -55,6 +55,8 @@ function get_post_meta($id, $key, $single) {
     ];
     return $data[$id][$key] ?? '';
 }
+function is_wp_error($value) { return $value instanceof WP_Error; }
+require __DIR__ . '/../includes/payments.php';
 require __DIR__ . '/../includes/rest/routes.php';
 require __DIR__ . '/../includes/admin/units-manager-page.php';
 function search_fixture($params) {
