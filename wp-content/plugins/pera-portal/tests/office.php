@@ -17,6 +17,7 @@ function absint($id) {return abs((int)$id);}
 function get_post_type($id) {return 'pera_unit';}
 function get_post_meta($id,$key,$single) {return $GLOBALS['fields'][$key];}
 function update_post_meta($id,$key,$value) { $GLOBALS['fields'][$key]=$value; return true; }
+function pera_inventory_log(...$args) {$GLOBALS['audit'][]=$args;}
 function wp_cache_delete(...$args) {}
 function pera_portal_booking_live() {return $GLOBALS['live'];}
 function pera_portal_units_manager_get_allowed_currencies() {return ['USD'];}
@@ -34,9 +35,11 @@ require __DIR__.'/../includes/accounts.php';
 require __DIR__.'/../includes/payments.php';
 require __DIR__.'/../includes/office.php';
 require __DIR__.'/../includes/office-api.php';
-$hooks['rest_api_init'][0]();
+require __DIR__.'/../includes/inventory/api.php';
+foreach ($hooks['rest_api_init'] as $cb) $cb();
 foreach (pera_portal_team_roles() as $slug=>[$name,$caps]) {
     $admin = $slug==='pera_portal_admin';
+    check(isset(pera_office_pages()['manage'])===$admin);
     check(isset(pera_office_pages()['plans'])===$admin);
     check(!isset(pera_office_pages()['staff']));
     foreach ($routes as $path=>$route) check($route['permission_callback']()===($admin && $path!=='/office/staff'));
@@ -60,6 +63,7 @@ check(pera_office_api_stock($request)===409);
 $live=[];
 check(pera_office_api_stock($request)===['id'=>1] && $fields['price']==='110');
 check(pera_office_api_stock($request)===409);
+check(count($audit)===1 && $audit[0][2]['price']==='100' && $audit[0][3]['price']==='110');
 if (empty($argv[1])) {echo "Office access, holds and outdated edits passed.\n";exit;}
 
 // Render the real template for the browser fixture.

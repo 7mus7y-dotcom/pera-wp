@@ -88,3 +88,17 @@ body.po-workspace {
     .po-row label,.po-line label {min-width:0}
     .po-project {grid-column:1/-1}
 }
+#po-panel .pi-context {margin:0 0 18px}
+#po-panel .pi-context .po-row:last-child {margin:0}
+#po-panel .pi-modal {width:min(740px,94vw);max-height:90dvh}
+#po-panel .pi-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px}
+#po-panel .pi-body label {margin-bottom:10px;min-width:0}
+#po-panel .pi-list input[type=checkbox] {width:20px;height:20px;min-width:20px;margin:0;accent-color:var(--po-accent)}
+#po-panel .pi-list strong {min-width:60px}
+#po-panel .pi-list .po-line {gap:10px}
+#po-panel .pi-list button+button {margin:0}
+#po-panel .pi-modal .po-line span {flex-basis:240px}
+#po-panel .pi-modal .po-line {align-items:start}
+#po-panel .pi-modal .po-line strong {flex:1 1 120px}
+#po-panel .pi-context button:first-child {background:var(--po-accent);color:white}
+#po-panel .pi-list .po-line:has(:checked) {background:#eff6ef}

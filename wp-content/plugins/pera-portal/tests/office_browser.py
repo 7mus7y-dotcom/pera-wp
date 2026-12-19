@@ -31,6 +31,21 @@ def serve(route):
     if not url.path.startswith('/api/'):
         return route.abort()
     assert req.headers['x-wp-nonce'] == 'fixture'
+    if url.path == '/api/office/inventory':
+        record = dict(unit_code='A12', unit_id=33, version='first', status='available', price='100', currency='USD')
+        if req.method == 'POST':
+            data = req.post_data_json
+            writes.append((url.path, data))
+            if data['op'] == 'preview':
+                return route.fulfill(json={'changes': [{'before': record, 'after': dict(record, **data['rows'][0])}]})
+            return route.fulfill(json={'saved': 1})
+        if 'unit_id' in query:
+            return route.fulfill(json=dict(events=[dict(time=1900000000, action='Update', name='Alex', before={'price':'95'}, after={'price':'100'})]))
+        if 'floor_id' in query:
+            return route.fulfill(json=dict(units=[record, dict(record, unit_code='A13', unit_id=34, held=True)],
+                columns=['floor_id','unit_id','version','unit_code','unit_type','price','currency','status']))
+        return route.fulfill(json=dict(pera_development=[dict(id=7, name='Park')],
+            pera_building=[dict(id=12, name='Marina', parent=7)], pera_floor=[dict(id=2, name='First floor', parent=12)]))
     if req.method == 'POST':
         writes.append((url.path, req.post_data_json))
         return route.fulfill(json={'id': 1})
@@ -75,6 +90,26 @@ with sync_playwright() as playwright:
         page.get_by_text('Save unit').click()
         expect(page.get_by_text('Saved', exact=True)).to_be_visible()
         assert writes[-1][1]['price'] == '120'
+        visit('manage', 'A12')
+        if os.getenv('SHOT'):
+            page.screenshot(path='/tmp/inventory%d.png' % width, full_page=True)
+        expect(page.get_by_label('Select A13')).to_be_disabled()
+        page.get_by_text('Select visible').click()
+        page.get_by_text('Update selected (1)').click()
+        page.get_by_label('Price change (%)').fill('-5')
+        page.get_by_text('Preview changes').click()
+        expect(page.get_by_text('List price: 100 → 95.00')).to_be_visible()
+        page.get_by_text('Apply changes').click()
+        expect(page.get_by_text('1 apartment saved')).to_be_visible()
+        assert writes[-1][1]['rows'][0]['price'] == '95.00'
+        page.get_by_text('History', exact=True).first.click()
+        expect(page.get_by_text('Update · Alex')).to_be_visible()
+        page.get_by_text('Close', exact=True).click()
+        page.get_by_text('New apartment', exact=True).click()
+        page.get_by_label('Apartment code').fill('A14')
+        page.get_by_text('Preview changes').click()
+        expect(page.get_by_text('Create A14')).to_be_visible()
+        page.get_by_text('Close', exact=True).click()
         visit('plans', 'Add plan')
         page.get_by_text('Add plan').click()
         page.get_by_label('Plan name').fill('Cash')

@@ -19,11 +19,12 @@ $desk = in_array($page,['clients','schedule','reports'],true);
 if ($desk) {
     pera_desk_assets();
 } else {
-    wp_enqueue_script('pera-office',pera_portal_get_dist_asset_url('office.js'),[],pera_portal_get_asset_version('office.js'),true);
+    $asset = $page==='manage' ? 'inventory.js' : 'office.js';
+    wp_enqueue_script('pera-office',pera_portal_get_dist_asset_url($asset),[],pera_portal_get_asset_version($asset),true);
     wp_localize_script('pera-office','PeraOffice',[
         'page'=>$page,'buildings'=>$buildings,'rest'=>rest_url(PERA_PORTAL_REST_NAMESPACE.'/'),
         'nonce'=>wp_create_nonce('wp_rest'),'home'=>home_url('/portal/'),
-        'inventory'=>pera_portal_inventory_access() ? admin_url('admin.php?page=pera-portal-units-manager') : '',
+        'inventory'=>pera_portal_inventory_access() ? add_query_arg('office','manage',home_url('/portal/')) : '',
         'roles'=>$page==='staff' ? array_map(static function ($r) {return $r[0];},pera_portal_team_roles()) : [],
         'brand'=>$page==='settings' ? pera_office_brand() : [],
     ]);

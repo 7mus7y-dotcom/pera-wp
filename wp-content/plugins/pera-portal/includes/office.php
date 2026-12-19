@@ -15,6 +15,7 @@ function pera_office_pages()
         'inventory'=>'Inventory', 'reservations'=>'Reservations', 'reports'=>'Reports',
     ];
     if (pera_portal_inventory_access()) {
+        $pages['manage'] = 'Manage stock';
         if (current_user_can('manage_options') || current_user_can('pera_portal_manage_payment_plans')) {
             $pages['plans'] = 'Payment plans';
         }

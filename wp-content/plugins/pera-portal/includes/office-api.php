@@ -115,10 +115,12 @@ function pera_office_api_stock($request)
             (is_numeric($list) ? (float)$list : null)!==(isset($old['price']) ? (float)$old['price'] : null)) {
             throw new RuntimeException();
         }
+        $before = ['price'=>$list,'currency'=>$old['currency'],'status'=>$old['status']];
         $price = str_replace(',','.',trim((string)$price));
         foreach (compact('price','currency','status') as $field=>$value) {
             if (get_post_meta($id,$field,true)!==$value && !update_post_meta($id,$field,$value)) throw new RuntimeException();
         }
+        pera_inventory_log($id,'Quick edit',$before,compact('price','currency','status'));
         if ($wpdb->query('COMMIT')===false) throw new RuntimeException();
     } catch (Throwable $e) {
         $wpdb->query('ROLLBACK');

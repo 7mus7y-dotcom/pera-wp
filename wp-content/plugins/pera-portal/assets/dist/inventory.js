@@ -1,0 +1,293 @@
+(() => {
+    'use strict';
+    const cfg = window.PeraOffice, panel = document.querySelector('#po-panel'), note = document.querySelector('#po-message');
+    if (!panel || cfg?.page !== 'manage') return;
+    const endpoint = cfg.rest+'office/inventory';
+    const statuses = ['available','reserved','sold'];
+    const labels = {unit_code:'Apartment code',unit_type:'Layout',price:'List price',net_size:'Net m²',gross_size:'Gross m²'};
+    const label = key => labels[key] || key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
+    const el = (tag,text='',cls='') => {
+        const node = document.createElement(tag);
+        node.className = cls;
+        node.textContent = text;
+        return node;
+    };
+    const box = (cls,...items) => {
+        const n = el('div','',cls);
+        n.append(...items);
+        return n;
+    };
+    const button = (text,fn) => {
+        const b = el('button',text);
+        b.type='button';
+        b.onclick=fn;
+        return b;
+    };
+    function field(parent,name,title,value='',options=null,type='text') {
+        const wrap = el('label',title);
+        const input = el(options?'select':'input');
+        if (options) for (const item of options) {
+            input.add(typeof item==='string'?new Option(item,item):new Option(item.name,item.id));
+        } else input.type=type;
+        input.name=name;
+        input.value=value;
+        wrap.append(input);
+        parent.append(wrap);
+        return input;
+    }
+    async function api(params={},body=null) {
+        const url = new URL(endpoint);
+        for (const [k,v] of Object.entries(params)) url.searchParams.set(k,v);
+        const headers = {'X-WP-Nonce':cfg.nonce};
+        if (body && !(body instanceof FormData)) {
+            headers['Content-Type']='application/json';
+            body=JSON.stringify(body);
+        }
+        const res = await fetch(url,{method:body?'POST':'GET',headers,body,cache:'no-store',credentials:'same-origin'});
+        const data = await res.json();
+        if (!res.ok) throw Error(data.message || 'Inventory request failed.');
+        return data;
+    }
+    let tree, project, building, floor, stock, serial=0;
+    const current = (rows,id)=>rows.find(r=>r.id===id)?.id ?? rows[0]?.id ?? 0;
+    function modal(title,submit,callback) {
+        const dialog = el('dialog','','po-editor pi-modal');
+        const form = el('form','','po-card');
+        const body = box('pi-body');
+        const error = el('p','','po-error');
+        error.setAttribute('role','alert');
+        const cancel = button('Close',()=>dialog.close());
+        form.append(el('h2',title),body,error,cancel);
+        if (submit) {
+            const save = el('button',submit);
+            save.type='submit';
+            form.append(save);
+            form.onsubmit=async event=>{
+                event.preventDefault();
+                if (save.disabled) return;
+                save.disabled=cancel.disabled=true;
+                dialog.oncancel=e=>e.preventDefault();
+                error.textContent='';
+                try {
+                    await callback(new FormData(form));
+                    dialog.close();
+                } catch (e) { error.textContent=e.message; }
+                finally {save.disabled=cancel.disabled=false;dialog.oncancel=null;}
+            };
+        }
+        dialog.append(form);
+        panel.append(dialog);
+        dialog.onclose=()=>dialog.remove();
+        dialog.showModal();
+        return body;
+    }
+    function structure(kind,parent=0) {
+        const assign = kind==='assign';
+        const form = modal(assign?'Assign building':'New '+kind,assign?'Assign':'Create',async data=>{
+            const result = await api({}, {op:'structure',kind,parent,...Object.fromEntries(data)});
+            if (kind==='development') project=result.id;
+            else if (kind==='floor') floor=result.id;
+            else {
+                building=result.id;
+                project=Number(data.get('parent') || parent);
+            }
+            await load('Saved');
+        });
+        if (assign) {
+            field(form,'id','Building',building,tree.pera_building);
+            field(form,'parent','Development',tree.pera_development[0].id,tree.pera_development);
+        } else {
+            field(form,'name','Name').required=true;
+            if (kind==='floor') field(form,'number','Floor number','',null,'number').required=true;
+        }
+    }
+    async function load(message='') {
+        const ticket = ++serial;
+        note.textContent='Loading inventory…';
+        panel.replaceChildren();
+        try {
+            const data = await api();
+            if (ticket!==serial) return;
+            tree = data;
+            const projects = [...tree.pera_development];
+            if (tree.pera_building.some(r=>!r.parent)) projects.push({id:0,name:'Unassigned buildings'});
+            project=current(projects,project);
+            const buildings=tree.pera_building.filter(r=>r.parent===project);
+            building=current(buildings,building);
+            const floors=tree.pera_floor.filter(r=>r.parent===building);
+            floor=current(floors,floor);
+            const select = box('po-row');
+            function picker(name,value,rows,change) {
+                if (!rows.length) return;
+                const input = field(select,name,name,value,rows);
+                input.onchange=()=>{change(Number(input.value));load();};
+            }
+            picker('Development',project,projects,v=>project=v);
+            picker('Building',building,buildings,v=>building=v);
+            picker('Floor',floor,floors,v=>floor=v);
+            const actions = box('po-row',button('New development',()=>structure('development')));
+            if (project) actions.append(button('New building',()=>structure('building',project)));
+            if (tree.pera_development.length && tree.pera_building.length) actions.append(button('Assign building',()=>structure('assign')));
+            if (building) actions.append(button('New floor',()=>structure('floor',building)));
+            if (building && floor) actions.append(button('3D geometry',geometry),button('Project history',()=>history()));
+            panel.append(box('po-card pi-context',select,actions));
+            if (floor) {
+                const result = await api({floor_id:floor});
+                if (ticket!==serial) return;
+                stock=result;
+                renderFloor();
+            } else panel.append(el('p','Create or select a floor to manage apartments.'));
+            note.textContent=message;
+        } catch(e) {
+            if (ticket===serial) note.replaceChildren(message+' '+e.message,button('Retry',()=>load()));
+        }
+    }
+    function geometry() {
+        const body=modal('Building geometry','Save geometry',async form=>{
+            form.set('op','geometry');
+            form.set('building_id',building);
+            await api({},form);
+            await load('Building geometry saved');
+        });
+        body.append(el('p','This replaces the building’s measured 3D geometry. Use Portal JSON with the floor and apartment IDs in the CSV export.'));
+        const file=field(body,'model','Geometry file','',null,'file');
+        file.required=true;
+        file.accept='.json';
+    }
+    function upload(kind,row) {
+        const sheet = kind==='sheet';
+        const title = sheet?'Import apartments':row?'Plan for '+row.unit_code:'Floor drawing';
+        const body=modal(title,sheet?'Preview changes':'Save plan',async form=>{
+            form.set('op',sheet?'preview':'plan');
+            form.set('floor_id',floor);
+            if (row) form.set('unit_id',row.unit_id);
+            const data=await api({},form);
+            if (sheet) review(data.changes);
+            else await load('Plan saved');
+        });
+        body.append(el('p',sheet?'Use the exported headers. The first sheet accepts up to 500 rows. Codes match existing apartments on this floor. Omitted columns retain their values. Blank cells clear optional fields.':
+            row?'Choose JPG, PNG or PDF. This replaces the current apartment plan.':'Use an SVG with a viewBox and element IDs matching every unit code. Only simple shapes, labels and direct colours are retained. This replaces the active drawing.'));
+        const file = field(body,kind,'File','',null,'file');
+        file.accept=sheet?'.xlsx,.csv':row?'.pdf,.jpg,.jpeg,.png':'.svg';
+        file.required=true;
+    }
+    function download() {
+        const csv = value=>{
+            const text=String(value??'').replace(/^[=+@-]/,c=>"'"+c);
+            return '"'+text.replaceAll('"','""')+'"';
+        };
+        const rows=[stock.columns,...stock.units.map(unit=>stock.columns.map(key=>unit[key]))];
+        const blob=new Blob(['\uFEFF'+rows.map(row=>row.map(csv).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+        const a=el('a');
+        a.download='floor-'+floor+'.csv';
+        a.href=URL.createObjectURL(blob);
+        a.click();
+        setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+    }
+    function changes(before,after) {
+        return Object.entries(after).filter(([key,value])=>!['unit_id','floor_id','version'].includes(key) &&
+            String(before[key]??'')!==String(value)).map(([key,value])=>
+            label(key)+': '+(before[key]||'—')+' → '+(value||'—')).join(' · ');
+    }
+    function review(rows) {
+        if (!rows.length) {modal('No changes').append(el('p','The submitted values already match this floor.'));return;}
+        const body=modal('Review '+rows.length+' changes','Apply changes',async ()=>{
+            const result=await api({}, {op:'commit',floor_id:floor,rows:rows.map(r=>r.after)});
+            await load(result.saved===1?'1 apartment saved':result.saved+' apartments saved');
+        });
+        body.append(el('small',tree.pera_building.find(b=>b.id===building).name+' / '+tree.pera_floor.find(f=>f.id===floor).name));
+        for (const {before,after} of rows) {
+            body.append(box('po-line',el('strong',(after.unit_id?'Update ':'Create ')+after.unit_code),el('span',changes(before,after))));
+        }
+    }
+    async function preview(rows) {
+        const result=await api({}, {op:'preview',floor_id:floor,rows});
+        review(result.changes);
+    }
+    function edit(unit) {
+        const body=modal(unit?'Edit '+unit.unit_code:'New apartment','Preview changes',async data=>{
+            await preview([{unit_id:unit?.unit_id||0,version:unit?.version||'',...Object.fromEntries(data)}]);
+        });
+        body.classList.add('pi-fields');
+        const options={status:statuses,currency:['USD','TRY','EUR','GBP'],balcony:['','yes','no'],terrace:['','yes','no']};
+        for (const key of stock.columns.slice(3)) {
+            const input=field(body,key,label(key),unit?.[key]??options[key]?.[0]??'',options[key]);
+            if (key==='unit_code') { input.required=true;input.readOnly=!!unit; }
+        }
+    }
+    function batch(units) {
+        const body=modal('Update '+units.length+' apartments','Preview changes',async data=>{
+            const percent=data.get('percent').trim().replace(',','.');
+            const status=data.get('status');
+            if (!percent && !status) throw Error('Enter a percentage or choose a status.');
+            if (percent && (!/^-?\d{1,3}(\.\d{1,2})?$/.test(percent) || Number(percent)<=-100)) throw Error('Use a percentage above −100 with up to two decimals.');
+            const factor=BigInt(10000+Math.round(Number(percent)*100));
+            await preview(units.map(({unit_id,version,unit_code,price})=>{
+                const row={unit_id,version,unit_code};
+                if (status) row.status=status;
+                if (percent) {
+                    if (!/^\d{1,12}(\.\d{1,2})?$/.test(price)) throw Error('Check the price of '+unit_code+'.');
+                    const cents=BigInt(Math.round(Number(price)*100));
+                    row.price=(Number((cents*factor+5000n)/10000n)/100).toFixed(2);
+                }
+                return row;
+            }));
+        });
+        body.append(el('p','Use 5 for a 5% increase or -5 for a 5% discount. Each currency stays unchanged. Manual reservations have no expiry.'));
+        field(body,'percent','Price change (%)');
+        field(body,'status','Availability','',[{id:'',name:'Keep current status'},...statuses]);
+    }
+    async function history(unit) {
+        const body=modal(unit?'History · '+unit.unit_code:'Development, building and floor history');
+        try {
+            const {events}=await api(unit?{floor_id:floor,unit_id:unit.unit_id}:{floor_id:floor,activity:1});
+            if (!events.length) body.append(el('p','No workspace changes recorded.'));
+            for (const event of events) {
+                body.append(box('po-line',el('strong',event.action+' · '+event.name),el('span',new Date(event.time*1000).toLocaleString()),
+                    el('span',changes(event.before,event.after))));
+            }
+        } catch(e) {body.textContent=e.message;}
+    }
+    function renderFloor() {
+        const tools=box('po-row',button('New apartment',()=>edit()),button('Import Excel / CSV',()=>upload('sheet')),
+            button(stock.units.length?'Export CSV':'CSV template',download),button(stock.drawing?'Replace drawing':'Upload drawing',()=>upload('plan')));
+        if (stock.drawing) {
+            const a=el('a','View drawing');
+            a.href=stock.drawing;a.target='_blank';a.rel='noopener';
+            tools.append(a);
+        }
+        const filters=box('po-row'), list=box('pi-list');
+        const search=field(filters,'search','Search apartments','',null,'search');
+        const status=field(filters,'status','Status','',[{id:'',name:'All units'},...statuses,'held']);
+        const selected=new Set();
+        const apply=button('',()=>batch([...selected]));
+        function count() {
+            apply.textContent='Update selected ('+selected.size+')';
+            apply.disabled=!selected.size;
+        }
+        const select=button('Select visible',()=>{for (const c of list.querySelectorAll('input:enabled')) if (!c.checked) c.click();});
+        filters.append(select,apply);
+        function paint() {
+            selected.clear();count();list.replaceChildren();
+            const matches=stock.units.filter(u=>(!status.value || (u.held?'held':u.status)===status.value) &&
+                [u.unit_code,u.unit_type,u.view,u.orientation].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()));
+            list.append(el('small',matches.length+' of '+stock.units.length+' apartments'));
+            for (const unit of matches) {
+                const pick=el('input');
+                pick.type='checkbox';pick.disabled=unit.held;
+                pick.setAttribute('aria-label','Select '+unit.unit_code);
+                pick.onchange=()=>{if (pick.checked) selected.add(unit);else selected.delete(unit);count();};
+                const line=box('po-line',pick,el('strong',unit.unit_code),el('span',unit.unit_type),
+                    el('span',unit.price?unit.currency+' '+Number(unit.price).toLocaleString():'Unpriced'),
+                    el('span',unit.held?'On hold / approved':unit.status,'po-tag'));
+                if (!unit.held) line.append(button('Edit',()=>edit(unit)));
+                line.append(button(unit.plan?'Replace plan':'Add plan',()=>upload('plan',unit)),button('History',()=>history(unit)));
+                list.append(line);
+            }
+        }
+        search.oninput=status.onchange=paint;
+        panel.append(box('po-card',tools,filters,list));
+        paint();
+    }
+    load();
+})();

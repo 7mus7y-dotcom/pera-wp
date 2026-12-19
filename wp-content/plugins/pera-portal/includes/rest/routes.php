@@ -22,10 +22,10 @@ function pera_portal_rest_get_floor(WP_REST_Request $request)
     $svg_url = $svg_asset['url'];
     $svg_source = 'upload';
 
-    $svg_markup = '';
-    if ($svg_path !== '' && file_exists($svg_path)) {
+    $svg_markup = $svg_asset['markup'] ?? '';
+    if ($svg_markup === '' && $svg_path !== '' && file_exists($svg_path)) {
         $svg_markup = (string) file_get_contents($svg_path);
-    } elseif ($svg_url !== '') {
+    } elseif ($svg_markup === '' && $svg_url !== '') {
         $remote_svg = wp_remote_get($svg_url, ['timeout' => 10]);
         if (!is_wp_error($remote_svg) && (int) wp_remote_retrieve_response_code($remote_svg) === 200) {
             $svg_markup = (string) wp_remote_retrieve_body($remote_svg);
@@ -179,7 +179,14 @@ function pera_portal_rest_get_floor_svg_asset($floor_id)
     $svg_url = '';
     $attachment_id = 0;
 
-    if ($floor_id <= 0 || !function_exists('get_field')) {
+    $drawing = $floor_id > 0 ? get_post_meta($floor_id,'_pera_office_svg',true) : '';
+    if ($drawing) {
+        return [
+            'path'=>'','url'=>add_query_arg('floor_id',$floor_id,rest_url(PERA_PORTAL_REST_NAMESPACE.'/floor')),
+            'attachment_id'=>0,'version'=>substr(hash('sha256',$drawing),0,16),'markup'=>$drawing,
+        ];
+    }
+    if ($floor_id <= 0) {
         return [
             'path' => '',
             'url' => '',
@@ -188,7 +195,7 @@ function pera_portal_rest_get_floor_svg_asset($floor_id)
         ];
     }
 
-    $file = get_field('floor_svg', $floor_id);
+    $file = function_exists('get_field') ? get_field('floor_svg', $floor_id) : get_post_meta($floor_id,'floor_svg',true);
 
     if (is_array($file) && !empty($file['url'])) {
         $svg_url = (string) $file['url'];

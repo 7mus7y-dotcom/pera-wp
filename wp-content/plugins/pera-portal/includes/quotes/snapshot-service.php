@@ -11,6 +11,11 @@ function pera_portal_quote_get_field($field, $post_id)
 
 function pera_portal_quote_resolve_floor_svg_markup($floor_id)
 {
+    $drawing = get_post_meta($floor_id,'_pera_office_svg',true);
+    if ($drawing) {
+        $clean = pera_portal_quote_sanitize_svg_markup($drawing);
+        return $clean !== '' ? $clean : new WP_Error('pera_portal_quote_floor_svg_invalid','Invalid floor drawing.');
+    }
     $file = pera_portal_quote_get_field('floor_svg', $floor_id);
     $svg_path = '';
 
