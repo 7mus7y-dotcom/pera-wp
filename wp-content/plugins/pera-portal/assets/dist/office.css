@@ -102,3 +102,11 @@ body.po-workspace {
 #po-panel .pi-modal .po-line strong {flex:1 1 120px}
 #po-panel .pi-context button:first-child {background:var(--po-accent);color:white}
 #po-panel .pi-list .po-line:has(:checked) {background:#eff6ef}
+#po-panel .pr-summary {display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:20px}
+#po-panel .pr-summary a {margin-right:auto}
+#po-panel .pr-toggle {display:flex;align-items:center;gap:8px;flex:0 1 auto;min-height:44px;cursor:pointer}
+#po-panel .pr-toggle input {width:19px;min-width:19px;height:19px;margin:0;accent-color:var(--po-accent)}
+#po-panel .pr-roster {margin-bottom:28px;max-height:55vh;overflow:auto;border-block:1px solid var(--po-line)}
+#po-panel .pr-roster .po-row {margin:0;padding:14px 2px;align-items:center}
+#po-panel .pr-roster .po-row+.po-row {border-top:1px solid var(--po-line)}
+#po-panel .pr-roster strong {flex:1 1 130px;overflow-wrap:anywhere}

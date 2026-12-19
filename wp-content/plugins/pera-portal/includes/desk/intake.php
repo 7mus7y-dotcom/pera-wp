@@ -134,9 +134,12 @@ function pera_desk_receive($input,$external)
     global $wpdb;
     [$clients]=pera_desk_tables();
     [, $leads]=pera_desk_lead_tables();
+    $s=pera_routing_settings();
     $key=$fingerprint=null;
     $integration=$external && (!pera_portal_current_user_can_access() || !pera_desk_manager());
     $explicit_owner=$external && !$integration && isset($input['advisor']);
+    $auto=$s['enabled'] && (($external && !$explicit_owner) ||
+        (!$external && pera_desk_manager() && ($input['advisor'] ?? '')==='auto'));
     if ($external) {
         $delivery=pera_desk_field($input,'external_id',160);
         if (!$delivery) return pera_desk_error('Provide a stable external_id for this submission.');
@@ -150,12 +153,13 @@ function pera_desk_receive($input,$external)
             return ['accepted'=>true];
         }
         $input['stage']='New lead';
-        if ($integration) {
+        if ($integration && !$auto) {
             $owner=defined('PERA_PORTAL_INTAKE_ADVISOR') ? (int) PERA_PORTAL_INTAKE_ADVISOR : 0;
             if (!$owner || !is_user_member_of_blog($owner) || !pera_portal_user_can_access($owner)) return pera_desk_error('Configure a valid intake advisor.',503);
             $input['advisor']=$owner;
         }
     }
+    if ($auto) unset($input['advisor']);
     $data=pera_desk_profile($input,null,$integration);
     if (is_wp_error($data)) return $data;
     $details=pera_desk_preferences($input);
@@ -165,17 +169,28 @@ function pera_desk_receive($input,$external)
     $payload=$data+['details'=>$details,'message'=>sanitize_textarea_field($message)];
     $matches=pera_desk_matches($data);
     $id=0;
+    $now=time();
+    $route=['assigned'=>$data['advisor'],'pool'=>'','reason'=>'Direct assignment','automatic'=>false];
     if (!$matches) {
-        $now=time();
+        if ($auto) {
+            $pick=pera_routing_pick($s,$payload);
+            if (!$pick) return pera_desk_error('No eligible advisor. Check the routing roster.',503);
+            $route=$pick+['automatic'=>$data['stage']==='New lead'];
+            $payload['advisor']=$data['advisor']=$pick['assigned'];
+        }
         if (1!==$wpdb->insert($clients,$data+['created_at'=>$now,'updated_at'=>$now,'shortlist'=>'[]'])) throw new RuntimeException();
         $id=(int)$wpdb->insert_id;
         pera_desk_save_details($id,$details);
         pera_desk_event($id,'Created',$data['stage'].' · '.pera_desk_label($data['advisor']));
-    } elseif (count($matches)===1 && (($external && !$explicit_owner) || (int)$matches[0]['advisor']===$data['advisor'])) {
+    } elseif (count($matches)===1 && ((($external || $auto) && !$explicit_owner) || (int)$matches[0]['advisor']===$data['advisor'])) {
         $id=(int)$matches[0]['id'];
+        $route['assigned']=(int)$matches[0]['advisor'];
+        $route['reason']='Existing client';
+        pera_routing_stop($id);
         pera_desk_repeat($id,$payload);
     }
     pera_desk_record_enquiry($id,$payload,$key,$fingerprint);
+    if ($id) pera_routing_track((int)$wpdb->insert_id,$id,$now,$route,$s);
     if ($external) return ['accepted'=>true];
     return ['id'=>$id,'outcome'=>!$id?'review':($matches?'repeat':'created')];
 }
@@ -200,7 +215,10 @@ function pera_desk_review($input)
         return pera_desk_error('Contact matches changed. Reload before resolving.',409);
     }
     if (1!==$wpdb->update($leads,['client'=>$id,'reviewed_by'=>$actor],['id'=>$entry,'client'=>0])) throw new RuntimeException();
+    pera_routing_stop($id);
     pera_desk_repeat($id,$payload);
+    $client=pera_desk_client($id,true);
+    pera_routing_track($entry,$id,time(),['assigned'=>(int)$client['advisor'],'pool'=>'','reason'=>'Manager review','automatic'=>false],pera_routing_settings());
     return $id;
 }
 

@@ -224,8 +224,9 @@
         field(form,'Campaign','campaign',client.campaign);
         if (cfg.advisors.length) {
             const advisors = cfg.advisors.slice();
+            if (!client.id && cfg.autoRoute) advisors.unshift(['auto','Automatic routing']);
             if (client.id && !advisors.some(([id]) => String(id) === String(client.advisor))) advisors.push([client.advisor,client.owner]);
-            field(form,'Advisor','advisor',client.advisor || cfg.user,'select',advisors);
+            field(form,'Advisor','advisor',client.advisor || (!client.id && cfg.autoRoute ? 'auto' : cfg.user),'select',advisors);
         }
         watchContact(form,client);
         if (!client.id) field(form,'Enquiry message','message','','textarea').maxLength=4000;
@@ -471,7 +472,9 @@
         tab = host.dataset.inline;
         bar.hidden = close.hidden = true;
         dialog.show();
-        dashboard();
+        const clientId=Number(new URL(location.href).searchParams.get('client'));
+        if (tab==='Clients' && Number.isSafeInteger(clientId) && clientId>0) detail(clientId);
+        else dashboard();
         return;
     }
     renderBar();

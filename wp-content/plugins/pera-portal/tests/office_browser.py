@@ -50,6 +50,10 @@ def serve(route):
         writes.append((url.path, req.post_data_json))
         return route.fulfill(json={'id': 1})
     routes = {
+        '/api/routing': dict(users=[dict(id=7,name='Deniz'),dict(id=8,name='Ada')],version='v1',timezone='Europe/Istanbul',
+            settings=dict(team={},enabled=False,reassign=False,fallback=0,reminder=5,deadline=15,escalation=30,transfer=60,
+                          start='09:00',end='18:00',days=[1,2,3,4,5],hours=True)),
+        '/api/responses': dict(total=1, counts={'Escalated':1},rows=[] if query.get('state')==['Reminder'] else [dict(enquiry=21,client=1,name='Alex Silva',owner='Deniz',reason='Campaign',moved=0,state='Escalated',deadline=1900000000)]),
         '/api/clients': client if 'id' in query else desk,
         '/api/reservations': dict(manager=True, hours=24, active=[
             dict(unit, unit_id=33, id=2, building_id=12, advisor='Deniz', client_ref='C1', event='held', expires=1900000000)]),
@@ -81,6 +85,20 @@ with sync_playwright() as playwright:
             page.locator('summary').click()
         if os.getenv('SHOT'):
             page.screenshot(path='/tmp/home%d.png' % width)
+        visit('routing', 'Save routing rules')
+        page.get_by_label('Automatic routing').check()
+        page.get_by_label('Overflow advisor').select_option('8')
+        page.get_by_label('Availability').first.select_option('on')
+        page.get_by_label('Languages').first.fill('English, Turkish')
+        page.get_by_text('Save routing rules').click()
+        expect(page.get_by_text('Routing rules saved')).to_be_visible()
+        assert writes[-1][1]['team'][0]['languages'] == 'English, Turkish'
+        visit('responses', 'Alex Silva · #21')
+        page.get_by_label('Response status').select_option('Reminder')
+        expect(page.get_by_text('No pending enquiries match.')).to_be_visible()
+        page.get_by_label('Response status').select_option('Escalated')
+        page.get_by_text('Alex Silva · #21', exact=True).click()
+        expect(page.get_by_text('Alex Silva · #1',exact=True)).to_be_visible()
         visit('inventory', 'A12')
         page.get_by_label('Search units').fill('zzz')
         expect(page.get_by_text('0 units')).to_be_visible()
