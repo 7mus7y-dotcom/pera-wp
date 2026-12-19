@@ -8,6 +8,7 @@ set_error_handler( function ( $severity, $message, $file, $line ) {
 define( 'PERA_ML_PUBLIC_RUSSIAN_ENABLED', true );
 define( 'PERA_ML_PUBLIC_TURKISH_ENABLED', false );
 $mode = isset( $argv[1] ) ? $argv[1] : 'server';
+if ( 'staged' !== $mode ) define( 'PERA_ML_PUBLIC_PERSIAN_ENABLED', true );
 if ( 'dns' === $mode ) define( 'PERA_ML_GEO_CRAWLER_MODE', 'dns' );
 if ( 'undefined' !== $mode ) define( 'PERA_ML_GEO_REDIRECT_ENABLED', 'disabled' !== $mode );
 define( 'PERA_ML_GEO_CACHE_READY', 'cache-not-ready' !== $mode );
@@ -82,6 +83,31 @@ function request( $uri, $country = 'CN', $cookie = '', $audience = 'human', $con
 	$geo = new Pera_ML_Geo_Redirect( $registry, $router ); $geo->prepare();
 	return array( $geo, $router );
 }
+abstract class WP_Sitemaps_Provider {
+	protected $name;
+	protected $object_type;
+}
+class PersianSitemapFixture {
+	public $providers = array();
+	public function get_provider( $key ) { return 'posts' === $key ? $this : false; }
+	public function add_provider( $key, $provider ) { $this->providers[ $key ] = $provider; }
+	public function get_object_subtypes() { return array( 'post' => new stdClass() ); }
+	public function get_max_num_pages( $type ) { return 2; }
+	public function get_url_list( $page, $type ) {
+		return array( false, array( 'loc' => "https://example.test/guide-$page/" ) );
+	}
+}
+$fixture = new PersianSitemapFixture();
+$seo = new Pera_ML_SEO( $registry, new Pera_ML_Router( $registry ), null );
+$seo->persian_sitemaps( (object) array( 'registry' => $fixture ) );
+if ( 'staged' === $mode ) {
+	expect( array(), $fixture->providers, 'No staged Persian sitemaps' );
+} else {
+	$mirror = $fixture->providers['faposts'];
+	expect( 2, $mirror->get_max_num_pages( 'post' ), 'Mirror pagination' );
+	expect( array(), $mirror->get_url_list( 1, 'private' ), 'Excluded post type' );
+	expect( array( array( 'loc' => 'https://example.test/fa/guide-2/' ) ), $mirror->get_url_list( 2, 'post' ), 'Mirror skips excluded entries' );
+}
 $active = ! in_array( $mode, array( 'disabled', 'undefined', 'cache-not-ready' ), true );
 list( $geo, $router ) = request( '/ar/property/example/?beds=2' );
 $geo->hooks();
@@ -92,6 +118,11 @@ if ( ! $active ) {
 	expect( 'ar', $router->current_language(), 'existing prefixed routing unchanged' );
 	expect( '/de/property/example/?beds=2', $router->url_for_language( '/ar/property/example/?beds=2', 'de' ), 'existing URL switching unchanged' );
 	expect( '/property/example/', $geo->switcher_url( '/property/example/', 'en' ), 'disabled switcher unchanged' );
+} elseif ( 'staged' === $mode ) {
+	list( $geo ) = request( '/', 'IR' );
+	expect( '', $geo->destination(), 'Iran has no redirect before launch' );
+	expect( true, isset( $registry->enabled()['fa'] ), 'Persian translations enabled' );
+	expect( false, isset( $registry->publicly_available()['fa'] ), 'Persian absent from public discovery' );
 } elseif ( 'cloudflare' === $mode ) {
 	$_SERVER['HTTP_CF_IPCOUNTRY'] = 'CN'; $_SERVER['REMOTE_ADDR'] = '198.51.100.1';
 	expect( '', $geo->country(), 'untrusted CF country rejected' );
@@ -101,7 +132,18 @@ if ( ! $active ) {
 	$_SERVER['REMOTE_ADDR'] = '2001:db8::7'; expect( 'CN', $geo->country(), 'trusted IPv6 proxy accepted' );
 	foreach ( array( 'XX', 'T1', 'ZZ', array( 'CN' ), 'CN,DE', '' ) as $bad ) { $_SERVER['HTTP_CF_IPCOUNTRY'] = $bad; expect( '', $geo->country(), 'invalid CF country rejected' ); }
 } else {
+	list( $geo ) = request( '/about/', 'IR', 'en' );
+	expect( '', $geo->destination(), 'English preference wins in Iran' );
+	list( $geo, $router ) = request( '/fa/about/', 'US' );
+	$persian = new Pera_ML_Content( $registry, $router, null );
+	expect( 'lang="fa" dir="rtl"', $persian->language_attributes( '' ), 'Persian RTL' );
+	$persian_seo = new Pera_ML_SEO( $registry, $router, null );
+	ob_start(); $persian_seo->alternates(); $links = ob_get_clean();
+	expect( true, false !== strpos( $links, 'hreflang="fa-IR" href="https://example.test/fa/about/"' ), 'Persian alternate' );
 	$cases = array(
+		array( '/', 'IR', '/fa/', 'Iran homepage' ),
+		array( '/property/?beds=2', 'IR', '/fa/property/?beds=2', 'Iran property filters' ),
+		array( '/fa/about/', 'US', '', 'Direct Persian links work abroad' ),
 		array( '/property/example/', 'CN', '/zh/property/example/', 'China English property' ),
 		array( '/ar/property/example/', 'CN', '/zh/property/example/', 'China Arabic property' ),
 		array( '/blog/example/', 'DE', '/de/blog/example/', 'Germany English article' ),

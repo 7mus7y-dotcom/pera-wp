@@ -5,9 +5,32 @@ final class Pera_ML_SEO {
 	private $registry; private $router; private $storage;
 	public function __construct( $registry, $router, $storage ) { $this->registry = $registry; $this->router = $router; $this->storage = $storage; }
 	public function hooks() {
+		add_action( 'wp_sitemaps_init', array( $this, 'persian_sitemaps' ), 20 );
+		add_action( 'template_redirect', array( $this, 'protect_persian_preview' ), -110 );
 		add_action( 'wp_head', array( $this, 'alternates' ), 2 );
 		add_filter( 'pre_get_document_title', array( $this, 'document_title' ), 50 );
 		add_filter( 'rank_math/frontend/canonical', array( $this, 'canonical' ) );
+	}
+	public function persian_sitemaps( $server ) {
+		if ( ! isset( $this->registry->publicly_available()['fa'] ) ) return;
+		require_once __DIR__ . '/class-persian-sitemap.php';
+		foreach ( array( 'posts' => 'post', 'taxonomies' => 'term' ) as $name => $type ) {
+			$source = $server->registry->get_provider( $name );
+			if ( ! $source ) continue;
+			$key = 'fa' . $name;
+			$server->registry->add_provider( $key, new Pera_ML_Persian_Sitemap( $key, $type, $source, $this->router ) );
+		}
+	}
+
+	public function protect_persian_preview() {
+		if ( 'fa' !== $this->router->current_language() || isset( $this->registry->publicly_available()['fa'] ) ) return;
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) define( 'DONOTCACHEPAGE', true );
+		nocache_headers();
+		header( 'X-Robots-Tag: noindex, nofollow', true );
+		if ( ! current_user_can( 'edit_others_posts' ) ) {
+			status_header( 404 );
+			exit;
+		}
 	}
 	public function current_url() { $uri = isset( $_SERVER['REQUEST_URI'] ) ? strtok( wp_unslash( (string) $_SERVER['REQUEST_URI'] ), '?' ) : '/'; return home_url( $uri ); }
 	public function canonical( $canonical = '' ) { return $this->router->is_translated() ? $this->current_url() : $canonical; }

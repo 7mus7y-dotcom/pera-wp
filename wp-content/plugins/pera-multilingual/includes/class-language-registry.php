@@ -18,6 +18,11 @@ final class Pera_ML_Language_Registry {
 				'direction' => 'ltr', 'enabled' => true, 'source' => false, 'hreflang' => 'ru',
 				'instructions' => 'Translate into natural, professional Russian suitable for a Russian-speaking property buyer or investor. Preserve proper nouns, Turkish place names, project names, company names and glossary-protected terms exactly as instructed. Use natural Russian real-estate and investment terminology rather than literal English calques.',
 			),
+			'fa' => array(
+				'code' => 'fa', 'name' => 'Persian', 'native_name' => 'فارسی', 'compact_name' => 'FA', 'prefix' => 'fa',
+				'direction' => 'rtl', 'enabled' => true, 'source' => false, 'hreflang' => 'fa-IR',
+				'instructions' => 'Use professional Iranian Persian (فارسی ایران) for property buyers. Use Persian ی and ک and natural half-spaces. Prefer سند مالکیت for title deed, متراژ مفید for net area, متراژ ناخالص for gross area and بازده اجاره for rental yield. Distinguish اقامت from تابعیت. Preserve Turkish place names, brands, project names, all amounts, currencies, measurements, apartment types and placeholders. Never convert to rial or toman.',
+			),
 			'fr' => array(
 				'code' => 'fr', 'name' => 'French', 'native_name' => 'Français', 'compact_name' => 'FR', 'prefix' => 'fr',
 				'direction' => 'ltr', 'enabled' => true, 'source' => false, 'hreflang' => 'fr',
@@ -29,7 +34,7 @@ final class Pera_ML_Language_Registry {
 				'instructions' => 'Translate into natural, professional Turkish suitable for a Turkish property developer, buyer or investor. Preserve proper nouns, project names, company names and glossary-protected terms exactly as instructed. Use natural Turkish real-estate and commercial terminology rather than literal English calques.',
 			),
 		);
-		$enabled = get_option( 'pera_ml_enabled_languages', array( 'en', 'zh', 'ar', 'de', 'ru', 'tr', 'fr' ) );
+		$enabled = get_option( 'pera_ml_enabled_languages', array( 'en', 'zh', 'ar', 'de', 'ru', 'tr', 'fr', 'fa' ) );
 		$enabled = is_array( $enabled ) ? array_map( 'sanitize_key', $enabled ) : array( 'en' );
 		$enabled[] = 'en';
 		foreach ( $languages as $code => &$language ) {
@@ -55,6 +60,7 @@ final class Pera_ML_Language_Registry {
 	}
 
 	public function is_publicly_available( $language ) {
+		if ( 'fa' === $language['code'] ) return defined( 'PERA_ML_PUBLIC_PERSIAN_ENABLED' ) && PERA_ML_PUBLIC_PERSIAN_ENABLED;
 		if ( 'ru' === $language['code'] ) return defined( 'PERA_ML_PUBLIC_RUSSIAN_ENABLED' ) && PERA_ML_PUBLIC_RUSSIAN_ENABLED;
 		// French is publicly launched; the existing enabled-languages option still controls availability.
 		if ( 'tr' === $language['code'] ) return defined( 'PERA_ML_PUBLIC_TURKISH_ENABLED' ) && PERA_ML_PUBLIC_TURKISH_ENABLED;
