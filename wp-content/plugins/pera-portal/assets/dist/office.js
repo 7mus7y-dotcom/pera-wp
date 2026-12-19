@@ -21,13 +21,13 @@
         return n;
     }
     function button(text,action) {
-        const n = el('button',text);
+        const n = el('button',cfg.labels?.[text]||text);
         n.type = 'button';
         n.onclick = action;
         return n;
     }
     function field(parent,label,name,value='',type='text',options=[]) {
-        const wrap = el('label',label);
+        const wrap = el('label',cfg.labels?.[label]||label);
         const n = el(type==='select' ? 'select' : 'input');
         if (type==='select') {
             for (const [id,title] of options) n.add(new Option(title,id));
@@ -56,7 +56,7 @@
         return data;
     }
     function save(form,title,action) {
-        const submit = el('button',title);
+        const submit = el('button',cfg.labels?.[title]||title);
         submit.type = 'submit';
         const error = el('span','','po-error');
         error.setAttribute('role','alert');

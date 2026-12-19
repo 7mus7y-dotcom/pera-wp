@@ -111,7 +111,7 @@
                 const record=state();
                 edit(slide.title,form=>{
                     form.append(el('p','Enter HTTPS links to images, a self-contained GLB or a virtual tour.'));
-                    for (const name of ['Day','Night','3D','Furnished','Unfurnished','Tour','Masterplan']) field(form,name,name,slide.assets[name]||'','', 'url').required=false;
+                    for (const name of ['Day','Night','3D','Furnished','Unfurnished','Tour','Masterplan']) field(form,name,name,slide.assets[name]||'','url').required=false;
                 },'Save media',async media=>{
                     if (token) await post({action:'stop'});
                     await post({...record,action:'media',media});

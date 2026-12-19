@@ -69,6 +69,9 @@ check(count($audit)===1 && $audit[0][2]['price']==='100' && $audit[0][3]['price'
 if (empty($argv[1])) {echo "Office access, holds and outdated edits passed.\n";exit;}
 
 require __DIR__.'/../includes/suite/pipeline.php';
+function add_shortcode(...$args){}
+function pera_portal_booking_manager(){return true;}
+foreach (['setup','visits','channels','contracts','performance','presentation'] as $module) require __DIR__.'/../includes/suite/'.$module.'.php';
 // Render the real template for the browser fixture.
 function get_option($key,$fallback) {return $fallback;}
 function is_user_logged_in() {return $GLOBALS['argv'][1]!=='login';}

@@ -2,7 +2,7 @@ window.PeraModule=async ({panel,el,box,button,field,save,date,load,post,render,r
     const {visits,advisors,today}=await load();
     const form=el('form','','po-card po-row');
     field(form,'Visitor','name');
-    field(form,'Phone with country code','phone','','','tel');
+    field(form,'Phone with country code','phone','','tel');
     field(form,'Accompanying guests','guests').required=false;
     field(form,'Advisor for new visitors','advisor','','select',[['','Choose'],...advisors]);
     save(form,'Check in',async data=>{await post(data);await render('Visit registered');});

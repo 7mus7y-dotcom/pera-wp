@@ -30,7 +30,7 @@ if ($desk) {
     }
     wp_enqueue_script('pera-office',pera_portal_get_dist_asset_url($asset),$deps,pera_portal_get_asset_version($asset),true);
     wp_localize_script('pera-office','PeraOffice',[
-        'page'=>$page,'buildings'=>$buildings,'rest'=>rest_url(PERA_PORTAL_REST_NAMESPACE.'/'),
+        'labels'=>pera_suite_dictionary(),'page'=>$page,'buildings'=>$buildings,'rest'=>rest_url(PERA_PORTAL_REST_NAMESPACE.'/'),
         'nonce'=>wp_create_nonce('wp_rest'),'home'=>home_url('/portal/'),
         'inventory'=>pera_portal_inventory_access() ? add_query_arg('office','manage',home_url('/portal/')) : '',
         'roles'=>$page==='staff' ? array_map(static function ($r) {return $r[0];},pera_portal_team_roles()) : [],

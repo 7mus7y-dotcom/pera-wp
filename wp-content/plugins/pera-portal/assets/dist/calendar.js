@@ -6,7 +6,7 @@ window.PeraModule=async ({panel,el,box,button,link,field,date,client,load,api,ru
         else anchor.setDate(anchor.getDate()+amount*(mode.value==='week'?7:1));run(refresh);};
     head.append(button('Previous',()=>change(-1)),button('Today',()=>{anchor=new Date();run(refresh);}),button('Next',()=>change(1)));
     const mode=field(head,'View','view','month','select',[['month','Month'],['week','Week'],['day','Day']]);
-    const query=field(head,'Client or advisor','search','',null,'search');
+    const query=field(head,'Client or advisor','search','','search');
     panel.append(head,title,grid,agenda);
     function paint() {
         const q=query.value.toLowerCase();

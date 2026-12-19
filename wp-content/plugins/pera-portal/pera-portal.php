@@ -1,7 +1,9 @@
 <?php
 /**
  * Plugin Name: Pera Portal
- * Description: Internal staff portal scaffold.
+ * Description: Development sales office, CRM, reservations and inventory.
+ * Version: 1.0.0-rc.1
+ * Requires PHP: 8.2
  */
 
 if (!defined('ABSPATH')) {
@@ -9,7 +11,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('PERA_PORTAL_VERSION')) {
-    define('PERA_PORTAL_VERSION', '1.0.0');
+    define('PERA_PORTAL_VERSION', '1.0.0-rc.1');
 }
 
 if (!defined('PERA_PORTAL_PATH')) {
@@ -22,8 +24,14 @@ if (!defined('PERA_PORTAL_URL')) {
 
 require_once PERA_PORTAL_PATH . '/includes/bootstrap.php';
 
+register_activation_hook(__FILE__,static function () {
+    pera_portal_register_page_rewrites();
+    flush_rewrite_rules(false);
+});
+
 register_deactivation_hook(__FILE__, static function () {
     wp_clear_scheduled_hook('pera_portal_expire_holds');
     wp_clear_scheduled_hook('pera_response_tick');
     wp_clear_scheduled_hook('pera_weekly_report');
+    delete_option('rewrite_rules');
 });

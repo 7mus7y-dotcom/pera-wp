@@ -1,6 +1,6 @@
 window.PeraModule=async ({panel,el,box,button,link,field,date,client,load,post,run,message})=>{
     const head=box('po-row'),board=box('ps-board');
-    const search=field(head,'Find leads','search','','','search');
+    const search=field(head,'Find leads','search','','search');
     head.append(button('Refresh',()=>run(refresh)));
     panel.append(head,board);
     let serial=0,timer,moving=false,drag=null;

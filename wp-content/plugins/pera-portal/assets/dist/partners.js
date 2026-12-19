@@ -4,12 +4,12 @@ window.PeraModule=async ({panel,el,box,button,field,edit,save,date,load,post,ren
     if (manager) {
         field(form,'Agency','agency');
         field(form,'Agent account','agent','','select',[['','Choose agent'],...agents]);
-        field(form,'Agreement ends','end','','','date');
-        field(form,'Protection days','days',60,'','number').step=1;
-        field(form,'Commission %','commission',0,'','number');
+        field(form,'Agreement ends','end','','date');
+        field(form,'Protection days','days',60,'number').step=1;
+        field(form,'Commission %','commission',0,'number');
     } else {
         field(form,'Customer name','name');
-        field(form,'Phone with country code','phone','','','tel');
+        field(form,'Phone with country code','phone','','tel');
     }
     save(form,manager?'Save agreement':'Register customer',async data=>{
         if (manager) data.end=Math.floor(new Date(data.end+'T23:59:59').getTime()/1000);

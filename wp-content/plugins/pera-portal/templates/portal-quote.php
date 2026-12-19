@@ -120,6 +120,7 @@ nocache_headers();
     <script id="pera-quote-floor-unit-codes" type="application/json"><?php echo wp_json_encode($floor_unit_codes); ?></script>
     <main class="pera-quote-page">
         <section class="pera-quote-header">
+            <?php if (!empty($payload['office_name'])) : ?><strong><?php echo esc_html($payload['office_name']); ?></strong><?php endif; ?>
             <h1><?php echo esc_html($payload['building_title'] ?? get_bloginfo('name')); ?></h1>
             <div class="pera-quote-meta">
                 <span class="pera-quote-meta-item"><strong><?php esc_html_e('Reference', 'pera-portal'); ?></strong> <span><?php echo esc_html($quote_reference !== '' ? $quote_reference : '—'); ?></span></span>

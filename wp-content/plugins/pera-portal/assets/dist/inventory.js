@@ -18,13 +18,13 @@
         return n;
     };
     const button = (text,fn) => {
-        const b = el('button',text);
+        const b = el('button',cfg.labels?.[text]||text);
         b.type='button';
         b.onclick=fn;
         return b;
     };
     function field(parent,name,title,value='',options=null,type='text') {
-        const wrap = el('label',title);
+        const wrap = el('label',cfg.labels?.[title]||title);
         const input = el(options?'select':'input');
         if (options) for (const item of options) {
             input.add(typeof item==='string'?new Option(item,item):new Option(item.name,item.id));

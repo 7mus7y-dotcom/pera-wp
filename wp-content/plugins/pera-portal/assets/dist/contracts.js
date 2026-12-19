@@ -12,7 +12,7 @@ window.PeraModule=async ({panel,load,post,el,field,edit,link,client,section,box,
             field(form,'Discount approval reason','reason').required=false;
             const count=field(form,'Instalments after deposit','months',1,'number');
             count.min=1;count.max=360;count.step=1;
-            field(form,'First payment due','first','',null,'date');
+            field(form,'First payment due','first','','date');
         },'Approve price and mark sold',async data=>{
             if (!confirm('Confirm signed sale of '+r.code+' for '+r.currency+' '+data.total+'?')) throw Error('Sale not recorded.');
             await post({...data,action:'convert',event:r.event,unit:r.unit});

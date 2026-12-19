@@ -47,7 +47,7 @@ function pera_channel_form()
     if ($count>=10 || !empty($p['company_site'])) wp_die('Try again later.','',['response'=>429]);
     set_transient($key,$count+1,600);
     $lead=array_intersect_key($p,array_flip(['name','email','phone','message','language','source','campaign','medium','creative','ad','gclid','fbclid']));
-    $lead['source']=$lead['source'] ?: 'Website';
+    $lead['source']=($lead['source'] ?? '') ?: 'Website';
     $lead['external_id']='site:'.hash('sha256',wp_json_encode([$p['reference'] ?? '',$lead]));
     $result=pera_channel_intake($lead);
     if (is_wp_error($result)) wp_die('Check your contact details or try later.','',['response'=>400]);
@@ -174,4 +174,36 @@ pera_suite_module('messages','Communications','pera_portal_current_user_can_acce
     pera_desk_event($id,$channel.' sent',trim($subject.' '.$text));
     pera_routing_stop($id,true);
     return ['ok'=>true];
+});
+
+pera_suite_module('imports','Lead imports','pera_routing_manage',static function ($data,$write) {
+    $columns=['external_id','name','email','phone','source','campaign','language','nationality','residence',
+        'layout','block','currency','budget_min','budget_max','payment','purpose','message','temperature','medium','creative','ad'];
+    if (!$write) return ['columns'=>$columns];
+    if (!empty($data['preview'])) {
+        pera_suite_require(isset($_FILES['sheet']['tmp_name']) && is_uploaded_file($_FILES['sheet']['tmp_name']),'Choose a file.');
+        $rows=pera_inventory_sheet($_FILES['sheet'],$columns,'external_id');
+    } else $rows=$data['rows'] ?? [];
+    pera_suite_require(is_array($rows) && count($rows)>0 && count($rows)<=100,'Import 1–100 leads per batch.');
+    $seen=[];
+    foreach ($rows as $row) {
+        pera_suite_require(is_array($row) && !array_diff_key($row,array_flip($columns)),'Unknown field.');
+        $key=pera_suite_text($row,'external_id',145);
+        pera_suite_require(!isset($seen[$key]),'Use a different external ID for each enquiry.');
+        $seen[$key]=true;
+        $profile=pera_desk_profile(['stage'=>'New lead']+$row,null);
+        if (is_wp_error($profile)) return $profile;
+        $details=pera_desk_preferences($row);
+        if (is_wp_error($details)) return $details;
+    }
+    if (!empty($data['preview'])) return ['rows'=>$rows];
+    return pera_suite_tx(static function () use ($rows) {
+        pera_desk_lead_lock();
+        foreach ($rows as $row) {
+            $row['external_id']='import:'.$row['external_id'];
+            $result=pera_desk_receive($row,true);
+            if (is_wp_error($result)) return $result;
+        }
+        return ['accepted'=>count($rows)];
+    });
 });

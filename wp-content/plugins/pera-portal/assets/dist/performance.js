@@ -1,7 +1,7 @@
 window.PeraModule=async ({panel,load,post,el,box,button,field,edit,run})=>{
     const head=box('po-row'),body=box(''),data=await load();
-    const from=field(head,'From','from',data.report.from,null,'date');
-    const to=field(head,'Through','to',data.report.to,null,'date');
+    const from=field(head,'From','from',data.report.from,'date');
+    const to=field(head,'Through','to',data.report.to,'date');
     const archive=field(head,'Weekly reports','archive','','select',[['','Live report'],...data.archive]);
     const fmt=v=>v==null?'—':Number(v).toLocaleString([],{maximumFractionDigits:2});
     const money=v=>fmt(v/100);
@@ -15,8 +15,8 @@ window.PeraModule=async ({panel,load,post,el,box,button,field,edit,run})=>{
     if (data.manager) head.append(button('Record campaign spend',()=>edit('Campaign spend',form=>{
         field(form,'Campaign as entered in CRM','campaign');
         field(form,'Unique invoice reference','reference');
-        field(form,'Date','date',to.value,null,'date');
-        field(form,'Amount','amount','','','number');
+        field(form,'Date','date',to.value,'date');
+        field(form,'Amount','amount','','number');
         field(form,'Currency','currency','USD','select',['USD','TRY','EUR','GBP'].map(c=>[c,c]));
     },'Record expense',post)));
     panel.append(head,body);

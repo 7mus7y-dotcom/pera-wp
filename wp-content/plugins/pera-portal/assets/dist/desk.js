@@ -10,7 +10,7 @@
         return el;
     };
     const button = (label, action, cls = '') => {
-        const b = node('button', label, cls);
+        const b = node('button', cfg.labels?.[label]||label, cls);
         b.type = 'button';
         b.onclick = action;
         return b;
@@ -40,7 +40,7 @@
     const buildings = [...document.querySelectorAll('.pera-portal-building-list__item')].map(row =>
         [row.querySelector('a').href,row.querySelector('.pera-portal-building-list__title').textContent.trim()]);
     function field(parent, label, name, value, type = 'text', options = []) {
-        const wrap = node('label', label);
+        const wrap = node('label', cfg.labels?.[label]||label);
         const el = node(type === 'select' || type === 'textarea' ? type : 'input');
         if (type === 'select') {
             for (const item of options) {
@@ -115,7 +115,7 @@
         });
     }
     function submit(form, text, callback) {
-        const save = node('button',text,'pd-primary');
+        const save = node('button',cfg.labels?.[text]||text,'pd-primary');
         save.type = 'submit';
         form.append(save);
         form.onsubmit = e => {e.preventDefault();callback(Object.fromEntries(new FormData(form)));};
@@ -143,7 +143,7 @@
     function profileForm(form,client) {
         for (const [heading,fields] of profileGroups) {
             const section=node('details','','pd-profile');
-            section.append(node('summary',heading));
+            section.append(node('summary',cfg.labels?.[heading]||heading));
             const body=node('div','','pd-form');
             for (const [key,label,choices] of fields) {
                 const input=field(body,label,key,client.details?.[key]??'',choices?'select':'text',

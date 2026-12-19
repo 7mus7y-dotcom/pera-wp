@@ -9,9 +9,12 @@ function pera_suite_module($key,$title,$permission,$handler,$methods='GET, POST'
         register_rest_route(PERA_PORTAL_REST_NAMESPACE,'/office/'.$key,[
             'methods'=>$methods,'permission_callback'=>static function () use ($permission) {
                 return get_current_user_id()>0 && $permission();
-            },'callback'=>static function ($request) use ($handler) {
+            },'callback'=>static function ($request) use ($handler,$key) {
                 $write=$request->get_method()==='POST';
                 $args=$write?$request->get_json_params():$request->get_query_params();
+                if ($write && $key==='imports' && isset($request->get_file_params()['sheet'])) {
+                    $args=['sheet'=>$request->get_file_params()['sheet'],'preview'=>true];
+                }
                 if (!is_array($args)) return pera_desk_error('Expected a JSON record.');
                 try {
                     $result=$handler($args,$write);
