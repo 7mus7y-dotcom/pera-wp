@@ -130,3 +130,7 @@ body.po-workspace {
 .ps-map {position:relative;max-width:100%;max-height:100%;display:grid;min-height:0}
 .ps-map img {width:auto;height:auto;max-width:100%;max-height:50dvh;cursor:crosshair}
 #po-panel .ps-map button {position:absolute;transform:translate(-50%,-50%);margin:0;max-width:40%;padding:6px 10px}
+.ps-table {overflow:auto;margin-bottom:16px}
+.ps-table table {border-collapse:collapse;min-width:100%;font-size:14px}
+.ps-table :is(th,td) {padding:12px;text-align:right;border-bottom:1px solid var(--po-line);white-space:nowrap}
+.ps-table :is(th,td):first-child {text-align:left}

@@ -64,7 +64,7 @@ function pera_contract_convert($data)
     $payload=compact('client','ref','list','total','rate','paid','reason','schedule','ledger','actor')+[
         'buyer'=>$customer['name'],'unit'=>$hold['unit_code'],'building'=>(int)$hold['building_id'],
         'advisor'=>(int)$hold['advisor_id'],'currency'=>$hold['currency'],'reservation'=>(int)$hold['id'],
-        'deposit'=>$paid,'prior_stage'=>$customer['stage'],'commission'=>intdiv($total*$rate+5000,10000),'discount'=>max(0,$list-$total),
+        'gross'=>(float)get_post_meta($unit,'gross_size',true),'deposit'=>$paid,'prior_stage'=>$customer['stage'],'commission'=>intdiv($total*$rate+5000,10000),'discount'=>max(0,$list-$total),
         'contract_date'=>wp_date('Y-m-d'),'campaign'=>$customer['campaign'],'source'=>$customer['source']];
     $id=pera_suite_add('contract',$unit,'Active',$payload,hash('sha256',strtolower($ref)));
     pera_portal_booking_insert(pera_portal_booking_next($hold,'sold',$actor,time()),$hold);

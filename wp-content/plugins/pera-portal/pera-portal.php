@@ -25,4 +25,5 @@ require_once PERA_PORTAL_PATH . '/includes/bootstrap.php';
 register_deactivation_hook(__FILE__, static function () {
     wp_clear_scheduled_hook('pera_portal_expire_holds');
     wp_clear_scheduled_hook('pera_response_tick');
+    wp_clear_scheduled_hook('pera_weekly_report');
 });
