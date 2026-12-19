@@ -199,130 +199,303 @@
         return unit && typeof unit.price === 'number' ? unit.price : null;
     }
 
+    const buildings = Array.isArray(config.buildings) ? config.buildings : [];
+    const buildingSelect = root.querySelector('[data-building]');
+    const compareNotice = root.querySelector('[data-compare-notice]');
+    const retryComparison = root.querySelector('[data-compare-retry]');
+    const jump = root.querySelector('[data-jump]');
+    const storageKey = config.shortlist_scope ? 'pera-portal:' + config.shortlist_scope + ':' + mode : null;
+    const number = new Intl.NumberFormat('en-GB', {maximumFractionDigits:2});
+    const money = (value, currency) => Number.isFinite(value) ? number.format(value) + ' ' + currency : '—';
+    const unitKey = unit => String(unit.id);
+    let refreshTicket = 0;
+    let switchTicket = 0;
+    let restartSearch;
+    let legacyCodes = initialShortlistCodes;
+    let stored = '';
+    try {
+        if (storageKey && !urlParams.has('units')) stored = sessionStorage.getItem(storageKey) || '';
+    } catch (_) { /* The URL also works when storage is disabled. */ }
+    const selectedIds = new Set(parseUnitsParam(urlParams.get('compare_ids') ?? stored)
+        .filter(id => /^[1-9]\d{0,17}$/.test(id)));
+
     function setShortlistCount() {
-        if (shortlistCountEl) {
-            shortlistCountEl.textContent = String(shortlist.size);
+        const count = selectedIds.size;
+        if (shortlistCountEl) shortlistCountEl.textContent = String(count);
+        if (shortlistClearBtn) shortlistClearBtn.disabled = !count;
+        for (const button of root.querySelectorAll('[data-jump]')) {
+            button.disabled = !count;
+            button.textContent = 'Compare (' + count + ')';
         }
-        if (shortlistClearBtn) {
-            shortlistClearBtn.disabled = shortlist.size < 1;
+        for (const button of root.querySelectorAll('[data-save-id]')) {
+            const saved = selectedIds.has(button.dataset.saveId);
+            button.setAttribute('aria-pressed', String(saved));
+            button.textContent = saved ? 'Remove from shortlist' : 'Add to shortlist';
         }
+        for (const entry of svgUnits) {
+            entry.element.classList.toggle('is-shortlisted', selectedIds.has(unitKey(entry.unit)));
+        }
+    }
+
+    function shortlistButton(unit) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.saveId = unitKey(unit);
+        button.setAttribute('aria-label', 'Shortlist ' + unit.unit_code);
+        button.onclick = () => toggleShortlist(unit);
+        return button;
     }
 
     function renderCompareTable() {
-        if (!compareContainer || !compareBody) {
-            return;
-        }
-
-        compareBody.textContent = '';
-
-        shortlist.forEach(function (unit, key) {
+        if (!compareBody || !compareContainer) return;
+        compareBody.replaceChildren();
+        if (!selectedIds.size) compareContainer.hidden = true;
+        const units = [...selectedIds].map(id => shortlist.get(id)).filter(Boolean);
+        if (!units.length) return;
+        function line(label, read) {
             const tr = document.createElement('tr');
-
-            [
-                safeText(unit.unit_code || '—'),
-                safeText(unit.unit_type || '—'),
-                safeText(formatValue(unit.net_size)),
-                safeText(formatValue(unit.gross_size)),
-                safeText(shouldShowPrice() ? formatPrice(unit) : '—'),
-                safeText(unit.status || '—'),
-            ].forEach(function (value) {
-                const td = document.createElement('td');
-                td.textContent = value;
-                tr.appendChild(td);
-            });
-
-            const planTd = document.createElement('td');
-            const planUrl = safeUrl(unit.detail_plan_url);
-            if (planUrl) {
-                const link = document.createElement('a');
-                link.href = planUrl;
-                link.target = '_blank';
-                link.rel = 'noopener noreferrer';
-                link.textContent = 'Open plan';
-                planTd.appendChild(link);
-            } else {
-                planTd.textContent = '—';
+            const heading = document.createElement('th');
+            heading.scope = 'row';
+            heading.textContent = label;
+            tr.append(heading);
+            for (const unit of units) {
+                const cell = document.createElement('td');
+                const value = read(unit);
+                if (value instanceof Node) cell.append(value);
+                else cell.textContent = value === '' || value == null ? '—' : String(value).replaceAll('|',' · ');
+                tr.append(cell);
             }
-            tr.appendChild(planTd);
-
-            const actionTd = document.createElement('td');
-            const removeBtn = document.createElement('button');
-            removeBtn.type = 'button';
-            removeBtn.className = 'pera-portal-compare__remove';
-            removeBtn.setAttribute('data-remove-unit', safeText(key));
-            removeBtn.setAttribute('aria-label', 'Remove ' + safeText(key));
-            removeBtn.textContent = '×';
-            actionTd.appendChild(removeBtn);
-            tr.appendChild(actionTd);
-
-            compareBody.appendChild(tr);
+            compareBody.append(tr);
+        }
+        line('Unit', unit => {
+            const box = document.createElement('div');
+            const visit = document.createElement('button');
+            visit.type = 'button';
+            visit.textContent = unit.unit_code;
+            visit.onclick = () => openComparedUnit(unit);
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = '×';
+            remove.setAttribute('aria-label', 'Remove ' + unit.building_title + ' ' + unit.unit_code);
+            remove.onclick = () => toggleShortlist(unit);
+            box.append(visit, remove);
+            return box;
         });
-        compareContainer.hidden = shortlist.size < 1;
+        line('Building', u => u.building_title);
+        line('Floor', u => u.floor_number || u.floor_title);
+        line('Layout', u => u.unit_type);
+        line('Price', u => money(u.price,u.currency));
+        line('Price / m²', u => money(u.price_per_sqm,u.currency));
+        line('Payment options', u => u.payment_options);
+        line('Status', u => u.status);
+        line('Gross m²', u => u.gross_size);
+        line('Net m²', u => u.net_size);
+        line('View', u => u.view);
+        line('Orientation', u => u.orientation);
+        line('Balcony', u => u.balcony);
+        line('Terrace', u => u.terrace);
+        line('Plan', u => {
+            const url = safeUrl(u.detail_plan_url);
+            if (!url) return '—';
+            const link = document.createElement('a');
+            link.href = url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = 'Open plan';
+            if (/^image\/(jpeg|webp|png)$/i.test(u.detail_plan_mime) || /\.(png|webp|jpe?g)(\?|$)/i.test(url)) {
+                const image = document.createElement('img');
+                image.loading = 'lazy';
+                image.alt = 'Plan for ' + u.unit_code;
+                image.src = url;
+                link.prepend(image);
+            }
+            return link;
+        });
     }
 
     function updateShortlistUrl() {
-        const params = new URLSearchParams(window.location.search || '');
-
-        if (shortlist.size > 0) {
-            const codes = Array.from(shortlist.keys());
-            params.set('units', codes.join(','));
-        } else {
-            params.delete('units');
-        }
-
+        const params = new URLSearchParams(location.search);
+        if (!legacyCodes.length) params.delete('units');
+        const ids = [...selectedIds].join(',');
+        if (ids) params.set('compare_ids', ids);
+        else params.delete('compare_ids');
+        try {
+            if (storageKey) {
+                if (ids) sessionStorage.setItem(storageKey,ids);
+                else sessionStorage.removeItem(storageKey);
+            }
+        } catch (_) { /* Links still carry the IDs. */ }
         const query = params.toString();
-        const newUrl = window.location.pathname + (query ? '?' + query : '') + window.location.hash;
-        window.history.replaceState({}, '', newUrl);
+        history.replaceState({}, '', location.pathname + (query ? '?' + query : '') + location.hash);
         syncShareLinks();
     }
 
     function updateSummary() {
-        if (!summaryContainer) {
-            return;
+        if (!summaryContainer) return;
+        summaryContainer.hidden = !shortlist.size;
+        const groups = new Map();
+        let gross = 0;
+        let areas = 0;
+        for (const u of shortlist.values()) {
+            if (Number.isFinite(u.gross_size)) { gross += u.gross_size; areas++; }
+            if (!Number.isFinite(u.price)) continue;
+            const group = groups.get(u.currency) || {sum:0, rates:[]};
+            group.sum += u.price;
+            if (Number.isFinite(u.price_per_sqm)) group.rates.push(u.price_per_sqm);
+            groups.set(u.currency,group);
         }
-
-        if (shortlist.size === 0) {
-            summaryContainer.hidden = true;
-            return;
+        const totals = [], averages = [];
+        for (const [currency, group] of groups) {
+            totals.push(money(group.sum,currency));
+            if (group.rates.length) averages.push(money(group.rates.reduce((a,b) => a+b,0)/group.rates.length,currency));
         }
-
-        let totalValue = 0;
-        let totalSize = 0;
-        let ppsqmSum = 0;
-        let ppsqmCount = 0;
-
-        shortlist.forEach(function (unit) {
-            if (typeof unit.price === 'number') {
-                totalValue += unit.price;
-            }
-
-            if (typeof unit.gross_size === 'number') {
-                totalSize += unit.gross_size;
-            }
-
-            if (typeof unit.price_per_sqm === 'number') {
-                ppsqmSum += unit.price_per_sqm;
-                ppsqmCount += 1;
-            }
-        });
-
-        const avgPps = ppsqmCount > 0 ? (ppsqmSum / ppsqmCount) : null;
-
-        if (summaryTotalEl) {
-            summaryTotalEl.textContent = totalValue ? totalValue.toLocaleString() : '—';
-        }
-        if (summaryPpsEl) {
-            summaryPpsEl.textContent = avgPps ? avgPps.toFixed(0) : '—';
-        }
-        if (summarySizeEl) {
-            summarySizeEl.textContent = totalSize ? totalSize.toFixed(1) : '—';
-        }
-        if (summaryCountEl) {
-            summaryCountEl.textContent = String(shortlist.size);
-        }
-
-        summaryContainer.hidden = false;
+        summaryTotalEl.textContent = totals.join(' · ') || '—';
+        summaryPpsEl.textContent = averages.join(' · ') || '—';
+        summarySizeEl.textContent = areas === shortlist.size && areas ? number.format(gross) : '—';
+        summaryCountEl.textContent = String(shortlist.size);
     }
+
+    function syncShortlist() {
+        setShortlistCount();
+        renderCompareTable();
+        updateSummary();
+        updateShortlistUrl();
+    }
+
+    async function refreshComparison() {
+        const ticket = ++refreshTicket;
+        const ids = [...selectedIds];
+        retryComparison.hidden = true;
+        compareNotice.textContent = ids.length ? 'Checking shortlist…' : '';
+        const fresh = new Map();
+        try {
+            for (let i=0; i<ids.length; i+=40) {
+                const batch = ids.slice(i,i+40);
+                const data = await fetchJson('comparison?mode=' + mode + '&ids=' + batch.join(','));
+                if (ticket !== refreshTicket) return;
+                if (!Array.isArray(data)) throw Error('Invalid comparison');
+                for (const unit of data) {
+                    if (batch.includes(unitKey(unit))) fresh.set(unitKey(unit), unit);
+                }
+            }
+            shortlist.clear();
+            for (const id of ids) {
+                if (fresh.has(id)) shortlist.set(id,fresh.get(id));
+                else selectedIds.delete(id);
+            }
+            compareNotice.textContent = ids.length === shortlist.size ? '' : 'Unavailable units were removed from this shortlist.';
+            syncShortlist();
+        } catch (_) {
+            if (ticket !== refreshTicket) return;
+            compareNotice.textContent = 'Could not refresh comparison. Saved selections retained. Prices may be stale.';
+            if (compareContainer) compareContainer.hidden = true;
+            retryComparison.hidden = false;
+        }
+    }
+
+    function showComparison() {
+        if (!selectedIds.size) return;
+        compareContainer.hidden = false;
+        compareContainer.focus({preventScroll:true});
+        compareContainer.scrollIntoView({block:'start'});
+        refreshComparison();
+    }
+
+    function toggleShortlist(unit) {
+        if (!unit?.id) return;
+        const id = unitKey(unit);
+        if (selectedIds.has(id)) {
+            selectedIds.delete(id);
+            shortlist.delete(id);
+        } else {
+            selectedIds.add(id);
+            const floor = floorsData.find(item => Number(item.id) === Number(unit.floor_id || state.floorId));
+            const building = buildings.find(item => Number(item.id) === state.buildingId);
+            shortlist.set(id, {...unit, building_id:state.buildingId, building_title:building?.title,
+                floor_id:unit.floor_id || state.floorId, floor_number:floor?.floor_number, floor_title:floor?.title});
+        }
+        syncShortlist();
+        refreshComparison();
+    }
+
+    function clearShortlist() {
+        legacyCodes = [];
+        selectedIds.clear();
+        shortlist.clear();
+        syncShortlist();
+        refreshComparison();
+    }
+
+    async function switchBuilding(id, preferredFloor) {
+        const ticket = ++switchTicket;
+        buildingSelect.disabled = true;
+        compareNotice.textContent = 'Loading floors…';
+        try {
+            const floors = await fetchJson('floors?building_id=' + id + '&mode=' + mode);
+            if (ticket !== switchTicket) return false;
+            if (!Array.isArray(floors) || !floors.length) {
+                compareNotice.textContent = 'No published floors for this building.';
+                return false;
+            }
+            floorsData = floors;
+            state.buildingId = id;
+            state.floorId = Number(preferredFloor || floors[0].id);
+            buildingSelect.value = String(id);
+            const building = buildings.find(b => Number(b.id) === id);
+            if (building?.url) {
+                const target = new URL(building.url, location.href);
+                if (target.origin === location.origin) history.replaceState({}, '', target.pathname + location.search + location.hash);
+            }
+            populateFloorSelect();
+            updateUrl(true);
+            showTower = false;
+            compareNotice.textContent = '';
+            if (restartSearch) restartSearch(Boolean(preferredFloor));
+            else startSearch();
+            await loadFloor();
+            return ticket === switchTicket;
+        } catch (_) {
+            if (ticket === switchTicket) compareNotice.textContent = 'Unable to load this building. Please try again.';
+            return false;
+        } finally {
+            if (ticket === switchTicket) {
+                buildingSelect.disabled = false;
+                buildingSelect.value = String(state.buildingId);
+            }
+        }
+    }
+
+    async function openComparedUnit(unit) {
+        if (unit.building_id !== state.buildingId && !await switchBuilding(unit.building_id,unit.floor_id)) return;
+        if (restartSearch && (!visibleUnit(unit) || !getEnabledStatuses().has(unit.status))) {
+            search.reset();
+        }
+        await new Promise(resolve => setTimeout(resolve,0));
+        compareContainer.hidden = true;
+        await visitMatch(unit);
+    }
+
+    function setupComparison() {
+        if (!jump || !compareContainer) return;
+        root.querySelector('.pp-buildings').hidden = false;
+        for (const building of buildings) buildingSelect.add(new Option(building.title,building.id));
+        buildingSelect.value = String(state.buildingId);
+        buildingSelect.parentElement.hidden = !buildings.length || !state.buildingId || !buildingSelect.value;
+        buildingSelect.onchange = () => switchBuilding(Number(buildingSelect.value));
+        root.querySelectorAll('[data-jump]').forEach(button => {button.onclick = showComparison;});
+        root.querySelector('[data-return]').onclick = () => {
+            compareContainer.hidden = true;
+            jump.focus();
+        };
+        root.querySelector('[data-refresh]').onclick = retryComparison.onclick = refreshComparison;
+        if (selectedIds.size) {
+            legacyCodes = [];
+            if (urlParams.has('compare_ids')) compareContainer.hidden = false;
+            refreshComparison();
+        }
+        setShortlistCount();
+    }
+
 
     function getCurrentShareUrl() {
         return window.location.href;
@@ -368,37 +541,6 @@
         } catch (e) {}
 
         return Promise.resolve();
-    }
-
-    function toggleShortlist(unit, element) {
-        if (!unit || !unit.unit_code || !element) {
-            return;
-        }
-
-        const key = String(unit.unit_code);
-        if (shortlist.has(key)) {
-            shortlist.delete(key);
-            element.classList.remove('is-shortlisted');
-        } else {
-            shortlist.set(key, unit);
-            element.classList.add('is-shortlisted');
-        }
-
-        setShortlistCount();
-        renderCompareTable();
-        updateSummary();
-        updateShortlistUrl();
-    }
-
-    function clearShortlist() {
-        shortlist.clear();
-        svgUnits.forEach(function (entry) {
-            entry.element.classList.remove('is-shortlisted');
-        });
-        setShortlistCount();
-        renderCompareTable();
-        updateSummary();
-        updateShortlistUrl();
     }
 
     function showTooltip(unit, event) {
@@ -789,7 +931,9 @@
 
         planWrap.insertAdjacentElement('afterbegin', planHeader);
 
+        card.append(shortlistButton(unit));
         detailsContainer.appendChild(card);
+        setShortlistCount();
 
         if (planContainer) {
             planContainer.appendChild(planWrap);
@@ -942,8 +1086,8 @@
         }
         toggle.onclick = () => list(results.hidden);
         const fmt = new Intl.NumberFormat('en-GB', {maximumFractionDigits:2});
-        const floors = new Map(floorsData.map((floor,i) => [Number(floor.id), i]));
         function renderRows() {
+            const floors = new Map(floorsData.map((floor,i) => [Number(floor.id), i]));
             rows.replaceChildren();
             const sort = field('sort').value;
             const key = sort.replace('-', '');
@@ -973,8 +1117,12 @@
                     button.append(span);
                 }
                 button.onclick = () => visitMatch(unit);
-                rows.append(button);
+                const result = document.createElement('div');
+                result.className = 'pp-result';
+                result.append(button,shortlistButton(unit));
+                rows.append(result);
             }
+            setShortlistCount();
         }
         let timer, controller;
         function schedule(delay = 220, autoOpen = true) {
@@ -1069,6 +1217,15 @@
                 }
             }, delay);
         }
+        restartSearch = (openingComparison) => {
+            matchingIds = null;
+            if (openingComparison && activeSearch) {
+                controls.forEach(el => { el.value = ''; });
+                checks.forEach(box => { box.checked = true; });
+                list(false);
+            }
+            schedule(0);
+        };
         search.hidden = false;
         search.oninput = e => {
             if (!e.target.name) return;
@@ -1267,6 +1424,7 @@
 
     async function loadFloor() {
         const token = ++generation;
+        if (svgContainer) svgContainer.replaceChildren();
         request++;
         ready = false;
         svgUnits = [];
@@ -1288,7 +1446,6 @@
         }
 
         clearSelection('Loading floor plan and unit availability...');
-        clearShortlist();
         renderSvgWarning('');
 
         try {
@@ -1369,27 +1526,16 @@
 
             svgUnits = matchedSvgUnits;
 
-            if (initialShortlistCodes.length) {
-                initialShortlistCodes.forEach(function (code) {
-                    const match = svgUnits.find(function (entry) {
-                        return String(entry.unit.unit_code || '') === code;
-                    });
-
-                    if (match) {
-                        shortlist.set(code, match.unit);
-                        match.element.classList.add('is-shortlisted');
-                    }
-                });
-
-                setShortlistCount();
-                renderCompareTable();
-                updateSummary();
-                updateShortlistUrl();
-
-                if (shortlist.size > 0 && compareContainer) {
-                    compareContainer.hidden = false;
+            if (legacyCodes.length) {
+                const legacy = legacyCodes;
+                legacyCodes = [];
+                for (const unit of unitsData) {
+                    if (legacy.includes(unit.unit_code)) selectedIds.add(unitKey(unit));
                 }
+                updateShortlistUrl();
+                if (selectedIds.size) showComparison();
             }
+            setShortlistCount();
 
             if (!svgUnits.length) {
                 setMessage(detailsContainer, 'Unit details are currently unavailable for this floor. Please try another floor.');
@@ -1413,7 +1559,7 @@
                 event.preventDefault();
 
                 if (event.shiftKey === true) {
-                    toggleShortlist(match.unit, target);
+                    toggleShortlist(match.unit);
                     return;
                 }
 
@@ -1547,29 +1693,6 @@
             });
         }
 
-        if (compareBody) {
-            compareBody.addEventListener('click', function (event) {
-                const button = event.target && event.target.closest ? event.target.closest('[data-remove-unit]') : null;
-                if (!button) {
-                    return;
-                }
-
-                const unitCode = String(button.getAttribute('data-remove-unit') || '');
-                shortlist.delete(unitCode);
-                const match = svgUnits.find(function (entry) {
-                    return String(entry.unit.unit_code || '') === unitCode;
-                });
-                if (match) {
-                    match.element.classList.remove('is-shortlisted');
-                }
-
-                setShortlistCount();
-                renderCompareTable();
-                updateSummary();
-                updateShortlistUrl();
-            });
-        }
-
         colorModeButtons.forEach(function (button) {
             button.addEventListener('click', function () {
                 const value = button.getAttribute('data-color-mode');
@@ -1635,6 +1758,7 @@
             }
         }
 
+        setupComparison();
         updateUrl(false);
         loadFloor();
     }

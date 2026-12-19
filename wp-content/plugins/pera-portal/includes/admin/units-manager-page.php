@@ -133,7 +133,7 @@ function pera_portal_units_manager_floor_matches_context($floor_id, $building_id
 
 function pera_portal_unit_search_fields()
 {
-    return ['bedrooms', 'orientation', 'view', 'balcony', 'terrace'];
+    return ['bedrooms', 'orientation', 'view', 'balcony', 'terrace', 'payment_options'];
 }
 
 function pera_portal_unit_search_payload(array $input)
@@ -173,8 +173,11 @@ function pera_portal_render_unit_search_fields(array $row, $form_id = '')
             $form = $form_id !== '' ? ' form="' . esc_attr($form_id) . '"' : '';
             ?>
             <label style="display:block;margin:6px 0">
-                <?php echo esc_html(ucfirst($key)); ?>
-                <?php if (in_array($key, ['balcony', 'terrace'], true)) : ?>
+                <?php echo esc_html(ucfirst(str_replace('_', ' ', $key))); ?>
+                <?php if ($key === 'payment_options') : ?>
+                    <input style="width:100%" name="payment_options" type="text" placeholder="Cash | 12 months"
+                        value="<?php echo esc_attr($value); ?>"<?php echo $form; ?> />
+                <?php elseif (in_array($key, ['balcony', 'terrace'], true)) : ?>
                     <select name="<?php echo esc_attr($key); ?>"<?php echo $form; ?>>
                         <?php foreach (['' => 'Unknown', 'yes' => 'Yes', 'no' => 'No'] as $option => $label) : ?>
                             <option value="<?php echo esc_attr($option); ?>" <?php selected($value, $option); ?>><?php echo esc_html($label); ?></option>

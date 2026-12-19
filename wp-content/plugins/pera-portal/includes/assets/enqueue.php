@@ -11,7 +11,25 @@ function pera_portal_mark_assets_needed()
 
 function pera_portal_set_script_config(array $config)
 {
+    if (pera_portal_current_user_can_access()) {
+        $config['shortlist_scope'] = get_current_blog_id() . '-' . get_current_user_id();
+        $config['buildings'] = [];
+        $on_building_page = !is_admin() && get_query_var('pera_portal_page') === 'building';
+        foreach (get_posts([
+            'post_type' => 'pera_building', 'post_status' => 'publish', 'numberposts' => -1,
+            'orderby' => 'title', 'order' => 'ASC', 'suppress_filters' => false,
+        ]) as $building) {
+            $config['buildings'][] = [
+                'id' => (int) $building->ID,
+                'title' => wp_strip_all_tags(get_the_title($building)),
+                'url' => $on_building_page ? home_url('/portal/building/' . $building->ID . '/') : '',
+            ];
+        }
+    }
     $GLOBALS['pera_portal_script_config'] = $config;
+    if (is_admin() && wp_script_is('pera-portal-viewer', 'enqueued')) {
+        wp_localize_script('pera-portal-viewer', 'PeraPortalConfig', $config);
+    }
 }
 
 function pera_portal_get_dist_asset_path($asset)

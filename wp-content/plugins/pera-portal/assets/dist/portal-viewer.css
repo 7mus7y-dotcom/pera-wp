@@ -1457,7 +1457,7 @@ body.is-dark.pera-portal-page #pera-portal-root .pera-portal-topbar {
 .pp-find [data-results] {border-top:1px solid var(--portal-border);margin-top:14px;padding-top:12px}
 .pp-find [data-results] label {max-width:220px}
 .pp-find [data-rows] {max-height:290px;overflow:auto;margin-top:10px;display:grid;gap:5px}
-#pera-portal-root .pp-find [data-rows] button {
+#pera-portal-root .pp-find [data-rows] button:first-child {
     display:grid;grid-template-columns:1fr 1.3fr 1.2fr;gap:8px;text-align:left;
     overflow-wrap:anywhere;align-items:center;white-space:normal;
 }
@@ -1471,8 +1471,48 @@ body.is-dark.pera-portal-page #pera-portal-root .pera-portal-topbar {
 }
 @media(max-width:600px) {
     .pp-find .pp-find-main label:first-child,.pp-find .pp-find-main label:nth-child(4),.pp-find fieldset,.pp-find #pp-find-extra > label:first-child {grid-column:1/-1}
-    #pera-portal-root .pp-find [data-rows] button {grid-template-columns:minmax(0,1fr);gap:3px}
+    #pera-portal-root .pp-find [data-rows] button:first-child {grid-template-columns:minmax(0,1fr);gap:3px}
     .pp-find [data-rows] span:last-child {text-align:left}
     #pera-portal-root .pp-find :is(input:not([type=checkbox]),select) {font-size:16px}
 }
 @media print { #pera-portal-root .pp-find {display:none!important} }
+
+/* Multi-building comparison. All colours have Portal defaults without the site theme. */
+#pera-portal-root :is(.pp-buildings,.pera-portal-compare,.pp-buildings *,[data-compare-retry],.pera-portal-shortlistcount)[hidden] {display:none!important}
+#pera-portal-root :is(.pp-buildings,.pera-portal-compare) {grid-column:1/-1;min-width:0}
+#pera-portal-root :is(.pp-buildings,.pera-portal-compare__head,.pp-buildings label) {
+  display:flex; gap:.7rem; align-items:center; flex-wrap:wrap; font-size:.9rem;
+}
+#pera-portal-root .pp-buildings label {font-weight:600;max-width:100%}
+#pera-portal-root .pp-buildings select {min-width:0;max-width:100%;width:auto;font:inherit}
+#pera-portal-root :is([data-save-id],[data-jump],.pp-buildings select,.pp-buildings button,.pera-portal-compare button) {
+  min-height:40px; font-size:.86rem; font-weight:600; padding:.5rem .8rem; cursor:pointer;
+  background:var(--portal-surface);color:var(--portal-text);border-radius:var(--radius-sm,8px);
+  border:1px solid var(--border-neutral-soft,var(--portal-border));
+}
+#pera-portal-root :is([data-save-id][aria-pressed=true],[data-jump]:enabled,.pera-portal-compare button:hover) {
+  background:var(--pera-portal-brand,#1f7a3f);color:var(--pera-portal-brand-contrast,#fff);
+}
+#pera-portal-root [data-jump]:disabled {opacity:.55;cursor:default}
+#pera-portal-root .pp-result {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem}
+#pera-portal-root .pera-portal-compare {scroll-margin-top:110px}
+#pera-portal-root .pera-portal-compare__head h4 {margin:0 auto 0 0}
+#pera-portal-root .pera-portal-compare__hint {margin:10px 0}
+#pera-portal-root .pera-portal-compare__table {min-width:0;table-layout:auto;border-collapse:separate;border-spacing:0}
+#pera-portal-root .pera-portal-compare__table th {
+  position:sticky;left:0;z-index:1;background:var(--portal-surface-2);
+  white-space:normal;min-width:6rem;max-width:9rem;
+}
+#pera-portal-root .pera-portal-compare__table td {
+  min-width:12rem;max-width:20rem;white-space:normal;overflow-wrap:anywhere;vertical-align:top;
+}
+#pera-portal-root .pera-portal-compare__table tr:first-child td div {display:flex;gap:6px;justify-content:space-between}
+#pera-portal-root .pera-portal-compare__table img {display:block;width:100%;height:155px;object-fit:contain;margin-bottom:6px}
+#pera-portal-root .pera-portal-compare__table tr:nth-child(5) {font-weight:700}
+@media(max-width:640px) {
+  #pera-portal-root .pp-result {grid-template-columns:minmax(0,1fr);margin-bottom:.6rem}
+  #pera-portal-root .pera-portal-compare {padding:8px}
+  #pera-portal-root .pera-portal-compare__table :is(td,th) {padding:7px;font-size:.8rem}
+  #pera-portal-root .pera-portal-compare__table td {min-width:10rem}
+}
+@media print { #pera-portal-root :is(.pp-buildings,[data-save-id],[data-jump]) {display:none!important} }

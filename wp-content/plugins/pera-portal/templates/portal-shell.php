@@ -24,6 +24,12 @@ if (!defined('ABSPATH')) {
 <section class="section section-soft pera-portal-viewer-wrap">
     <div class="container">
         <div id="pera-portal-root" class="pera-portal-shell">
+            <div class="pp-buildings" hidden>
+                <label>Building <select data-building></select></label>
+                <button type="button" data-jump disabled>Compare shortlisted units</button>
+                <span data-compare-notice role="status"></span>
+                <button type="button" data-compare-retry hidden>Retry shortlist</button>
+            </div>
             <form class="pp-find" hidden role="search" aria-label="Search this building">
                 <div class="pp-find-main">
                     <label>Search this building<input name="q" type="search" maxlength="100" placeholder="Unit code, type or view"></label>
@@ -52,6 +58,27 @@ if (!defined('ABSPATH')) {
                     <div data-rows></div>
                 </div>
             </form>
+            <section class="pera-portal-compare" hidden tabindex="-1" aria-label="Shortlist comparison">
+                <div class="pera-portal-compare__head">
+                    <h4>Compare apartments</h4>
+                    <button type="button" data-refresh>Refresh prices and availability</button>
+                    <button type="button" data-return>Back to viewer</button>
+                </div>
+                <p class="pera-portal-compare__hint">Saved in this tab. Shared links load current details for authorised users.</p>
+                <div class="pera-portal-summary" hidden>
+                    <div class="pera-portal-summary__grid">
+                        <div><strong><?php echo esc_html__('Priced units total', 'pera-portal'); ?></strong><br><span data-summary-total>—</span></div>
+                        <div><strong><?php echo esc_html__('Average price / m²', 'pera-portal'); ?></strong><br><span data-summary-pps>—</span></div>
+                        <div><strong><?php echo esc_html__('Total Gross m²', 'pera-portal'); ?></strong><br><span data-summary-size>—</span></div>
+                        <div><strong><?php echo esc_html__('Units Selected', 'pera-portal'); ?></strong><br><span data-summary-count>0</span></div>
+                    </div>
+                </div>
+                <div class="pera-portal-compare__wrap" tabindex="0" role="region" aria-label="Apartment comparison">
+                    <table class="pera-portal-compare__table">
+                        <tbody data-compare-body></tbody>
+                    </table>
+                </div>
+            </section>
             <div id="portal-print-scope" class="portal-print-scope">
             <section class="pera-portal-panel pera-portal-panel--svg" aria-label="Floor plan viewer">
                 <div class="pera-portal-panel__head">
@@ -73,7 +100,8 @@ if (!defined('ABSPATH')) {
 
                     <div class="pera-portal-topbar-group pera-portal-topbar-group--status">
                         <div class="pera-portal-shortlistbar" aria-label="Shortlist controls">
-                            <span class="pera-portal-shortlistcount">
+                            <button type="button" data-jump disabled>Compare</button>
+                            <span class="pera-portal-shortlistcount" hidden>
                                 <?php echo esc_html__('Shortlist', 'pera-portal'); ?>
                                 <strong data-shortlist-count>0</strong>
                             </span>
@@ -153,37 +181,6 @@ if (!defined('ABSPATH')) {
                 <div class="pera-portal-panel__head">
                     <h3><?php echo esc_html__('Unit Details', 'pera-portal'); ?></h3>
                     <p class="pera-portal-panel__subtitle"><?php echo esc_html__('Step 2: Details update as you select a unit.', 'pera-portal'); ?></p>
-                </div>
-                <div class="pera-portal-summary" hidden>
-                    <div class="pera-portal-summary__grid">
-                        <div><strong><?php echo esc_html__('Total Value', 'pera-portal'); ?></strong><br><span data-summary-total>—</span></div>
-                        <div><strong><?php echo esc_html__('Average PPSQM', 'pera-portal'); ?></strong><br><span data-summary-pps>—</span></div>
-                        <div><strong><?php echo esc_html__('Total Gross m²', 'pera-portal'); ?></strong><br><span data-summary-size>—</span></div>
-                        <div><strong><?php echo esc_html__('Units Selected', 'pera-portal'); ?></strong><br><span data-summary-count>0</span></div>
-                    </div>
-                </div>
-                <div class="pera-portal-compare" hidden>
-                    <div class="pera-portal-compare__head">
-                        <h4><?php echo esc_html__('Shortlist Comparison', 'pera-portal'); ?></h4>
-                        <p class="pera-portal-compare__hint"><?php echo esc_html__('Tip: Shift+click units to add them to your shortlist.', 'pera-portal'); ?></p>
-                    </div>
-                    <div class="pera-portal-compare__wrap">
-                        <table class="pera-portal-compare__table">
-                            <thead>
-                                <tr>
-                                    <th><?php echo esc_html__('Code', 'pera-portal'); ?></th>
-                                    <th><?php echo esc_html__('Type', 'pera-portal'); ?></th>
-                                    <th><?php echo esc_html__('Net', 'pera-portal'); ?></th>
-                                    <th><?php echo esc_html__('Gross', 'pera-portal'); ?></th>
-                                    <th><?php echo esc_html__('Price', 'pera-portal'); ?></th>
-                                    <th><?php echo esc_html__('Status', 'pera-portal'); ?></th>
-                                    <th><?php echo esc_html__('Open plan', 'pera-portal'); ?></th>
-                                    <th aria-label="Remove"></th>
-                                </tr>
-                            </thead>
-                            <tbody data-compare-body></tbody>
-                        </table>
-                    </div>
                 </div>
                 <div class="portal-print-section portal-print-section--details">
                     <div class="pera-portal-details-placeholder"><?php echo esc_html__('Select a unit to view key details.', 'pera-portal'); ?></div>
