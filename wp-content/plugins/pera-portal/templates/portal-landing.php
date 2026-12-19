@@ -6,11 +6,12 @@ if (!is_user_logged_in()) {
 }
 $pages = pera_office_pages();
 $page = sanitize_key($_GET['office'] ?? 'home');
-if (!pera_portal_current_user_can_access() || !isset($pages[$page])) {
+if ($page==='home' && !isset($pages['home']) && $pages) $page=array_key_first($pages);
+if (!isset($pages[$page])) {
     wp_die('Access denied.', 'Portal', ['response'=>403]);
 }
 $buildings = [];
-foreach (get_posts(['post_type'=>'pera_building','post_status'=>'publish','numberposts'=>-1,
+if (pera_portal_current_user_can_access()) foreach (get_posts(['post_type'=>'pera_building','post_status'=>'publish','numberposts'=>-1,
     'orderby'=>'title','order'=>'ASC','suppress_filters'=>false]) as $building) {
     $buildings[] = ['id'=>$building->ID,'title'=>wp_strip_all_tags(get_the_title($building)),
         'url'=>home_url('/portal/building/'.$building->ID.'/')];

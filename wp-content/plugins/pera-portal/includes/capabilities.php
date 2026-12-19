@@ -37,6 +37,7 @@ if (!function_exists('pera_portal_user_can_access')) {
         if (user_can($user, 'manage_options') || user_can($user, 'access_pera_portal') || user_can($user, $cap)) {
             return true;
         }
+        if (user_can($user,'pera_receive_visitors') || user_can($user,'pera_register_referrals') || user_can($user,'pera_read_performance')) return false;
         // Existing Pera installations keep their CRM bridge unless explicitly isolated.
         if (defined('PERA_PORTAL_ACCESS_MODE') && PERA_PORTAL_ACCESS_MODE === 'dedicated_cap') return false;
         return function_exists('peracrm_user_can_access_crm') && peracrm_user_can_access_crm($user_id);
@@ -59,6 +60,7 @@ if (!function_exists('pera_portal_current_user_can_create_quotes')) {
             return false;
         }
 
+        if (current_user_can('pera_call_centre') && !current_user_can('manage_options')) return false;
         return current_user_can('manage_options') || current_user_can('pera_portal_create_quotes') ||
             (PERA_PORTAL_ACCESS_MODE === 'reuse_crm' && function_exists('peracrm_user_can_access_crm') && peracrm_user_can_access_crm(0));
     }

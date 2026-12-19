@@ -15,16 +15,20 @@ function pera_portal_team_roles()
         'pera_portal_employee' => ['Portal Employee', $employee],
         'pera_portal_manager' => ['Portal Manager', $manager],
         'pera_portal_admin' => ['Portal Administrator', $admin],
+        'pera_portal_calls'=>['Portal Call Centre',['read','access_pera_portal','pera_call_centre']],
+        'pera_portal_reception'=>['Portal Reception',['read','pera_receive_visitors']],
+        'pera_portal_agent'=>['Portal External Agent',['read','pera_register_referrals']],
+        'pera_portal_investor'=>['Portal Developer',['read','pera_read_performance']],
     ];
 }
 
 // Provision on plugin upgrades too. Do not change any user's existing roles.
 add_action('init',static function () {
-    if (get_option('pera_portal_roles_version') === '1') return;
+    if (get_option('pera_portal_roles_version') === '2') return;
     foreach (pera_portal_team_roles() as $slug => [$label,$grants]) {
         if (!get_role($slug) && !add_role($slug,$label,array_fill_keys($grants,true))) return;
     }
-    update_option('pera_portal_roles_version','1',true);
+    update_option('pera_portal_roles_version','2',true);
 },5);
 
 function pera_portal_inventory_access()

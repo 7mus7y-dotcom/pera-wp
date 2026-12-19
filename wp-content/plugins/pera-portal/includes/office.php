@@ -9,6 +9,7 @@ function pera_office_staff_access()
 
 function pera_office_pages()
 {
+    if (!pera_portal_current_user_can_access()) return pera_suite_pages();
     $pages = [
         'home'=>pera_desk_manager() ? 'Team overview' : 'My day',
         'clients'=>'Clients', 'schedule'=>'Schedule', 'buildings'=>'Buildings',

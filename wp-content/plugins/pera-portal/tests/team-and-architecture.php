@@ -30,14 +30,18 @@ require __DIR__.'/../includes/capabilities.php';
 require __DIR__.'/../includes/accounts.php';
 require __DIR__.'/../includes/architecture.php';
 $hooks['init'][0]();
-check(count($roles)===3);
+check(count($roles)===7);
 foreach ($roles as $role=>$caps) {
     $account = new WP_User($caps);
+    if (!isset($caps['access_pera_portal'])) {
+        check(!pera_portal_current_user_can_access() && !pera_portal_inventory_access() && !pera_portal_current_user_can_create_quotes());
+        continue;
+    }
     check(pera_portal_current_user_can_access() && pera_portal_user_can_access(1));
-    check(pera_portal_current_user_can_create_quotes());
-    check(pera_portal_current_user_can_revoke_quotes()===($role!=='pera_portal_employee'));
-    check(current_user_can('pera_portal_manage_clients')===($role!=='pera_portal_employee'));
-    check(current_user_can('pera_portal_manage_reservations')===($role!=='pera_portal_employee'));
+    check(pera_portal_current_user_can_create_quotes()===($role!=='pera_portal_calls'));
+    check(pera_portal_current_user_can_revoke_quotes()===in_array($role,['pera_portal_manager','pera_portal_admin'],true));
+    check(current_user_can('pera_portal_manage_clients')===in_array($role,['pera_portal_manager','pera_portal_admin'],true));
+    check(current_user_can('pera_portal_manage_reservations')===in_array($role,['pera_portal_manager','pera_portal_admin'],true));
     check(pera_portal_inventory_access()===($role==='pera_portal_admin'));
     check(current_user_can('pera_portal_manage_payment_plans')===($role==='pera_portal_admin'));
     check(!current_user_can('manage_options') && !current_user_can('promote_users'));

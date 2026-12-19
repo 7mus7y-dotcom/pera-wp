@@ -129,7 +129,7 @@ function pera_desk_repeat($id,$payload)
     }
 }
 
-function pera_desk_receive($input,$external)
+function pera_desk_receive($input,$external,$trusted_owner=false)
 {
     global $wpdb;
     [$clients]=pera_desk_tables();
@@ -160,7 +160,7 @@ function pera_desk_receive($input,$external)
         }
     }
     if ($auto) unset($input['advisor']);
-    $data=pera_desk_profile($input,null,$integration);
+    $data=pera_desk_profile($input,null,$integration || $trusted_owner);
     if (is_wp_error($data)) return $data;
     $details=pera_desk_preferences($input);
     if (is_wp_error($details)) return $details;

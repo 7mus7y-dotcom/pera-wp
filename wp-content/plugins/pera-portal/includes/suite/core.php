@@ -72,3 +72,71 @@ function pera_suite_scope($alias='c')
 {
     return pera_desk_manager()?'1=1':$alias.'.advisor='.(int)get_current_user_id();
 }
+
+function pera_suite_table()
+{
+    global $wpdb;
+    return $wpdb->prefix.'pera_office_records';
+}
+
+add_action('init',static function () {
+    global $wpdb;
+    if (get_option('pera_office_records_version')==='1') return;
+    $t=pera_suite_table();
+    if ($wpdb->query("CREATE TABLE IF NOT EXISTS $t (
+        id bigint unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        kind varchar(24) NOT NULL, owner bigint unsigned NOT NULL,
+        subject bigint unsigned NOT NULL DEFAULT 0, state varchar(24) NOT NULL,
+        lookup_key char(64) DEFAULT NULL, payload longtext NOT NULL,
+        created bigint unsigned NOT NULL, updated bigint unsigned NOT NULL,
+        revision bigint unsigned NOT NULL DEFAULT 1,
+        UNIQUE KEY identity_key (kind,lookup_key), KEY by_owner(kind,owner,id),
+        KEY by_subject(kind,subject,id), KEY by_state(kind,state,id)
+    ) ENGINE=InnoDB ".$wpdb->get_charset_collate())!==false) update_option('pera_office_records_version','1',true);
+},12);
+
+function pera_suite_add($kind,$subject,$state,$payload,$key=null,$owner=null)
+{
+    global $wpdb;
+    $now=time();
+    $row=['kind'=>$kind,'owner'=>$owner ?? get_current_user_id(),'subject'=>$subject,'state'=>$state,
+        'lookup_key'=>$key,'payload'=>wp_json_encode($payload),'created'=>$now,'updated'=>$now];
+    if (!$row['payload'] || 1!==$wpdb->insert(pera_suite_table(),$row)) throw new RuntimeException();
+    return (int)$wpdb->insert_id;
+}
+
+function pera_suite_find($kind,$where='1=1',$tail='ORDER BY id DESC LIMIT 200')
+{
+    global $wpdb;
+    $t=pera_suite_table();
+    $rows=pera_suite_rows($wpdb->prepare("SELECT * FROM $t WHERE kind=%s AND ",$kind).$where.' '.$tail);
+    foreach ($rows as &$row) {
+        $row['payload']=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);
+        unset($row['lookup_key']);
+    }
+    return $rows;
+}
+
+function pera_suite_get($kind,$id,$lock=false)
+{
+    $row=pera_suite_find($kind,'id='.absint($id),$lock?'FOR UPDATE':'')[0] ?? null;
+    pera_suite_require($row,'Record unavailable.');
+    return $row;
+}
+
+function pera_suite_update($row,$state,$payload)
+{
+    global $wpdb;
+    $changes=['updated'=>time(),'state'=>$state,'revision'=>(int)$row['revision']+1,'payload'=>wp_json_encode($payload)];
+    $where=['id'=>$row['id'],'revision'=>$row['revision']];
+    if (!$changes['payload'] || 1!==$wpdb->update(pera_suite_table(),$changes,$where)) throw new InvalidArgumentException('Record changed. Refresh first.');
+}
+
+function pera_suite_advisors()
+{
+    $users=[];
+    foreach (get_users(['fields'=>['ID','display_name'],'capability__in'=>['access_pera_portal','manage_options']]) as $u) {
+        if (pera_routing_eligible((int)$u->ID)) $users[]=[(int)$u->ID,$u->display_name];
+    }
+    return $users;
+}
