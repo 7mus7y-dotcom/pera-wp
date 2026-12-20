@@ -42,3 +42,7 @@ office_check(wp_script_is('pera-portal-viewer') && wp_scripts()->registered['per
 $token = wp_generate_password(32, false);
 $quote = pera_portal_quote_save(['reference'=>'TEST-01', 'token'=>$token, 'unit_id'=>$id]);
 office_check($quote instanceof WP_Post && pera_portal_quote_find_by_token($token)?->ID === $quote->ID, 'Store and retrieve a local quote');
+$asset = wp_upload_bits('test-plan.txt', null, 'sample floor plan');
+office_check(empty($asset['error']), 'Create local media fixture');
+update_post_meta($id, 'office_sample_url', $asset['url']);
+update_option('office_migration_sample', [$floor, $id, $token, $quote->ID, basename($asset['file'])]);

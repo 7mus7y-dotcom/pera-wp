@@ -11,7 +11,7 @@ permissions:
 jobs:
   styles:
     name: Plugin design system
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -45,7 +45,7 @@ jobs:
 
   standalone:
     name: Portal standalone WordPress
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
       db:
@@ -86,19 +86,34 @@ jobs:
           wp core download
           wp config create --dbname=office --dbuser=office --dbpass=fixture --dbhost="127.0.0.1:$PORT"
           wp core install --url=http://office.test --title=Office --admin_user=office --admin_email=test@example.org --skip-email --admin_password="$(openssl rand -hex 20)"
-          wp theme activate twentytwentyfive || wp theme install twentytwentyfive --activate
+          if ! wp theme is-installed twentytwentyfive; then wp theme install twentytwentyfive; fi
+          wp theme activate twentytwentyfive
           wp rewrite structure '/%postname%/'
           wp plugin install "$RUNNER_TEMP/pera-portal.zip" --activate
           wp eval-file "$GITHUB_WORKSPACE/tools/plugin-checks/office.php" --user=office
           wp plugin deactivate pera-portal
           wp plugin activate pera-portal
-          wp eval-file "$GITHUB_WORKSPACE/tools/plugin-checks/office.php" --user=office
+      - name: Restore a synthetic office on another domain and database
+        env:
+          DB_CONTAINER: ${{ job.services.db.id }}
+          PERA_DISPOSABLE: '1'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          docker exec "$DB_CONTAINER" mariadb-dump -uroot -pfixture office > office.sql
+          docker exec "$DB_CONTAINER" mariadb -uroot -pfixture -e "CREATE DATABASE relocated; GRANT ALL ON relocated.* TO 'office'@'%';"
+          docker exec -i "$DB_CONTAINER" mariadb -uroot -pfixture relocated < office.sql
+          cp -a site relocated
+          cd relocated
+          wp config set DB_NAME relocated
+          wp search-replace 'http://office.test' 'http://relocated.test' --all-tables-with-prefix --skip-columns=guid
+          wp eval-file "$GITHUB_WORKSPACE/tools/plugin-checks/restore.php" --user=office
 
   gate:
     name: Plugin UI and Portal independence
     if: always()
     needs: [styles, standalone]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       - name: Require both checks to pass
