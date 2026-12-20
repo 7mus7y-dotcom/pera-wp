@@ -8597,7 +8597,7 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__status 
 .peracrm-queue nav { display: flex; flex-wrap: wrap; gap: 1rem; }
 .peracrm-queue li { margin-block: .7rem; }
 
-.crm-page--campaigns .peracrm-queue .crm-table { table-layout: auto; }
+.crm-page--campaigns .peracrm-queue .crm-table { table-layout: fixed !important; }
 .crm-page--campaigns .peracrm-queue .crm-table th:first-child { width: 30%; }
 @media (max-width: 600px) {
   .peracrm-queue-counts { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
