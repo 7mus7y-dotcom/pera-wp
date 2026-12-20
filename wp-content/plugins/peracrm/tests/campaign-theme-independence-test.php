@@ -16,6 +16,13 @@ foreach (['assets/frontend/crm.css', 'assets/frontend/crm.js'] as $path) {
         exit(1);
     }
 }
+$queue_view = file_get_contents($plugin . '/inc/views/pages/crm-campaign-queue.php');
+$crm_css = file_get_contents($plugin . '/assets/frontend/crm.css');
+if (!str_contains($queue_view, '<table style="table-layout: fixed">')
+    || !str_contains($crm_css, '.peracrm-queue .peracrm-subscriber-table table')
+    || !str_contains($crm_css, 'table-layout: fixed !important')) {
+    throw new RuntimeException('Queue long-label table must have an explicit fixed layout in markup and CSS');
+}
 echo "PASS: campaign sources have no theme helper/template dependencies; CRM assets are plugin-owned\n";
 
 if (!defined('ABSPATH')) { define('ABSPATH', __DIR__ . '/'); }
