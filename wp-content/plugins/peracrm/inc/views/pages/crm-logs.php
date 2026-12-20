@@ -99,7 +99,7 @@ if ( function_exists( 'peracrm_frontend_render_partial' ) ) {
         $email_logs_page_url = home_url( '/crm/email-logs/' );
         ?>
         <?php if ( function_exists( 'pera_enquiry_email_log_render_clear_notice' ) ) : ?>
-          <?php pera_enquiry_email_log_render_clear_notice(); ?>
+          <?php pera_enquiry_email_log_render_clear_notice( 'frontend' ); ?>
         <?php endif; ?>
         <?php $rows = $read_email_logs(); ?>
         <?php if ( empty( $rows ) ) : ?>
@@ -137,7 +137,7 @@ if ( function_exists( 'peracrm_frontend_render_partial' ) ) {
         <?php if ( function_exists( 'pera_enquiry_email_log_render_clear_button' ) ) : ?>
           <div class="crm-log-utility-row crm-log-utility-row--email">
             <div class="crm-log-utility-actions">
-              <?php pera_enquiry_email_log_render_clear_button( $email_logs_page_url ); ?>
+              <?php pera_enquiry_email_log_render_clear_button( $email_logs_page_url, 'frontend' ); ?>
             </div>
           </div>
         <?php endif; ?>

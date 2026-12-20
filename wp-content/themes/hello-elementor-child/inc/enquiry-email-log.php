@@ -95,7 +95,7 @@ if ( ! function_exists( 'pera_enquiry_email_log_clear_notice_state' ) ) {
 }
 
 if ( ! function_exists( 'pera_enquiry_email_log_render_clear_notice' ) ) {
-	function pera_enquiry_email_log_render_clear_notice() {
+	function pera_enquiry_email_log_render_clear_notice( $context = 'admin' ) {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
@@ -109,6 +109,9 @@ if ( ! function_exists( 'pera_enquiry_email_log_render_clear_notice' ) ) {
 		}
 
 		$classes = ( 'cleared' === $notice_code ) ? 'notice notice-success is-dismissible' : 'notice notice-error is-dismissible';
+		if ( 'frontend' === $context ) {
+			$classes = 'crm-inline-status ' . ( 'cleared' === $notice_code ? 'is-success' : 'is-error' );
+		}
 		$message = ( 'cleared' === $notice_code )
 			? sprintf( __( 'Enquiry/rate-limit transients cleared (%d rows removed).', 'hello-elementor-child' ), $cleared )
 			: __( 'Unable to clear enquiry/rate-limit transients. Please try again.', 'hello-elementor-child' );
@@ -121,7 +124,7 @@ if ( ! function_exists( 'pera_enquiry_email_log_render_clear_notice' ) ) {
 }
 
 if ( ! function_exists( 'pera_enquiry_email_log_render_clear_button' ) ) {
-	function pera_enquiry_email_log_render_clear_button( $redirect_url = '' ) {
+	function pera_enquiry_email_log_render_clear_button( $redirect_url = '', $context = 'admin' ) {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
@@ -138,7 +141,9 @@ if ( ! function_exists( 'pera_enquiry_email_log_render_clear_button' ) ) {
 				<input type="hidden" name="action" value="pera_clear_enquiry_transients">
 				<input type="hidden" name="redirect_to" value="<?php echo esc_url( $redirect ); ?>">
 				<?php wp_nonce_field( 'pera_clear_enquiry_transients' ); ?>
-				<?php if ( function_exists( 'submit_button' ) ) : ?>
+				<?php if ( 'frontend' === $context ) : ?>
+					<button type="submit" class="btn btn--ghost btn--blue"><?php esc_html_e( 'Clear enquiry form transients', 'hello-elementor-child' ); ?></button>
+				<?php elseif ( function_exists( 'submit_button' ) ) : ?>
 					<?php submit_button( __( 'Clear enquiry form transients', 'hello-elementor-child' ), 'secondary', 'submit', false ); ?>
 				<?php else : ?>
 					<button type="submit" class="button button-secondary"><?php esc_html_e( 'Clear enquiry form transients', 'hello-elementor-child' ); ?></button>

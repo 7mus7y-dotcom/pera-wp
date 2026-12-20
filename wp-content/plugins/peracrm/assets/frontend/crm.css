@@ -8534,10 +8534,9 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__status 
 .peracrm-subscriber-form button { justify-self: start; min-height: 44px; }
 .peracrm-subscriber-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
 .peracrm-subscriber-grid dd { margin: .3rem 0 1rem; overflow-wrap: anywhere; }
-.peracrm-subscriber-table { width: 100%; overflow-x: auto; margin-block: 1rem; border: 1px solid #d7dfe5; border-radius: .5rem; }
-.peracrm-subscriber-table table { width: 100%; border-collapse: collapse; text-align: left; font-size: .9rem; }
-.peracrm-subscriber-table th, .peracrm-subscriber-table td { padding: .8rem; border-bottom: 1px solid #d7dfe5; vertical-align: top; overflow-wrap: anywhere; min-width: 9rem; }
-.peracrm-subscriber-table th { background: #edf2f5; color: #182b37; }
+.peracrm-subscriber-table { min-width: 0; max-width: 100%; margin-block: 1rem; }
+.peracrm-subscriber-table .crm-table { min-width: 40rem; }
+.peracrm-subscriber-table .crm-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
 .peracrm-batch-summary { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; }
 .peracrm-preferences { --crm-font-family: system-ui, sans-serif; width: min(calc(100% - 2rem), 42rem); margin: 3rem auto; padding: 1.5rem; color: #182b37; background: #fff; border-radius: .75rem; font: 1rem/1.6 system-ui, sans-serif; }
 .crm-page.peracrm-preferences .btn { white-space: normal; max-height: none; padding: .7rem 1rem; border: 1px solid #164450; border-radius: .35rem; background: #164450; color: #fff; font: inherit; cursor: pointer; }
@@ -8598,9 +8597,9 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__status 
 .peracrm-queue nav { display: flex; flex-wrap: wrap; gap: 1rem; }
 .peracrm-queue li { margin-block: .7rem; }
 
-.crm-page--campaigns .peracrm-queue .peracrm-subscriber-table table { width: 100% !important; min-width: 40rem !important; table-layout: fixed !important; }
-.crm-page--campaigns .peracrm-queue .peracrm-subscriber-table th, .crm-page--campaigns .peracrm-queue .peracrm-subscriber-table td { white-space: normal !important; overflow-wrap: anywhere !important; word-break: break-word !important; }
-.crm-page--campaigns .peracrm-queue .peracrm-subscriber-table th:first-child { width: 30% !important; }
+.crm-page--campaigns .peracrm-queue .crm-table { width: 100% !important; table-layout: fixed !important; }
+.crm-page--campaigns .peracrm-queue .crm-table th, .crm-page--campaigns .peracrm-queue .crm-table td { white-space: normal !important; overflow-wrap: anywhere !important; word-break: break-word !important; }
+.crm-page--campaigns .peracrm-queue .crm-table th:first-child { width: 30%; }
 @media (max-width: 600px) {
   .peracrm-queue-counts { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
   .peracrm-queue-counts dd { margin-bottom: .7rem; }
@@ -10055,3 +10054,19 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-shell-date-pill .crm-p
     max-width: 100%;
   }
 }
+
+/* WhatsApp click logs: keep overflow inside the table, not the toolbar. */
+.crm-page--logs [data-peracrm-whatsapp-logs] { min-width: 0; max-width: 100%; }
+.crm-page--logs [data-peracrm-whatsapp-logs] .crm-log-table { min-width: 920px !important; table-layout: fixed !important; }
+.crm-page--logs .peracrm-whatsapp-logs-table th:nth-child(2) { width: 125px; }
+.crm-page--logs .peracrm-whatsapp-logs-table th:nth-child(3) { width: 95px; }
+.crm-page--logs .peracrm-whatsapp-logs-table th:nth-child(6) { width: 25%; }
+.crm-page--logs .peracrm-whatsapp-logs-table th:nth-child(8) { width: 120px; }
+.crm-page--logs .peracrm-whatsapp-log-message { min-width: 0; overflow-wrap: anywhere; }
+.crm-page--logs .peracrm-whatsapp-logs-table a { color: var(--brand, #002d72); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.crm-page--logs .peracrm-whatsapp-log-page-size select { padding: 8px 32px 8px 10px; }
+.crm-page--logs .peracrm-whatsapp-log-page-size select:focus { padding: 8px 32px 8px 10px; }
+.crm-page--logs [data-peracrm-whatsapp-logs] .pagination-links { display: inline-flex; align-items: center; gap: 8px; }
+.crm-page--logs [data-peracrm-whatsapp-logs] .pagination-links a { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; border: 1px solid var(--border, #e8ecf2); border-radius: var(--crm-button-radius, 999px); color: var(--brand, #002d72); text-decoration: none; }
+.crm-page--logs [data-peracrm-whatsapp-logs] .crm-log-utility-btn:disabled { opacity: .5; cursor: not-allowed; }
+.crm-page--logs [data-peracrm-whatsapp-logs] .tablenav-pages { flex-wrap: wrap; }
