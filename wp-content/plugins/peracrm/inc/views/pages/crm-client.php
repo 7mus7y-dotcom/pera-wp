@@ -548,7 +548,7 @@ peracrm_frontend_render_shell_header();
 
                       <div class="crm-field crm-field--half">
                         <label><?php esc_html_e( 'Source', 'peracrm' ); ?></label>
-                        <select name="peracrm_source" id="peracrm-source" class="widefat">
+                        <select name="peracrm_source" id="peracrm-source">
                           <option value=""><?php esc_html_e( 'Not captured', 'peracrm' ); ?></option>
                           <?php foreach ( $source_options as $source_key => $source_text ) : ?>
                             <option value="<?php echo esc_attr( (string) $source_key ); ?>" <?php selected( $source_value, (string) $source_key ); ?>><?php echo esc_html( (string) $source_text ); ?></option>
