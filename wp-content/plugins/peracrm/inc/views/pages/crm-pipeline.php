@@ -72,7 +72,7 @@ peracrm_frontend_render_shell_header();
         </label>
         <noscript><button type="submit" class="btn btn--ghost btn--blue"><?php esc_html_e( 'Apply', 'peracrm' ); ?></button></noscript>
       </form>
-      <section class="crm-pipeline-board-wrap" aria-label="<?php echo esc_attr__( 'Pipeline board', 'peracrm' ); ?>">
+      <section class="crm-pipeline-board-wrap" tabindex="0" aria-label="<?php echo esc_attr__( 'Pipeline board', 'peracrm' ); ?>">
         <div class="crm-pipeline-board">
           <?php foreach ( $columns as $column ) : ?>
             <?php
@@ -133,13 +133,7 @@ peracrm_frontend_render_shell_header();
 						$next_step  = __( 'Assign an advisor to move this stage forward.', 'peracrm' );
                     } elseif ( '' === $last ) {
 						$state_chip = __( 'No activity logged', 'peracrm' );
-						$next_step  = sprintf( __( 'Advisor: %s · log the next touchpoint.', 'peracrm' ), $advisor );
-                    } else {
-						$next_step = sprintf( __( 'Advisor: %1$s · last activity %2$s.', 'peracrm' ), $advisor, $last );
-                    }
-
-                    if ( '' === $next_step && '' !== $last ) {
-						$next_step = sprintf( __( 'Last activity: %s', 'peracrm' ), $last );
+                        $next_step = __( 'Log the next touchpoint.', 'peracrm' );
                     }
                     ?>
                     <article class="crm-pipeline-item">

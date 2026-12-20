@@ -712,14 +712,12 @@ peracrm_frontend_render_shell_header();
               <header class="crm-section__header">
                 <div class="crm-section__heading-group">
                   <h3 class="crm-section__title"><?php esc_html_e( 'Next actions and reminders', 'peracrm' ); ?></h3>
-                  <p class="crm-section__description"><?php esc_html_e( 'Use this area first for due-now work, quick completions, and adding the next reminder.', 'peracrm' ); ?></p>
                 </div>
               </header>
               <div class="crm-section__body">
                 <div class="crm-client-next-step">
                   <div class="crm-client-next-step__item"><span class="crm-client-next-step__label"><?php esc_html_e( 'Overdue', 'peracrm' ); ?></span><strong><?php echo esc_html( (string) $overdue_reminders ); ?></strong></div>
                   <div class="crm-client-next-step__item"><span class="crm-client-next-step__label"><?php esc_html_e( 'Upcoming', 'peracrm' ); ?></span><strong><?php echo esc_html( (string) count( $upcoming_rows ) ); ?></strong></div>
-                  <div class="crm-client-next-step__item crm-client-next-step__item--focus"><span class="crm-client-next-step__label"><?php esc_html_e( 'Next step', 'peracrm' ); ?></span><p><?php echo esc_html( $next_step_label ); ?></p></div>
                 </div>
 
                 <?php if ( empty( $active_reminder_rows ) ) : ?>

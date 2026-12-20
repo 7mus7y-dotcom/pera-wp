@@ -160,18 +160,22 @@
   function eventButton(e, zone, compact = false, date = "") {
     const description = summary(e, zone);
     let text = description;
-    if (compact) {
+    if (compact && !date) {
       const start = local(e.start_at, zone);
       const label = e.restricted ? "Reserved" : e.title || cfg.types[e.type];
-      if (date) {
-        text = (start.slice(0, 10) === date ? start.slice(11) + " " : "") + label;
-      } else {
-        text = start.slice(11) + " · " + label + "\n" +
-          (e.restricted ? "" : e.client_name + "\n") +
-          e.advisor_name + " · " + cfg.statuses[e.status];
-      }
+      text = start.slice(11) + " · " + label + "\n" +
+        (e.restricted ? "" : e.client_name + "\n") +
+        e.advisor_name + " · " + cfg.statuses[e.status];
     }
     const b = button(text, () => details(e.id), "appointment-event");
+    if (compact && date) {
+      const title = e.restricted ? "Reserved" : e.title || cfg.types[e.type];
+      const start = local(e.start_at, zone);
+      b.replaceChildren(
+        start.slice(0, 10) === date ? start.slice(11) + " " : "",
+        el("span", title, "appointment-month-label"),
+      );
+    }
     b.setAttribute("aria-label", description);
     b.title = description;
     b.dataset.status = e.status;
@@ -951,7 +955,13 @@
       if (!events.length) node.append(el("p", "No upcoming appointments."));
       events.forEach((e) => {
         const row = el("div", undefined, "appointment-history-row");
-        row.append(eventButton(e, cfg.timezone));
+        const entry = eventButton(e, cfg.timezone);
+        const start = local(e.start_at, cfg.timezone);
+        const end = local(e.end_at, cfg.timezone);
+        const finish = end.slice(0, 10) === start.slice(0, 10) ? end.slice(11) : end.replace("T", " ");
+        entry.textContent = start.replace("T", " ") + " – " + finish + " · " + label(e) +
+          " · " + e.advisor_name + " · " + cfg.statuses[e.status];
+        row.append(entry);
         if (e.location_name) row.append(el("span", e.location_name));
         node.append(row);
       });
@@ -978,7 +988,25 @@
       clientId = 0;
     cfg.staff.forEach((u) => options(f.advisor_id, { [u.id]: u.name }));
     f.date.value = local(new Date().toISOString(), cfg.timezone).slice(0, 10);
+    const more = $("[data-calendar-more]", filters);
+    const extra = $("#crm-calendar-extra", filters);
+    const narrow = window.matchMedia("(max-width: 680px)");
+    let expanded = false;
+    function syncFilters() {
+      if (!more || !extra) return;
+      more.hidden = !narrow.matches;
+      extra.hidden = narrow.matches && !expanded;
+      more.setAttribute("aria-expanded", String(!extra.hidden));
+      const count = [f.advisor_id.value, f.type.value, f.status.value, clientId].filter(Boolean).length;
+      more.textContent = count ? `Filters (${count})` : "Filters";
+    }
+    more?.addEventListener("click", () => {
+      expanded = !expanded;
+      syncFilters();
+    });
+    narrow.addEventListener("change", syncFilters);
     async function load() {
+      syncFilters();
       const n = ++sequence;
       current = period(f.date.value, f.view.value);
       message.textContent = "Loading…";
@@ -1009,7 +1037,7 @@
         events = all;
         render();
         message.textContent =
-          events.length + " appointments · " + f.timezone.value;
+          events.length + (events.length === 1 ? " appointment · " : " appointments · ") + f.timezone.value;
       } catch (e) {
         if (n === sequence) {
           content.replaceChildren();

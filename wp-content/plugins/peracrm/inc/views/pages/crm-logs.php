@@ -101,20 +101,13 @@ if ( function_exists( 'peracrm_frontend_render_partial' ) ) {
         <?php if ( function_exists( 'pera_enquiry_email_log_render_clear_notice' ) ) : ?>
           <?php pera_enquiry_email_log_render_clear_notice(); ?>
         <?php endif; ?>
-        <?php if ( function_exists( 'pera_enquiry_email_log_render_clear_button' ) ) : ?>
-          <div class="crm-log-utility-row crm-log-utility-row--email">
-            <div class="crm-log-utility-actions">
-              <?php pera_enquiry_email_log_render_clear_button( $email_logs_page_url ); ?>
-            </div>
-          </div>
-        <?php endif; ?>
         <?php $rows = $read_email_logs(); ?>
         <?php if ( empty( $rows ) ) : ?>
           <div class="crm-log-empty-state">
             <p><?php esc_html_e( 'No email logs found.', 'peracrm' ); ?></p>
           </div>
         <?php else : ?>
-          <div class="crm-log-table-wrap crm-table-wrap crm-table-wrap--primitive">
+          <div class="crm-log-table-wrap crm-table-wrap crm-table-wrap--primitive" role="region" aria-label="Email logs" tabindex="0">
             <table class="crm-log-table crm-table">
               <thead>
                 <tr>
@@ -139,6 +132,13 @@ if ( function_exists( 'peracrm_frontend_render_partial' ) ) {
               <?php endforeach; ?>
               </tbody>
             </table>
+          </div>
+        <?php endif; ?>
+        <?php if ( function_exists( 'pera_enquiry_email_log_render_clear_button' ) ) : ?>
+          <div class="crm-log-utility-row crm-log-utility-row--email">
+            <div class="crm-log-utility-actions">
+              <?php pera_enquiry_email_log_render_clear_button( $email_logs_page_url ); ?>
+            </div>
           </div>
         <?php endif; ?>
       <?php else : ?>

@@ -322,7 +322,7 @@ peracrm_frontend_render_shell_header();
             </section>
             <section class="crm-subpanel crm-performance-subsection crm-performance-subsection--sources" aria-labelledby="crm-performance-sources-title">
               <h2 id="crm-performance-sources-title" class="crm-section__title"><?php esc_html_e( 'Lead Sources', 'peracrm' ); ?></h2>
-              <div class="crm-table-wrap crm-table-wrap--primitive">
+              <div class="crm-table-wrap crm-table-wrap--primitive" role="region" tabindex="0" aria-labelledby="crm-performance-sources-title">
                 <table class="crm-table">
                   <thead>
                     <tr>
@@ -377,7 +377,7 @@ peracrm_frontend_render_shell_header();
             </section>
             <section class="crm-subpanel crm-performance-subsection crm-performance-subsection--stage-distribution" aria-labelledby="crm-performance-stage-distribution-title">
               <h2 id="crm-performance-stage-distribution-title" class="crm-section__title"><?php esc_html_e( 'Stage Distribution', 'peracrm' ); ?></h2>
-              <div class="crm-table-wrap crm-table-wrap--primitive">
+              <div class="crm-table-wrap crm-table-wrap--primitive" role="region" tabindex="0" aria-labelledby="crm-performance-stage-distribution-title">
                 <table class="crm-table crm-table--stage-distribution">
                   <thead>
                     <tr>
