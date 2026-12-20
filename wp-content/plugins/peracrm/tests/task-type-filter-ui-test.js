@@ -28,6 +28,8 @@ assert.match(php, /\$work_filter_args\['filter'\] = \$tasks_active_filter/, 'dat
 assert.match(php, /\$work_filter_args\['tasks_view'\] = \$requested_tasks_view/, 'tasks view preference retained');
 assert.match(php, /home_url\( '\/crm\/tasks\/' \), \$work_type_filter, \$work_type_options, \$work_filter_args/, 'Tasks includes shared pills');
 assert.match(php, /'' !== \$work_type_filter \? add_query_arg\( 'task_type', \$work_type_filter, home_url\( '\/crm\/tasks\/' \) \)/, 'clearing date scope retains work category');
-assert.match(css, /\.crm-page \.crm-work-type-filters \.crm-work-type-filter\s*\{[\s\S]*?border-radius:\s*999px;[\s\S]*?font-size:\s*11px;/, 'compact CRM-sized pills');
+const identity = fs.readFileSync(path.join(root, 'vendor/pera-ui/assets/css/identity.css'), 'utf8');
+assert.match(identity, /--pera-ui-button-radius:\s*999px;/, 'shared pill radius');
+assert.match(css, /\.crm-page \.crm-work-type-filters \.crm-work-type-filter\s*\{[\s\S]*?border-radius:\s*var\(--pera-ui-button-radius\);[\s\S]*?font-size:\s*11px;/, 'compact CRM-sized pills');
 assert.match(css, /crm-work-type-filter:focus-visible/, 'keyboard focus visible');
 console.log('PASS shared Overview/Tasks task category filtering and compact pill UI.');
