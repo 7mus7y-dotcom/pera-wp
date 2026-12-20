@@ -652,7 +652,7 @@
         svgUnits.forEach(function (entry) {
             const metricValue = getHeatMetric(entry.unit);
             if (metricValue === null) {
-                entry.element.style.setProperty('--unit-heat-fill', '#e5e7eb');
+                entry.element.style.removeProperty('--unit-heat-fill');
                 entry.element.style.setProperty('--unit-heat-opacity', '0.35');
                 return;
             }

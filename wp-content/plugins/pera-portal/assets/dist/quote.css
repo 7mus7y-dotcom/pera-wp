@@ -20,40 +20,42 @@ body.pera-quote-public-page .pera-quote-plan[data-quoted-unit-code] svg .is-othe
 body.pera-quote-public-page .pera-quote-plan[data-quoted-unit-code] svg .is-other-unit polyline {
     fill: transparent !important;
     fill-opacity: 0 !important;
-    stroke: #94a3b8 !important;
+    stroke: var(--po-plan-muted) !important;
     stroke-width: 1.25 !important;
     opacity: 0.9 !important;
 }
 
 /* Client-facing offer with the identity captured at issue time. */
-body.pera-quote-public-page {color-scheme:light;background:#f3f5f8}
 .pera-quote-page {width:min(960px,100%);margin:0 auto;padding:clamp(14px,4vw,38px);color:var(--po-ink);font:400 15px/1.55 var(--po-font);overflow-wrap:anywhere}
-.pera-quote-header,.pera-quote-section {padding:clamp(18px,3vw,32px);background:white;border-radius:16px;border:1px solid var(--po-line);box-shadow:var(--po-shadow);margin-bottom:18px}
-.pera-quote-header {background:linear-gradient(125deg,var(--po-strong),color-mix(in srgb,var(--po-secondary) 65%,#001940));color:white;position:relative;border:0;border-top:5px solid var(--po-highlight)}
+.pera-quote-header,.pera-quote-section {padding:clamp(18px,3vw,32px);background:var(--po-shell);border-radius:16px;border:1px solid var(--po-line);box-shadow:var(--po-shadow);margin-bottom:18px}
+.pera-quote-header {background:linear-gradient(125deg,var(--po-strong),color-mix(in srgb,var(--po-secondary) 65%,var(--po-deep)));color:var(--po-paper);position:relative;border:0;border-top:5px solid var(--po-highlight)}
 .pera-quote-logo {max-width:160px;max-height:60px;display:block;object-fit:contain;margin:0 0 16px}
 .pera-quote-header>strong {text-transform:uppercase;font-size:12px;letter-spacing:.1em;color:inherit}
-.pera-quote-header h1 {margin:12px 0 22px;color:white;font:800 clamp(26px,4vw,40px)/1.17 var(--po-heading);letter-spacing:-.04em}
+.pera-quote-header h1 {margin:12px 0 22px;color:var(--po-paper);font:800 clamp(26px,4vw,40px)/1.17 var(--po-heading);letter-spacing:-.04em}
 .pera-quote-meta,.pera-quote-meta-item {display:flex;gap:12px 22px;flex-wrap:wrap;align-items:center;font-size:13px}
 .pera-quote-meta-item {gap:6px}
 .pera-quote-meta-item strong,.pera-quote-validity strong,.pera-quote-grid strong,.pera-quote-price-label {font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:11px}
 .pera-quote-status-inline {display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;font-weight:700;font-size:12px}
 .pera-quote-status {margin-top:20px;padding:12px 16px;border-radius:10px;font-size:14px;font-weight:700}
-.pera-quote-page .status-active {color:#006a42;background:#e2f8ed}
-.pera-quote-page .status-expired {color:#854400;background:#fff2d6}
-.pera-quote-page .status-revoked {color:#a41032;background:#ffebf1}
+.pera-quote-page .status-active {--quote-tone:var(--po-positive)}
+.pera-quote-page .status-expired {--quote-tone:var(--po-warn)}
+.pera-quote-page .status-revoked {--quote-tone:var(--po-negative)}
+.pera-quote-page :is(.status-active,.status-expired,.status-revoked) {
+    color:var(--quote-tone);background:color-mix(in srgb,var(--quote-tone) 10%,var(--po-shell))
+}
 .pera-quote-page p {margin:0 0 10px}
 .pera-quote-page p:last-child {margin-bottom:0}
-.pera-quote-section :is(h2,h3) {font:700 20px/1.32 var(--po-heading);letter-spacing:-.02em;color:var(--po-strong);margin:0 0 18px}
-.pera-quote-price {color:var(--po-strong);font:800 clamp(28px,5vw,46px)/1.15 var(--po-heading);letter-spacing:-.035em;margin:6px 0 18px}
+.pera-quote-section :is(h2,h3) {font:700 20px/1.32 var(--po-heading);letter-spacing:-.02em;color:var(--po-link);margin:0 0 18px}
+.pera-quote-price {color:var(--po-link);font:800 clamp(28px,5vw,46px)/1.15 var(--po-heading);letter-spacing:-.035em;margin:6px 0 18px}
 .pera-quote-validity,.pera-quote-price-label,.pera-quote-grid strong {color:var(--po-muted);font-size:13px}
 .pera-quote-page .pera-quote-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 14px}
 .pera-quote-page .pera-quote-grid p {margin:0;font-size:16px;font-weight:700}
 .pera-quote-grid strong {display:block;font-size:11px}
 .pera-quote-plan :is(img,svg) {display:block;max-width:100%;height:auto;margin:0 auto;max-height:78vh;object-fit:contain}
-.pera-quote-plan svg {width:100%}
+.pera-quote-plan svg {width:100%;background:var(--po-paper);color:var(--po-plan-ink);color-scheme:light}
 .pera-quote-payments table {width:100%;border-collapse:collapse;text-align:left;font-size:14px;font-variant-numeric:tabular-nums}
 .pera-quote-payments :is(th,td) {padding:12px 8px;border:none;border-bottom:1px solid var(--po-line)}
-.pera-quote-payments th {background:var(--po-tint);color:var(--po-strong)}
+.pera-quote-payments th {background:var(--po-tint);color:var(--po-link)}
 .pera-quote-payments tr>:last-child {text-align:right}
 .pera-quote-payments tr {break-inside:avoid}
 @media(max-width:640px) {
@@ -62,10 +64,10 @@ body.pera-quote-public-page {color-scheme:light;background:#f3f5f8}
 }
 @media print {
     @page {margin:14mm}
-    body.pera-quote-public-page {background:white}
+    body.pera-quote-public-page {background:var(--po-paper)}
     .pera-quote-page {padding:0;font-size:10pt}
     .pera-quote-page :is(.pera-quote-header,.pera-quote-section) {padding:14px;box-shadow:none;margin-bottom:12px;border-radius:8px;break-inside:avoid}
-    .pera-quote-header,.pera-quote-header h1 {background:white;color:var(--po-strong)}
+    .pera-quote-header,.pera-quote-header h1 {background:var(--po-paper);color:var(--po-link)}
     .pera-quote-header {border-top:4px solid var(--po-strong);border-bottom:1px solid var(--po-line)}
     .pera-quote-logo {background:var(--po-strong);padding:5px;print-color-adjust:exact}
     .pera-quote-header h1,.pera-quote-price {font-size:24pt}
