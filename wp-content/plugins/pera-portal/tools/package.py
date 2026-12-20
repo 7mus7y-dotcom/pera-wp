@@ -12,7 +12,7 @@ output = Path(sys.argv[1] if len(sys.argv)>1 else 'pera-portal.zip').resolve()
 files = [root/'pera-portal.php']
 for folder in ['assets/dist', 'includes', 'templates', 'acf-json', 'data/fixtures']:
     files.extend(f for f in (root/folder).rglob('*') if f.is_file() and
-                 (f.suffix in {'.php','.css','.js','.json','.txt','.svg'} or f.name == '.build'))
+                 (f.suffix in {'.php','.css','.js','.json','.txt','.svg','.woff2'} or f.name == '.build'))
 for path in re.findall(r"PERA_PORTAL_PATH \. '/([^']+)'", (root/'includes/bootstrap.php').read_text()):
     if root/path not in files:
         raise SystemExit('Missing bootstrap dependency '+path)

@@ -36,6 +36,18 @@ window.PeraModule=async ({panel,load,post,el,box,button,field,edit,run})=>{
         body.append(grid,el('p','Stock and outstanding balances are current at report generation. Conversion counts new clients with an active signed contract in the period. Receipts are net of recorded refunds.'));
         table('Sales and inventory',['Currency','Signed','Net receipts','Outstanding','Available value','Per gross m²','Commission','Advertising'],
             Object.entries(r.money).map(([c,v])=>[c,money(v.signed),money(v.receipts),money(v.balance),money(v.remaining),v.area?money(v.area_value/v.area):'—',v.commission==null?'—':money(v.commission),money(v.spend)]));
+        const chart=box('ps-chart po-card',el('h2','Availability by building'));
+        for (const b of Object.values(r.stock)) {
+            const total=b.available+b.reserved+b.sold;
+            if (!total) continue;
+            const bar=box('ps-bar');
+            bar.setAttribute('aria-hidden','true');
+            for (const value of [b.available,b.reserved,b.sold]) {
+                const segment=el('span');segment.style.width=100*value/total+'%';bar.append(segment);
+            }
+            chart.append(box('',el('strong',b.name),bar,el('span',b.available+' available · '+b.reserved+' reserved · '+b.sold+' sold')));
+        }
+        if(chart.children.length>1) body.append(chart);
         table('Buildings',['Building','Available','Reserved','Sold'],Object.values(r.stock).map(v=>[v.name,v.available,v.reserved,v.sold]));
         if (!r.agents) return;
         table('Team',['Advisor','Leads','Appointments','Meetings','Contracts'],Object.values(r.agents).map(v=>[v.name,v.leads,v.appointments,v.visits,v.contracts]));

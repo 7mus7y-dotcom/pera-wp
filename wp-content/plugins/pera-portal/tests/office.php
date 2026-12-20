@@ -83,7 +83,7 @@ function home_url($path) {return 'https://portal.test'.$path;}
 function rest_url($path) {return home_url('/'.$path);}
 function admin_url($path) {return home_url('/wp-admin/'.$path);}
 function add_query_arg($key,$value,$url) {return $url.'?'.$key.'='.$value;}
-function wp_login_form($args) {echo '<form><input type="submit" value="Sign in"></form>';}
+function wp_login_form($args) {echo '<form><p><label>Email<input type="text"></label></p><p><label>Password<input type="password"></label></p><p><label><input type="checkbox"> Remember me</label></p><p><input type="submit" value="Sign in"></p></form>';}
 function wp_lostpassword_url($url) {return '/reset';}
 function wp_logout_url($url) {return '/logout';}
 function wp_create_nonce($key) {return 'fixture';}
@@ -114,6 +114,31 @@ function pera_desk_assets() {
     wp_enqueue_style('desk','/desk.css');
     wp_enqueue_script('desk','/desk.js');
     wp_localize_script('desk','PeraDeskConfig',['url'=>rest_url('api/clients'),'nonce'=>'fixture','stages'=>['Proposal'],'advisors'=>[],'scope'=>'7']);
+}
+if ($argv[1]==='quote') {
+    class WP_Post {public $ID=1,$post_type='pera_quote';}
+    function pera_portal_quote_find_by_token($s){return new WP_Post();}
+    function pera_portal_quote_get_business_status($id){return 'active';}
+    function get_query_var($key){return 'fixture';}
+    function __($s){return $s;}
+    function esc_html__($s){return $s;}
+    function esc_html_e($s){echo $s;}
+    function sanitize_text_field($s){return $s;}
+    function wp_json_encode($value){return json_encode($value);}
+    $fields=['_pera_quote_floor_plan_svg'=>'','_pera_quote_apartment_plan_attachment_id'=>'',
+        '_pera_quote_payload_v1'=>json_encode(['office_name'=>'Pera Portal','office_style'=>pera_office_brand(),
+            'reference'=>'P-123','expires_gmt'=>'2030-01-01','unit_code'=>'A12','building_title'=>'Garden Residences',
+            'floor_label'=>'12','gross_size'=>'134 m²','net_size'=>'116 m²','unit_type'=>'2+1','issued_by'=>'Deniz',
+            'price'=>820000,'currency'=>'USD','client_name'=>'Sample Customer'])];
+    require __DIR__.'/../templates/portal-quote.php';
+    exit;
+}
+if ($argv[1]==='viewer') {
+    wp_enqueue_style('viewer','/portal-viewer.css');
+    pera_office_header('buildings','Garden Residences');
+    echo '<main>VIEWER_FIXTURE</main>';
+    pera_office_footer();
+    exit;
 }
 $_GET['office']=$argv[1];
 require __DIR__.'/../templates/portal-landing.php';

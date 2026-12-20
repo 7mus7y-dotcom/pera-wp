@@ -5,6 +5,7 @@ function pera_suite_dictionary()
 {
     if (get_option('pera_office_language','en')!=='tr') return [];
     return [
+        'Workspace'=>'Çalışma alanı','Insights'=>'Analiz','Administration'=>'Yönetim','Compact menu'=>'Dar menü','Print'=>'Yazdır','Dark mode'=>'Karanlık mod',
         'Team overview'=>'Ekip özeti','My day'=>'Günüm','Clients'=>'Müşteriler','Pipeline'=>'Satış süreci',
         'Schedule'=>'Ajanda','Reports'=>'Raporlar','Inventory'=>'Stok','Buildings'=>'Bloklar','Calendar'=>'Takvim',
         'Task rules'=>'Görev kuralları','Agencies'=>'Acenteler','Communications'=>'İletişim','Reception'=>'Resepsiyon',

@@ -1,0 +1,60 @@
+/* Local Pera Property typography and colour system. No host theme required. */
+@font-face{font-family:PortalMontserrat;src:url("fonts/Montserrat-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:PortalMontserrat;src:url("fonts/Montserrat-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:PortalMontserrat;src:url("fonts/Montserrat-ExtraBold.woff2") format("woff2");font-weight:800;font-display:swap}
+body:is(.po-workspace,.pera-quote-public-page) {
+    --po-font:PortalMontserrat,Arial,sans-serif;
+    --po-heading:var(--po-font);
+    --po-accent:#002d72;
+    --po-secondary:#0056b3;
+    --po-highlight:#ffed00;
+    --po-background:#f7f7f7;
+    --po-button-radius:999px;
+    --po-strong:var(--po-accent);
+    --po-on:white;
+    --po-ink:#19283e;
+    --po-muted:#536174;
+    --po-link:var(--po-strong);
+    --po-line:#dee5ef;
+    --po-field:#b1bed1;
+    --po-shell:white;
+    --po-soft:color-mix(in srgb,var(--po-accent) 4%,white);
+    --po-tint:color-mix(in srgb,var(--po-accent) 8%,white);
+    --po-bg:color-mix(in srgb,var(--po-background) 85%,white);
+    --po-positive:#006c45;
+    --po-negative:#bd123b;
+    --po-warn:#905500;
+    --po-shadow:0 12px 36px rgb(0 45 114 / 6%);
+    --po-nav:color-mix(in srgb,var(--po-strong) 86%,#00132c);
+    --po-focus:var(--po-secondary);
+    --po-radius:16px;
+    --po-gap:clamp(14px,1.5vw,22px);
+    --pera-portal-brand:var(--po-accent);
+    --pera-portal-brand-contrast:var(--po-on);
+    margin:0; padding:0; color-scheme:light;
+    background:var(--po-bg);color:var(--po-ink);
+    font:400 15px/1.55 var(--po-font);
+    text-transform:none;letter-spacing:normal;
+    -webkit-font-smoothing:antialiased;
+}
+html[data-po-mode=dark] body.po-workspace {
+    color-scheme:dark;
+    --po-ink:#f1f5fb;--po-muted:#b1bfd1;--po-link:#a8ccff;
+    --po-line:#344662;--po-field:#59708f;--po-shell:#16253a;
+    --po-soft:#1c304a;--po-tint:#243e62;--po-bg:#0c1728;
+    --po-positive:#74dfb1;--po-negative:#ff94ad;--po-warn:#ffd381;
+    --po-shadow:0 14px 32px #0002;--po-focus:#93c5fd;
+}
+:is(.po-frame,.po-login,.pera-quote-page),:is(.po-frame,.po-login,.pera-quote-page) * {box-sizing:border-box}
+.po-workspace :is(.po-frame,.po-login) :focus-visible {outline:3px solid var(--po-focus);outline-offset:3px}
+.po-workspace :is(.po-frame,.po-login) [hidden] {display:none!important}
+.po-workspace :is(.po-frame,.po-login) :is(input,select,textarea,button) {font-family:var(--po-font);letter-spacing:normal;text-transform:none;max-width:100%}
+.po-workspace :is(.po-frame,.po-login) :is(button,a,summary) {touch-action:manipulation}
+.po-workspace :is(.po-frame,.po-login) summary {cursor:pointer;color:var(--po-link);font-weight:700}
+.po-workspace :is(.po-frame,.po-login) button:disabled {opacity:.56;cursor:not-allowed}
+.po-workspace :is(.po-frame,.po-login) :is(input,select,textarea) {accent-color:var(--po-link)}
+.po-workspace :is(.po-card,.po-login,.po-line) p {margin:0 0 14px;line-height:1.55}
+.po-workspace .po-icon {display:inline-block;width:20px;height:20px;flex:none;fill:none;vertical-align:middle}
+@media(prefers-reduced-motion:reduce){
+    .po-workspace *,.po-workspace *::before,.po-workspace *::after {transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}

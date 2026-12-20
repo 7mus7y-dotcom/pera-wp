@@ -281,6 +281,7 @@
                 const line=box('po-line',pick,el('strong',unit.unit_code),el('span',unit.unit_type),
                     el('span',unit.price?unit.currency+' '+Number(unit.price).toLocaleString():'Unpriced'),
                     el('span',unit.held?'On hold / approved':unit.status,'po-tag'));
+                line.querySelector('.po-tag').dataset.tone=unit.held?'reserved':unit.status;
                 if (!unit.held) line.append(button('Edit',()=>edit(unit)));
                 line.append(button(unit.plan?'Replace plan':'Add plan',()=>upload('plan',unit)),button('History',()=>history(unit)));
                 list.append(line);

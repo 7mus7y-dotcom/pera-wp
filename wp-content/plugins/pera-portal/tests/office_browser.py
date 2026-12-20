@@ -26,8 +26,8 @@ def serve(route):
         return route.fulfill(body=html[key], content_type='text/html')
     if url.path.startswith('/portal/building/'):
         return route.fulfill(body='Viewer', content_type='text/html')
-    if url.path.endswith(('.js', '.css')):
-        return route.fulfill(path=Path('assets/dist') / Path(url.path).name)
+    if url.path.endswith(('.js', '.css', '.woff2', '.svg')):
+        return route.fulfill(path=Path('assets/dist') / url.path.lstrip('/'))
     if not url.path.startswith('/api/'):
         return route.abort()
     assert req.headers['x-wp-nonce'] == 'fixture'
@@ -60,7 +60,7 @@ def serve(route):
         '/api/office/setup': dict(brand={'accent':'#126452','name':'Marina','logo':''},language='en',timezone='Europe/Istanbul',checks={'HTTPS':True}),
         '/api/office/contracts': dict(approved=[dict(event=1,unit=33,name='Buyer',code='A12',building='Block',currency='USD',list=50000,deposit=10000)],contracts=[]),
         '/api/office/presentation': dict(title='Marina',editable=True,assets={'Tour':'https://portal.test/tour'}),
-        '/api/office/performance': dict(archive=[],manager=True,report={'from':'2026-01-01','to':'2026-02-01','summary':{'contracts':1},'money':{},'stock':{},'agents':{},'campaigns':{}}),
+        '/api/office/performance': dict(archive=[],manager=True,report={'from':'2026-01-01','to':'2026-02-01','summary':{'contracts':1},'money':{},'stock':{'12':dict(name='Marina',available=20,reserved=5,sold=15)},'agents':{},'campaigns':{}}),
         '/api/office/messages': dict(rows=[]),
         '/api/routing': dict(users=[dict(id=7,name='Deniz'),dict(id=8,name='Ada')],version='v1',timezone='Europe/Istanbul',
             settings=dict(team={},enabled=False,reassign=False,fallback=0,reminder=5,deadline=15,escalation=30,transfer=60,
@@ -88,6 +88,7 @@ with sync_playwright() as playwright:
             page.goto('https://portal.test/portal/?office=' + key)
             expect(page.get_by_text(label, exact=True).first).to_be_visible()
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), key
+            if os.getenv('SHOT'): page.screenshot(path='/tmp/'+key+str(width)+'.png', full_page=True)
 
         visit('login', 'Forgot your password?')
         visit('home', 'Alex Silva')
@@ -96,7 +97,19 @@ with sync_playwright() as playwright:
             expect(page.get_by_role('link', name='Staff accounts')).to_be_visible()
             page.locator('summary').click()
         if os.getenv('SHOT'):
+            page.evaluate('document.fonts.ready')
             page.screenshot(path='/tmp/home%d.png' % width)
+        assert page.evaluate("document.fonts.check('700 16px PortalMontserrat') || document.fonts.status==='loading'")
+        page.get_by_role('button',name='Dark mode').click()
+        expect(page.locator('html')).to_have_attribute('data-po-mode','dark')
+        expect(page.locator('body')).to_have_css('background-color','rgb(12, 23, 40)')
+        if os.getenv('SHOT'):
+            page.screenshot(path='/tmp/dark%d.png' % width)
+        page.get_by_role('button',name='Dark mode').click()
+        if width>960:
+            page.get_by_role('button',name='Compact menu').click()
+            expect(page.locator('html')).to_have_attribute('data-po-compact','yes')
+            page.get_by_role('button',name='Compact menu').click()
         visit('pipeline','Alex Silva')
         page.get_by_label('Move to').select_option('Qualified')
         expect(page.get_by_text('Alex Silva → Qualified')).to_be_visible()
@@ -113,6 +126,13 @@ with sync_playwright() as playwright:
         expect(page.get_by_label('Signed contract reference')).to_be_visible()
         assert page.locator('input[name=first]').get_attribute('type')=='date'
         visit('performance','Sales and inventory')
+        expect(page.locator('.ps-chart')).to_contain_text('20 available · 5 reserved · 15 sold')
+        assert page.locator('.ps-bar span').first.evaluate('e=>e.style.width')=='50%'
+        page.emulate_media(media='print')
+        expect(page.locator('.ps-chart')).to_be_visible()
+        expect(page.locator('.po-rail')).to_be_hidden()
+        if os.getenv('SHOT'): page.pdf(path='/tmp/report'+str(width)+'.pdf',format='A4')
+        page.emulate_media(media='screen')
         visit('presentation','Open virtual tour')
         visit('setup','Save and check installation')
         visit('routing', 'Save routing rules')
@@ -173,7 +193,9 @@ with sync_playwright() as playwright:
         visit('settings', 'Save branding')
         visit('schedule', 'Next appointments and follow-ups')
         visit('clients', 'Alex Silva · #1')
+        expect(page.locator('.pd-head')).to_be_hidden()
         page.get_by_text('Alex Silva · #1').click()
+        expect(page.locator('.pd-head')).to_be_visible()
         page.get_by_text('Start viewing').click()
         page.wait_for_url('**/building/12/')
         assert page.evaluate("JSON.parse(sessionStorage.getItem('pera-desk-launch:7')).id") == 1

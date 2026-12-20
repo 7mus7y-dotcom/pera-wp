@@ -188,7 +188,7 @@ function pera_portal_enqueue_assets()
         $did_register = true;
     }
 
-    if ($should_enqueue_compat && !$did_enqueue_compat) {
+    if ($should_enqueue_compat && !$did_enqueue_compat && empty($GLOBALS['pera_office_standalone'])) {
         wp_enqueue_style('pera-portal-compat');
         $did_enqueue_compat = true;
     }

@@ -8,6 +8,7 @@
         const n = document.createElement(tag);
         n.textContent = text;
         n.className = cls;
+        if (cls==='po-tag') n.dataset.tone=text;
         return n;
     };
     function box(cls,...children) {
@@ -45,7 +46,13 @@
     const price = row => row.price == null ? 'No price' : row.currency+' '+Number(row.price).toLocaleString();
     const building = id => cfg.buildings.find(b=>Number(b.id)===Number(id));
     const unitLink = (b,row) => link(row.unit_code,b.url+'?'+new URLSearchParams({floor_id:row.floor_id,unit:row.unit_code}));
+    let requests=0;
     async function api(path,body) {
+        if (++requests===1) message.setAttribute('aria-busy','true');
+        try {return await request(path,body);}
+        finally {if (--requests===0) message.removeAttribute('aria-busy');}
+    }
+    async function request(path,body) {
         const res = await fetch(cfg.rest+path,{
             method:body?'POST':'GET', cache:'no-store',credentials:'same-origin',
             headers:{'X-WP-Nonce':cfg.nonce,'Content-Type':'application/json'},
@@ -216,9 +223,14 @@
         alertSummary();
         const [desk,holds] = await Promise.allSettled([api('clients'),api('reservations')]);
         const stats = box('po-grid'), agenda = box('po-card',el('h2','Next follow-ups'));
-        function metric(title,count,page) {
+        function metric(title,count,page,icon) {
             const a = link('',section(page),'po-card po-stat');
             a.append(el('small',title),el('strong',count));
+            const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+            const use=document.createElementNS(svg.namespaceURI,'use');
+            use.setAttribute('href',cfg.icons+'#po-i-'+icon);
+            svg.setAttribute('aria-hidden','true');svg.setAttribute('class','po-icon');
+            svg.append(use);a.append(svg);
             stats.append(a);
         }
         if (desk.value) {
@@ -228,8 +240,8 @@
             if (unread) agenda.append(link('Unread enquiries ('+unread+(unread===30?'+':'')+') →',section('clients'),'po-line'));
             if (review) agenda.append(link('Review possible duplicates ('+review+(review===20?'+':'')+') →',section('clients'),'po-line'));
             const count = fn=>reports.reduce((n,row)=>n+(fn(row.stage)?Number(row.total):0),0);
-            metric('Open leads',count(s=>!['Lost','Sold','Dormant'].includes(s)),'clients');
-            metric('Proposals',count(s=>s==='Proposal'),'reports');
+            metric('Open leads',count(s=>!['Lost','Sold','Dormant'].includes(s)),'clients','users');
+            metric('Proposals',count(s=>s==='Proposal'),'reports','tapu');
             for (const item of items.slice(0,5)) {
                 const row = link('',section('schedule'),'po-line');
                 row.append(el('strong',item.name),el('span',item.kind),el('time',date(item.due_at),item.due_at*1000<Date.now()?'po-error':''));
@@ -240,8 +252,8 @@
         } else agenda.append(el('p',desk.reason.message));
         if (holds.value) {
             const {active,manager} = holds.value;
-            metric(manager?'Team holds':'My holds',active.filter(r=>r.event==='held'&&(manager||r.own)).length,'reservations');
-            metric(manager?'Approved':'My approvals',active.filter(r=>r.event==='approved'&&(manager||r.own)).length,'reservations');
+            metric(manager?'Team holds':'My holds',active.filter(r=>r.event==='held'&&(manager||r.own)).length,'reservations','clock');
+            metric(manager?'Approved':'My approvals',active.filter(r=>r.event==='approved'&&(manager||r.own)).length,'reservations','shield-check');
         } else stats.append(el('p',holds.reason.message));
         panel.append(stats,agenda,el('h2','Start a viewing'));
         buildings();
@@ -368,13 +380,42 @@
         }
         panel.append(form,list);
     }
+    function identity(form,brand) {
+        const fonts=[['montserrat','Montserrat'],['system','System sans'],['serif','Georgia']];
+        const group=box('po-style-fields'),preview=box('po-sample',el('strong'),el('span','Open viewer →'));
+        const name=field(group,'Sales office name','name',brand.name);
+        field(group,'Logo URL (HTTPS, optional)','logo',brand.logo,'url');
+        field(group,'Login image URL (HTTPS, optional)','cover',brand.cover||'','url').required=false;
+        const colors={};
+        for (const [key,title,fallback] of [['accent','Primary colour','#002d72'],['secondary','Secondary colour','#0056b3'],['highlight','Highlight colour','#ffed00'],['background','Page background','#f7f7f7']]) {
+            colors[key]=field(group,title,key,brand[key]||fallback,'color');
+        }
+        const bodyFont=field(group,'Body font','font',brand.font||'montserrat','select',fonts);
+        const heading=field(group,'Heading font','heading',brand.heading||'montserrat','select',fonts);
+        const shape=field(group,'Buttons','shape',brand.shape||'pill','select',[['pill','Pera pill'],['rounded','Rounded']]);
+        field(group,'Default appearance','appearance',brand.appearance||'light','select',[['light','Light'],['dark','Dark'],['auto','System']]);
+        const font=value=>({montserrat:'PortalMontserrat,Arial,sans-serif',system:'system-ui,sans-serif',serif:'Georgia,serif'})[value];
+        function paint() {
+            const css=preview.style;
+            preview.firstChild.textContent=name.value;
+            for (const [key,input] of Object.entries(colors)) css.setProperty('--po-'+key,input.value);
+            const rgb=colors.accent.value.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+            const lum=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
+            css.setProperty('--po-on',lum>.179?'black':'white');
+            css.setProperty('--po-strong',lum>.16?'color-mix(in srgb,var(--po-accent) 40%,#001635)':'var(--po-accent)');
+            css.setProperty('--po-button-radius',shape.value==='pill'?'999px':'8px');
+            css.setProperty('--po-font',font(bodyFont.value));
+            css.setProperty('--po-heading',font(heading.value));
+        }
+        group.oninput=paint;paint();
+        form.append(preview,group);
+    }
     function settings() {
-        const form = el('form','','po-card');
-        field(form,'Sales office name','name',cfg.brand.name);
-        field(form,'Logo URL (HTTPS, optional)','logo',cfg.brand.logo,'url');
-        field(form,'Accent colour','accent',cfg.brand.accent,'color');
+        const form=el('form','','po-card');
+        identity(form,cfg.brand);
         save(form,'Save branding',async data=>{
             await api('office/settings',data);
+            try {localStorage.removeItem('po:mode');} catch (_) {}
             location.reload();
         });
         panel.append(form);
@@ -392,7 +433,7 @@
                 const run=async fn=>{
                     try {await fn();} catch(e) {message.textContent=e.message;message.scrollIntoView({block:'nearest'});}
                 };
-                await window.PeraModule({panel,cfg,message,el,box,field,button,edit,link,save,date,price,section,api,render,client,load,post,run});
+                await window.PeraModule({panel,cfg,message,el,box,field,button,edit,link,save,date,price,section,api,render,client,load,post,run,identity});
             } else await ({home:overview,buildings,inventory,plans,reservations,staff,settings,routing,responses})[cfg.page](ticket);
             if (ticket===serial || cfg.page==='inventory') message.textContent=note;
         } catch (e) {

@@ -72,6 +72,7 @@
     function reset(label) {
         serial++;
         clearTimeout(timer);
+        top.hidden = label === host.dataset.inline;
         title.textContent = label;
         notice.textContent = '';
         main.replaceChildren();
