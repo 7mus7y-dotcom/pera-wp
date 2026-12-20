@@ -2,48 +2,84 @@
 @font-face{font-family:PortalMontserrat;src:url("fonts/Montserrat-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:PortalMontserrat;src:url("fonts/Montserrat-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:PortalMontserrat;src:url("fonts/Montserrat-ExtraBold.woff2") format("woff2");font-weight:800;font-display:swap}
-body:is(.po-workspace,.pera-quote-public-page) {
+/* Shared by the office, public offers and embedded Portal fragments.
+   Keep host pages outside the palette, even when shortcodes render after body_class. */
+body:is(.po-workspace,.pera-quote-public-page),
+body:not(.po-workspace) :where(#pera-portal-root,.pera-portal-viewer-wrap,#pera-portal-hero,.pera-portal-landing,.pera-portal-page .portal-selector-card,[data-sales-desk]) {
+    --po-paper:white;
+    --po-black:black;
+    --po-deep:#001635;
+    --po-night:#06152b;
+    --po-overlay:#0004;
+    --po-backdrop:rgb(0 20 54 / 54%);
+    --po-glow:rgb(0 45 114 / 13%);
+    --po-plan-ink:#182b43;
+    --po-plan-muted:#94a3b8;
+    --po-plan-available:#86efac;
+    --po-plan-reserved:#fdba74;
+    --po-plan-sold:#fca5a5;
+    --po-plan-empty:#e5e7eb;
+    --po-plan-selected:#2563eb;
+    --po-stage-light:#486887;
+    --po-compass:#ffda7a;
+    --po-chart-available:#008453;
+    --po-chart-reserved:#d59609;
+    --po-chart-sold:#cd163f;
+    color-scheme:light;
     --po-font:PortalMontserrat,Arial,sans-serif;
     --po-heading:var(--po-font);
-    --po-accent:#002d72;
+    --po-default-accent:#002d72;
+    --po-accent:var(--brand,var(--po-default-accent));
     --po-secondary:#0056b3;
     --po-highlight:#ffed00;
     --po-background:#f7f7f7;
     --po-button-radius:999px;
     --po-strong:var(--po-accent);
-    --po-on:white;
-    --po-ink:#19283e;
-    --po-muted:#536174;
-    --po-link:var(--po-strong);
-    --po-line:#dee5ef;
-    --po-field:#b1bed1;
-    --po-shell:white;
-    --po-soft:color-mix(in srgb,var(--po-accent) 4%,white);
-    --po-tint:color-mix(in srgb,var(--po-accent) 8%,white);
-    --po-bg:color-mix(in srgb,var(--po-background) 85%,white);
-    --po-positive:#006c45;
-    --po-negative:#bd123b;
-    --po-warn:#905500;
-    --po-shadow:0 12px 36px rgb(0 45 114 / 6%);
+    --po-on:var(--brand-contrast,var(--po-paper));
+    --po-ink:light-dark(#19283e,#f1f5fb);
+    --po-muted:light-dark(#536174,#b1bfd1);
+    --po-link:light-dark(var(--po-strong),#a8ccff);
+    --po-line:light-dark(#dee5ef,#344662);
+    --po-field:light-dark(#b1bed1,#59708f);
+    --po-shell:light-dark(var(--po-paper),#16253a);
+    --po-soft:light-dark(color-mix(in srgb,var(--po-accent) 4%,var(--po-paper)),#1c304a);
+    --po-tint:light-dark(color-mix(in srgb,var(--po-accent) 8%,var(--po-paper)),#243e62);
+    --po-bg:light-dark(color-mix(in srgb,var(--po-background) 85%,var(--po-paper)),#0c1728);
+    --po-positive:light-dark(#006c45,#74dfb1);
+    --po-negative:light-dark(#bd123b,#ff94ad);
+    --po-warn:light-dark(#905500,#ffd381);
+    --po-shadow:0 12px 36px light-dark(rgb(0 45 114 / 6%),var(--po-overlay));
+    --po-action:light-dark(var(--po-accent),var(--po-link));
+    --po-action-text:light-dark(var(--po-on),var(--po-night));
+    --po-lane:light-dark(var(--po-secondary),var(--po-warn));
     --po-nav:color-mix(in srgb,var(--po-strong) 86%,#00132c);
-    --po-focus:var(--po-secondary);
+    --po-focus:light-dark(var(--po-secondary),#93c5fd);
     --po-radius:16px;
     --po-gap:clamp(14px,1.5vw,22px);
+    --po-warning-bg:color-mix(in srgb,var(--po-warn) 12%,var(--po-shell));
+    --po-warning-line:color-mix(in srgb,var(--po-warn) 55%,var(--po-shell));
+}
+body:is(.po-workspace,.pera-quote-public-page) {
+    --po-accent:var(--po-default-accent);--po-on:var(--po-paper);
     --pera-portal-brand:var(--po-accent);
     --pera-portal-brand-contrast:var(--po-on);
-    margin:0; padding:0; color-scheme:light;
+    margin:0; padding:0;
     background:var(--po-bg);color:var(--po-ink);
     font:400 15px/1.55 var(--po-font);
     text-transform:none;letter-spacing:normal;
     -webkit-font-smoothing:antialiased;
 }
-html[data-po-mode=dark] body.po-workspace {
-    color-scheme:dark;
-    --po-ink:#f1f5fb;--po-muted:#b1bfd1;--po-link:#a8ccff;
-    --po-line:#344662;--po-field:#59708f;--po-shell:#16253a;
-    --po-soft:#1c304a;--po-tint:#243e62;--po-bg:#0c1728;
-    --po-positive:#74dfb1;--po-negative:#ff94ad;--po-warn:#ffd381;
-    --po-shadow:0 14px 32px #0002;--po-focus:#93c5fd;
+/* Device preference is the fallback. Explicit host choices apply only to embeds. */
+@media screen {
+    body.pera-quote-public-page,
+    body:not(.po-workspace) :where(.pera-portal-viewer-wrap,#pera-portal-root,.pera-portal-landing,.pera-portal-page .portal-selector-card,[data-sales-desk],#pera-portal-hero) {
+        color-scheme:light dark;
+    }
+    :is(html[data-theme=dark] body,body[data-theme=dark],body.dark,body.is-dark):not(.po-workspace)
+    :where(.pera-portal-viewer-wrap,#pera-portal-root,.pera-portal-landing,.pera-portal-page .portal-selector-card,[data-sales-desk],#pera-portal-hero) {color-scheme:dark}
+    :is(html[data-theme=light] body,body[data-theme=light],body.light,body.is-light):not(.po-workspace)
+    :where(.pera-portal-viewer-wrap,#pera-portal-root,.pera-portal-landing,.pera-portal-page .portal-selector-card,[data-sales-desk],#pera-portal-hero) {color-scheme:light}
+    html[data-po-mode=dark] body.po-workspace {color-scheme:dark}
 }
 :is(.po-frame,.po-login,.pera-quote-page),:is(.po-frame,.po-login,.pera-quote-page) * {box-sizing:border-box}
 .po-workspace :is(.po-frame,.po-login) :focus-visible {outline:3px solid var(--po-focus);outline-offset:3px}

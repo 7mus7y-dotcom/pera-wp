@@ -98,6 +98,16 @@ function pera_portal_get_asset_version($asset)
     return pera_portal_get_dist_asset_version($asset);
 }
 
+function pera_portal_register_identity_style()
+{
+    wp_register_style(
+        'pera-identity',
+        pera_portal_get_dist_asset_url('identity.css'),
+        [],
+        pera_portal_get_asset_version('identity.css')
+    );
+}
+
 function pera_portal_enqueue_assets()
 {
     $portal_page = sanitize_key((string) get_query_var('pera_portal_page'));
@@ -133,6 +143,7 @@ function pera_portal_enqueue_assets()
 
             $probe = pera_portal_get_shortcode_probe(true);
             if (!empty($probe['has_shortcode_matched'])) {
+                $GLOBALS['pera_portal_is_page'] = true;
                 $GLOBALS['pera_portal_enqueue_assets'] = true;
                 $GLOBALS['pera_portal_enqueue_compat'] = true;
             }
@@ -151,6 +162,7 @@ function pera_portal_enqueue_assets()
     static $did_localize = false;
 
     if (!$did_register) {
+        pera_portal_register_identity_style();
         $portal_css_asset = 'portal-viewer.css';
         $portal_compat_css_asset = 'portal-compat.css';
         $portal_js_asset = 'portal-viewer.js';
@@ -166,14 +178,14 @@ function pera_portal_enqueue_assets()
         wp_register_style(
             'pera-portal-viewer',
             pera_portal_get_dist_asset_url($portal_css_asset),
-            [],
+            ['pera-identity'],
             $portal_css_version
         );
 
         wp_register_style(
             'pera-portal-compat',
             pera_portal_get_dist_asset_url($portal_compat_css_asset),
-            [],
+            ['pera-identity'],
             $portal_compat_css_version
         );
 
@@ -355,13 +367,14 @@ function pera_portal_enqueue_admin_assets($hook)
         return;
     }
 
+    pera_portal_register_identity_style();
     $portal_css_asset = 'portal-viewer.css';
     $portal_js_asset = 'portal-viewer.js';
 
     wp_register_style(
         'pera-portal-viewer',
         pera_portal_get_dist_asset_url($portal_css_asset),
-        [],
+        ['pera-identity'],
         pera_portal_get_asset_version($portal_css_asset)
     );
 

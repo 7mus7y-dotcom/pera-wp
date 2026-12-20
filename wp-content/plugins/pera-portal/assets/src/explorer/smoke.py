@@ -7,7 +7,7 @@ s=s[s.index('<section'):]
 s=re.sub(r'<\?php echo esc_url\(add_query_arg.*?\?>','/portal-3d.js',s)
 s=re.sub(r"<\?php echo esc_html__\('([^']*)'.*?\?>",r'\1',s)
 s=re.sub(r'<\?php.*?\?>','',s)
-html="""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/portal-viewer.css"><link rel="stylesheet" href="/portal-compat.css"><script>window.PeraPortalConfig={building_id:1,floor_id:3,rest_url:'/api/',shortlist_scope:'1-7',reservations:true,buildings:[{id:1,title:'North'},{id:2,title:'South'}]}</script>"""+s+'<script src="/portal-viewer.js"></script>'
+html="""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/identity.css"><link rel="stylesheet" href="/portal-viewer.css"><link rel="stylesheet" href="/portal-compat.css"><script>window.PeraPortalConfig={building_id:1,floor_id:3,rest_url:'/api/',shortlist_scope:'1-7',reservations:true,buildings:[{id:1,title:'North'},{id:2,title:'South'}]}</script>"""+s+'<script src="/portal-viewer.js"></script>'
 def units_for(f):
  return [dict(id=int(f)*10+i+1,unit_code='A'+str(f)+str(i),price=5000+i*1000,status=status,
               floor_id=int(f),floor_number=str(f),slot=i,currency='USD',bedrooms='3' if i==0 else '2',

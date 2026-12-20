@@ -127,7 +127,8 @@ function pera_desk_assets()
     static $loaded = false;
     if ($loaded || !pera_portal_current_user_can_access()) return;
     $loaded = true;
-    wp_enqueue_style('pera-sales-desk',pera_portal_get_dist_asset_url('desk.css'),[],pera_portal_get_asset_version('desk.css'));
+    pera_portal_register_identity_style();
+    wp_enqueue_style('pera-sales-desk',pera_portal_get_dist_asset_url('desk.css'),['pera-identity'],pera_portal_get_asset_version('desk.css'));
     wp_enqueue_script('pera-sales-desk',pera_portal_get_dist_asset_url('desk.js'),[],pera_portal_get_asset_version('desk.js'),true);
     $advisors = [];
     if (pera_desk_manager()) {

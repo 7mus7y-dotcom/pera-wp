@@ -2,21 +2,22 @@
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
     gap: 1rem;
-    --portal-bg: #f3f4f6;
-    --portal-surface: #ffffff;
-    --portal-surface-2: #f8fafc;
-    --portal-border: #d5d9dd;
-    --portal-text: #111827;
-    --portal-text-muted: #4b5563;
-    --portal-link: #1d4ed8;
-    --portal-accent: #1f2937;
-    --portal-focus: rgba(37, 99, 235, 0.36);
-    --portal-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+    --portal-bg:var(--po-bg);
+    background:var(--portal-bg);
+    --portal-surface: var(--po-shell);
+    --portal-surface-2: var(--po-soft);
+    --portal-border: var(--po-line);
+    --portal-text: var(--po-ink);
+    --portal-text-muted: var(--po-muted);
+    --portal-link: var(--po-link);
+    --portal-accent: var(--po-action);
+    --portal-focus: var(--po-focus);
+    --portal-shadow: var(--po-shadow);
     color: var(--portal-text);
 }
 
-body.pera-portal-page .pera-portal-viewer-wrap {
-    background: var(--portal-bg);
+body:not(.po-workspace) .pera-portal-viewer-wrap {
+    background: var(--po-bg);color:var(--po-ink);
 }
 
 
@@ -69,21 +70,12 @@ body.pera-portal-page .pera-portal-viewer-wrap {
     margin: 0 0 12px;
     padding: 10px 12px;
     border-radius: 8px;
-    border: 1px solid #f59e0b;
-    background: #fffbeb;
-    color: #92400e;
+    border: 1px solid var(--po-warning-line);
+    background: var(--po-warning-bg);
+    color: var(--po-warn);
     font-size: 14px;
 }
 
-
-html[data-theme="dark"] body.pera-portal-page #pera-portal-root .pera-portal-svg-warning,
-body[data-theme="dark"].pera-portal-page #pera-portal-root .pera-portal-svg-warning,
-body.dark.pera-portal-page #pera-portal-root .pera-portal-svg-warning,
-body.is-dark.pera-portal-page #pera-portal-root .pera-portal-svg-warning {
-    border-color: #b45309;
-    background: rgba(120, 53, 15, 0.24);
-    color: #fcd34d;
-}
 
 .pera-portal-legend,
 .pera-portal-filters,
@@ -115,15 +107,15 @@ body.is-dark.pera-portal-page #pera-portal-root .pera-portal-svg-warning {
 }
 
 .pera-portal-legend__swatch--available {
-    border-color: #15803d;
+    border-color: var(--po-chart-available);
 }
 
 .pera-portal-legend__swatch--reserved {
-    border-color: #a16207;
+    border-color: var(--po-chart-reserved);
 }
 
 .pera-portal-legend__swatch--sold {
-    border-color: #b91c1c;
+    border-color: var(--po-chart-sold);
 }
 
 .pera-portal-filter-pill {
@@ -152,24 +144,24 @@ body.is-dark.pera-portal-page #pera-portal-root .pera-portal-svg-warning {
 }
 
 .status-available {
-    stroke: #15803d;
+    stroke: var(--po-chart-available);
     stroke-width: 2;
 }
 
 .status-reserved {
-    stroke: #a16207;
+    stroke: var(--po-chart-reserved);
     stroke-width: 2;
     opacity: 0.9;
 }
 
 .status-sold {
-    stroke: #b91c1c;
+    stroke: var(--po-chart-sold);
     stroke-width: 2;
     opacity: 0.65;
 }
 
 .unit.is-selected {
-    stroke: #2563eb;
+    stroke: var(--po-plan-selected);
     stroke-width: 3;
     opacity: 1;
 }
@@ -185,7 +177,7 @@ body.is-dark.pera-portal-page #pera-portal-root .pera-portal-svg-warning {
     }
 }
 
-body.pera-portal-page .page-header {
+body.po-workspace.pera-portal-page .page-header {
     display: none;
 }
 
@@ -236,22 +228,13 @@ body.pera-portal-page .page-header {
     background: var(--portal-surface);
 }
 
-.pera-portal-unit-card__status--available {
-    color: #166534;
-    border-color: color-mix(in srgb, #166534 35%, var(--portal-border));
-    background: color-mix(in srgb, #166534 12%, var(--portal-surface));
-}
-
-.pera-portal-unit-card__status--reserved {
-    color: #92400e;
-    border-color: color-mix(in srgb, #92400e 35%, var(--portal-border));
-    background: color-mix(in srgb, #92400e 12%, var(--portal-surface));
-}
-
-.pera-portal-unit-card__status--sold {
-    color: #991b1b;
-    border-color: color-mix(in srgb, #991b1b 35%, var(--portal-border));
-    background: color-mix(in srgb, #991b1b 12%, var(--portal-surface));
+.pera-portal-unit-card__status--available {--status-tone:var(--po-positive)}
+.pera-portal-unit-card__status--reserved {--status-tone:var(--po-warn)}
+.pera-portal-unit-card__status--sold {--status-tone:var(--po-negative)}
+.pera-portal-unit-card__status:is(.pera-portal-unit-card__status--available,.pera-portal-unit-card__status--reserved,.pera-portal-unit-card__status--sold) {
+    color:var(--status-tone);
+    border-color:color-mix(in srgb,var(--status-tone) 40%,var(--portal-border));
+    background:color-mix(in srgb,var(--status-tone) 10%,var(--portal-surface));
 }
 
 .pera-portal-unit-card__price {
@@ -469,7 +452,7 @@ body.pera-portal-page .page-header {
 }
 
 .pera-portal-panel--svg svg .unit.is-selected {
-  stroke: #2563eb !important;
+  stroke: var(--po-plan-selected) !important;
   stroke-width: 4 !important;
   fill-opacity: 0.85 !important;
   stroke-dasharray: none;
@@ -486,7 +469,7 @@ body.pera-portal-page .page-header {
 .pera-portal-panel--svg svg .unit.status-available circle,
 .pera-portal-panel--svg svg .unit.status-available ellipse,
 .pera-portal-panel--svg svg .unit.status-available polyline {
-  fill: #86efac !important;
+  fill: var(--po-plan-available) !important;
   fill-opacity: 0.45 !important;
 }
 
@@ -499,7 +482,7 @@ body.pera-portal-page .page-header {
 .pera-portal-panel--svg svg .unit.status-reserved circle,
 .pera-portal-panel--svg svg .unit.status-reserved ellipse,
 .pera-portal-panel--svg svg .unit.status-reserved polyline {
-  fill: #fdba74 !important;
+  fill: var(--po-plan-reserved) !important;
   fill-opacity: 0.45 !important;
 }
 
@@ -512,7 +495,7 @@ body.pera-portal-page .page-header {
 .pera-portal-panel--svg svg .unit.status-sold circle,
 .pera-portal-panel--svg svg .unit.status-sold ellipse,
 .pera-portal-panel--svg svg .unit.status-sold polyline {
-  fill: #fca5a5 !important;
+  fill: var(--po-plan-sold) !important;
   fill-opacity: 0.45 !important;
 }
 
@@ -604,7 +587,7 @@ body.pera-portal-page .page-header {
 .pera-portal-colormode-btn.is-active {
   background: var(--portal-accent);
   border-color: var(--portal-accent);
-  color: #ffffff;
+  color: var(--po-action-text);
 }
 
 .pera-portal-shortlistbar {
@@ -646,8 +629,8 @@ body.pera-portal-page .page-header {
 .pera-portal-tooltip {
   position: fixed;
   z-index: 9999;
-  background: rgba(15, 23, 42, 0.94);
-  color: #f8fafc;
+  background: var(--po-night);
+  color: var(--po-paper);
   border-radius: 6px;
   padding: 8px 10px;
   font-size: 12px;
@@ -663,7 +646,7 @@ body.pera-portal-page .page-header {
 #pera-portal-root.is-color-price .pera-portal-panel--svg svg .unit circle,
 #pera-portal-root.is-color-price .pera-portal-panel--svg svg .unit ellipse,
 #pera-portal-root.is-color-price .pera-portal-panel--svg svg .unit polyline {
-  fill: var(--unit-heat-fill, #e5e7eb) !important;
+  fill: var(--unit-heat-fill, var(--po-plan-empty)) !important;
   fill-opacity: var(--unit-heat-opacity, 0.35) !important;
 }
 
@@ -785,7 +768,7 @@ body.pera-portal-page .page-header {
   background: color-mix(in srgb, var(--portal-accent) 14%, var(--portal-surface));
   color: var(--portal-text);
   border-color: color-mix(in srgb, var(--portal-accent) 36%, var(--portal-border));
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 2px var(--po-glow);
 }
 
 .pera-portal-iconbtn:active {
@@ -808,7 +791,7 @@ body.pera-portal-page .page-header {
   line-height: 1.4;
   color: var(--portal-text);
   background: var(--portal-surface-2);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 4px 14px var(--po-glow);
   white-space: nowrap;
 }
 
@@ -899,55 +882,6 @@ body.pera-portal-page .page-header {
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  body.pera-portal-page:not(.po-workspace) #pera-portal-root {
-    --portal-bg: #0f141c;
-    --portal-surface: #161d28;
-    --portal-surface-2: #1b2431;
-    --portal-border: #2c3645;
-    --portal-text: #e5e7eb;
-    --portal-text-muted: #9ca3af;
-    --portal-link: #93c5fd;
-    --portal-accent: #334155;
-    --portal-focus: rgba(147, 197, 253, 0.45);
-    --portal-shadow: 0 14px 30px rgba(2, 6, 23, 0.46);
-  }
-
-  body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-tooltip {
-    background: rgba(2, 6, 23, 0.95);
-    color: var(--portal-text);
-  }
-
-  body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-compare__table tbody tr:hover {
-    background: #253246;
-  }
-}
-
-html[data-theme="dark"] body.pera-portal-page:not(.po-workspace) #pera-portal-root,
-body[data-theme="dark"].pera-portal-page:not(.po-workspace) #pera-portal-root,
-body.dark.pera-portal-page:not(.po-workspace) #pera-portal-root,
-body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root {
-  --portal-bg: #0f141c;
-  --portal-surface: #161d28;
-  --portal-surface-2: #1b2431;
-  --portal-border: #2c3645;
-  --portal-text: #e5e7eb;
-  --portal-text-muted: #9ca3af;
-  --portal-link: #93c5fd;
-  --portal-accent: #334155;
-  --portal-focus: rgba(147, 197, 253, 0.45);
-  --portal-shadow: 0 14px 30px rgba(2, 6, 23, 0.46);
-}
-
-html[data-theme="dark"] body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-tooltip,
-body[data-theme="dark"].pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-tooltip,
-body.dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-tooltip,
-body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-tooltip {
-  background: rgba(2, 6, 23, 0.95);
-  color: var(--portal-text);
-}
-
-
 .portal-print-scope {
     display: contents;
 }
@@ -973,8 +907,8 @@ body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-
         top: 0 !important;
         width: 100% !important;
         display: block !important;
-        background: #fff !important;
-        color: #000 !important;
+        background: var(--po-paper) !important;
+        color: var(--po-black) !important;
         padding: 0 !important;
         margin: 0 !important;
     }
@@ -1029,21 +963,21 @@ body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-
         text-shadow: none !important;
         filter: none !important;
         background: transparent !important;
-        color: #000 !important;
+        color: var(--po-black) !important;
     }
 
     #portal-print-scope select,
     #portal-print-scope option,
     #portal-print-scope .pera-portal-unit-card,
     #portal-print-scope .pera-portal-unit-plan {
-        background: #fff !important;
+        background: var(--po-paper) !important;
     }
 
     html,
     body {
         height: auto !important;
         overflow: visible !important;
-        background: #fff !important;
+        background: var(--po-paper) !important;
     }
 }
 
@@ -1197,186 +1131,11 @@ body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-
     }
 }
 
-/* Dark mode polish refinements */
-@media (prefers-color-scheme: dark) {
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-panel,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-summary,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-compare,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-topbar {
-        border-color: color-mix(in srgb, var(--portal-border) 88%, #64748b 12%);
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-panel--svg {
-        background: linear-gradient(180deg, color-mix(in srgb, var(--portal-surface-2) 84%, #0b1220 16%) 0%, var(--portal-surface) 100%);
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-legend__item,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-counts,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-floorbar label,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-shortlistbar,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-unit-card__type,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-unit-card__eyebrow,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-unit-plan__context {
-        color: color-mix(in srgb, var(--portal-text-muted) 72%, #e2e8f0 28%);
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-filter-pill {
-        border-color: color-mix(in srgb, var(--portal-border) 76%, #94a3b8 24%);
-        background: color-mix(in srgb, var(--portal-surface-2) 82%, #0f172a 18%);
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-filter-pill input {
-        accent-color: #60a5fa;
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-filter-pill:hover {
-        border-color: color-mix(in srgb, var(--portal-accent) 52%, var(--portal-border));
-        background: color-mix(in srgb, var(--portal-accent) 20%, var(--portal-surface-2));
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-filter-pill:focus-within {
-        box-shadow: 0 0 0 2px color-mix(in srgb, var(--portal-focus) 82%, transparent);
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-panel--svg svg {
-        background: color-mix(in srgb, var(--portal-surface-2) 78%, #0b1220 22%);
-        border-radius: 8px;
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-panel--svg svg .unit:hover {
-        filter: brightness(1.12) saturate(1.06);
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-panel--svg svg .unit.is-selected,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .unit.is-selected {
-        stroke: #60a5fa !important;
-        filter: brightness(1.08) drop-shadow(0 0 4px rgba(96, 165, 250, 0.45));
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-unit-card,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-unit-plan,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-unit-plan__preview,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-plan-state,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-unit-plan__empty,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-quote-box {
-        border-color: color-mix(in srgb, var(--portal-border) 82%, #94a3b8 18%);
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-unit-card__facts,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-unit-card__status,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-floor-select,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-quote-form input,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-quote-form textarea {
-        background: color-mix(in srgb, var(--portal-surface) 70%, #0b1220 30%);
-        border-color: color-mix(in srgb, var(--portal-border) 74%, #94a3b8 26%);
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-unit-card__price {
-        border-top-color: color-mix(in srgb, var(--portal-border) 80%, #94a3b8 20%);
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-compare__table th,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-compare__table td {
-        border-bottom-color: color-mix(in srgb, var(--portal-border) 78%, #94a3b8 22%);
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-compare__table tbody tr:hover {
-        background: color-mix(in srgb, var(--portal-accent) 30%, var(--portal-surface-2));
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-compare__remove,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-shortlistclear,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-iconbtn {
-        border-color: color-mix(in srgb, var(--portal-border) 74%, #94a3b8 26%);
-        color: color-mix(in srgb, var(--portal-text) 82%, #ffffff 18%);
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-compare__remove:hover,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-shortlistclear:hover,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-iconbtn:hover {
-        border-color: color-mix(in srgb, var(--portal-accent) 62%, #93c5fd 38%);
-        background: color-mix(in srgb, var(--portal-accent) 30%, var(--portal-surface));
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-iconbtn:active {
-        background: color-mix(in srgb, var(--portal-accent) 44%, var(--portal-surface));
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-tooltip,
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-share-toast {
-        border: 1px solid color-mix(in srgb, var(--portal-border) 72%, #94a3b8 28%);
-        box-shadow: 0 10px 24px rgba(2, 6, 23, 0.45);
-    }
-
-    body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-share-toast {
-        background: color-mix(in srgb, var(--portal-surface-2) 78%, #0b1220 22%);
-        color: color-mix(in srgb, var(--portal-text) 88%, #ffffff 12%);
-    }
+/* The plan artwork uses a stable paper colour in either appearance. */
+#pera-portal-root .pera-portal-svg-placeholder svg {
+    background:var(--po-paper);color:var(--po-plan-ink);color-scheme:light;
 }
-
-html[data-theme="dark"] body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-panel,
-html[data-theme="dark"] body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-summary,
-html[data-theme="dark"] body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-compare,
-html[data-theme="dark"] body.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-topbar,
-body[data-theme="dark"].pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-panel,
-body[data-theme="dark"].pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-summary,
-body[data-theme="dark"].pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-compare,
-body[data-theme="dark"].pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-topbar,
-body.dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-panel,
-body.dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-summary,
-body.dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-compare,
-body.dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-topbar,
-body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-panel,
-body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-summary,
-body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-compare,
-body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-topbar {
-    border-color: color-mix(in srgb, var(--portal-border) 88%, #64748b 12%);
-}
-
-:is(html[data-theme="dark"] body.pera-portal-page:not(.po-workspace), body[data-theme="dark"].pera-portal-page:not(.po-workspace), body.dark.pera-portal-page:not(.po-workspace), body.is-dark.pera-portal-page:not(.po-workspace)) #pera-portal-root .pera-portal-panel--svg {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--portal-surface-2) 84%, #0b1220 16%) 0%, var(--portal-surface) 100%);
-}
-
-:is(html[data-theme="dark"] body.pera-portal-page:not(.po-workspace), body[data-theme="dark"].pera-portal-page:not(.po-workspace), body.dark.pera-portal-page:not(.po-workspace), body.is-dark.pera-portal-page:not(.po-workspace)) #pera-portal-root .pera-portal-filter-pill {
-    border-color: color-mix(in srgb, var(--portal-border) 76%, #94a3b8 24%);
-    background: color-mix(in srgb, var(--portal-surface-2) 82%, #0f172a 18%);
-}
-
-:is(html[data-theme="dark"] body.pera-portal-page:not(.po-workspace), body[data-theme="dark"].pera-portal-page:not(.po-workspace), body.dark.pera-portal-page:not(.po-workspace), body.is-dark.pera-portal-page:not(.po-workspace)) #pera-portal-root .pera-portal-filter-pill:hover {
-    border-color: color-mix(in srgb, var(--portal-accent) 52%, var(--portal-border));
-    background: color-mix(in srgb, var(--portal-accent) 20%, var(--portal-surface-2));
-}
-
-:is(html[data-theme="dark"] body.pera-portal-page:not(.po-workspace), body[data-theme="dark"].pera-portal-page:not(.po-workspace), body.dark.pera-portal-page:not(.po-workspace), body.is-dark.pera-portal-page:not(.po-workspace)) #pera-portal-root .pera-portal-filter-pill:focus-within {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--portal-focus) 82%, transparent);
-}
-
-:is(html[data-theme="dark"] body.pera-portal-page:not(.po-workspace), body[data-theme="dark"].pera-portal-page:not(.po-workspace), body.dark.pera-portal-page:not(.po-workspace), body.is-dark.pera-portal-page:not(.po-workspace)) #pera-portal-root .pera-portal-panel--svg svg {
-    background: color-mix(in srgb, var(--portal-surface-2) 78%, #0b1220 22%);
-    border-radius: 8px;
-}
-
-:is(html[data-theme="dark"] body.pera-portal-page:not(.po-workspace), body[data-theme="dark"].pera-portal-page:not(.po-workspace), body.dark.pera-portal-page:not(.po-workspace), body.is-dark.pera-portal-page:not(.po-workspace)) #pera-portal-root .pera-portal-panel--svg svg .unit:hover {
-    filter: brightness(1.12) saturate(1.06);
-}
-
-:is(html[data-theme="dark"] body.pera-portal-page:not(.po-workspace), body[data-theme="dark"].pera-portal-page:not(.po-workspace), body.dark.pera-portal-page:not(.po-workspace), body.is-dark.pera-portal-page:not(.po-workspace)) #pera-portal-root .unit.is-selected {
-    stroke: #60a5fa !important;
-    filter: brightness(1.08) drop-shadow(0 0 4px rgba(96, 165, 250, 0.45));
-}
-
-:is(html[data-theme="dark"] body.pera-portal-page:not(.po-workspace), body[data-theme="dark"].pera-portal-page:not(.po-workspace), body.dark.pera-portal-page:not(.po-workspace), body.is-dark.pera-portal-page:not(.po-workspace)) #pera-portal-root .pera-portal-quote-form input,
-:is(html[data-theme="dark"] body.pera-portal-page:not(.po-workspace), body[data-theme="dark"].pera-portal-page:not(.po-workspace), body.dark.pera-portal-page:not(.po-workspace), body.is-dark.pera-portal-page:not(.po-workspace)) #pera-portal-root .pera-portal-quote-form textarea {
-    background: color-mix(in srgb, var(--portal-surface) 70%, #0b1220 30%);
-    border-color: color-mix(in srgb, var(--portal-border) 74%, #94a3b8 26%);
-}
-
-:is(html[data-theme="dark"] body.pera-portal-page:not(.po-workspace), body[data-theme="dark"].pera-portal-page:not(.po-workspace), body.dark.pera-portal-page:not(.po-workspace), body.is-dark.pera-portal-page:not(.po-workspace)) #pera-portal-root .pera-portal-share-toast {
-    border: 1px solid color-mix(in srgb, var(--portal-border) 72%, #94a3b8 28%);
-    background: color-mix(in srgb, var(--portal-surface-2) 78%, #0b1220 22%);
-    color: color-mix(in srgb, var(--portal-text) 88%, #ffffff 12%);
-    box-shadow: 0 10px 24px rgba(2, 6, 23, 0.45);
-}
+#pera-portal-root .pera-portal-filter-pill:focus-within {outline:2px solid var(--po-focus)}
 
 /* Pera 3D explorer */
 #pera-portal-root :is(.pp3-switch,.pp3,.pp3 button)[hidden] {display:none!important}
@@ -1385,22 +1144,22 @@ body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-
 }
 #pera-portal-root .pp3-switch {margin:.8rem 0}
 #pera-portal-root :is(.pp3-switch button,.pp3 button,.pp3 select) {
-  background:#fff; color:#18364b; font:inherit; font-size:.85rem; line-height:1.25;
-  border:1px solid #cad6de; border-radius:1.5rem; cursor:pointer; padding:.65rem .9rem; width:auto;
+  background:var(--po-soft); color:var(--po-ink); font:inherit; font-size:.85rem; line-height:1.25;
+  border:1px solid var(--po-field); border-radius:1.5rem; cursor:pointer; padding:.65rem .9rem; width:auto;
 }
 #pera-portal-root :is(.pp3-switch,.pp3) button:is([aria-pressed=true],:hover:not(:disabled)) {
-  background:#173a51; color:white;
+  background:var(--po-action); color:var(--po-action-text);
 }
 #pera-portal-root :is(.pp3-switch,.pp3) button:disabled {opacity:.5;cursor:default}
 #pera-portal-root .pp3-stage {
   position:relative; border-radius:14px; overflow:hidden;
-  background:radial-gradient(ellipse at 50% 75%,#446275,#122b40 85%);
+  background:radial-gradient(ellipse at 50% 75%,var(--po-stage-light),var(--po-night) 85%);
 }
 #pera-portal-root .pp3 canvas {display:block; width:100%; height:clamp(300px,48vh,560px)}
 #pera-portal-root .pp3 [data-reset] {position:absolute; top:12px; right:12px}
-#pera-portal-root .pp3 [data-tip] {position:absolute; bottom:12px; left:16px; color:white;pointer-events:none}
+#pera-portal-root .pp3 [data-tip] {position:absolute; bottom:12px; left:16px; color:var(--po-paper);pointer-events:none}
 #pera-portal-root .pp3-tools {margin:1rem 0;font-size:.85rem}
-#pera-portal-root .pp3 input {width:100px;accent-color:#173a51}
+#pera-portal-root .pp3 input {width:100px;accent-color:var(--po-action)}
 #pera-portal-root .pp3 p {font-size:.83rem;margin:.45rem 0}
 #pera-portal-root .pp3 [data-units] {margin-top:.85rem}
 #pera-portal-root .pp3 [data-units] button::before {
@@ -1417,9 +1176,9 @@ body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-
 /* Mirror the property archive toolbar and field styles within the Portal only. */
 #pera-portal-root .pp-find {
     grid-column:1/-1; min-width:0;
-    background:var(--bg,var(--portal-surface)); color:var(--text,var(--portal-text));
+    background:var(--portal-surface); color:var(--portal-text);
     padding:clamp(12px,2vw,22px); font-size:.9rem;
-    border:1px solid var(--border-neutral-soft,var(--portal-border));
+    border:1px solid var(--portal-border);
     border-radius:var(--radius-xl,18px);
 }
 #pera-portal-root .pp-find [hidden], #pera-portal-root .pp-find[hidden] {display:none!important}
@@ -1434,14 +1193,14 @@ body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-
 .pp-find legend {padding:0;margin-bottom:6px;float:none;width:auto}
 #pera-portal-root .pp-find :is(input:not([type=checkbox]),select,button) {
     box-sizing:border-box; width:100%; min-width:0; min-height:42px; margin:0;
-    border-radius:var(--radius-sm,8px); border:1px solid var(--border-neutral-soft,var(--portal-border));
+    border-radius:var(--radius-sm,8px); border:1px solid var(--portal-border);
     background:var(--portal-surface); color:inherit; font:inherit; font-size:.9rem;
     font-weight:400; padding:8px 10px; text-transform:none; letter-spacing:normal;
 }
 #pera-portal-root .pp-find label :is(input:not([type=checkbox]),select) {display:block;margin-top:6px}
 #pera-portal-root .pp-find button {width:auto;cursor:pointer;font-weight:600}
 #pera-portal-root .pp-find :is([data-expand],[data-list],button:hover) {
-    background:var(--pera-portal-brand,#002d72);color:var(--pera-portal-brand-contrast,#fff);
+    background:var(--po-action);color:var(--po-action-text);
 }
 .pp-find :focus-visible {outline:3px solid var(--portal-focus);outline-offset:2px}
 .pp-find-bar {display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px}
@@ -1482,10 +1241,10 @@ body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-
 #pera-portal-root :is([data-save-id],[data-jump],.pp-buildings select,.pp-buildings button,.pera-portal-compare button) {
   min-height:40px; font-size:.86rem; font-weight:600; padding:.5rem .8rem; cursor:pointer;
   background:var(--portal-surface);color:var(--portal-text);border-radius:var(--radius-sm,8px);
-  border:1px solid var(--border-neutral-soft,var(--portal-border));
+  border:1px solid var(--portal-border);
 }
 #pera-portal-root :is([data-save-id][aria-pressed=true],[data-jump]:enabled,.pera-portal-compare button:hover) {
-  background:var(--pera-portal-brand,#002d72);color:var(--pera-portal-brand-contrast,#fff);
+  background:var(--po-action);color:var(--po-action-text);
 }
 #pera-portal-root [data-jump]:disabled {opacity:.55;cursor:default}
 #pera-portal-root .pp-result {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem}
@@ -1529,11 +1288,8 @@ body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-
 #pera-portal-root .pp-payment details {max-height:220px;overflow:auto}
 #pera-portal-root .pp-offers button {
     display:block;width:100%;cursor:pointer;margin-top:8px;min-height:40px;
-    border:1px solid var(--pera-portal-brand,#002d72);color:var(--portal-text);
+    border:1px solid var(--po-action);color:var(--portal-text);
     font:inherit;font-weight:600;background:var(--portal-surface);border-radius:8px;
-}
-#pera-portal-root .pp-offers button[aria-pressed=true] {
-    background:var(--pera-portal-brand,#002d72);color:var(--pera-portal-brand-contrast,#fff);
 }
 #pera-portal-root .pera-portal-quote-form button:disabled {opacity:.55;cursor:default}
 #pera-portal-root .pera-portal-quote-form :is(label,input,textarea) {min-width:0;box-sizing:border-box;width:100%}
@@ -1557,7 +1313,7 @@ body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-
 #pera-portal-root [data-bookings] button {text-align:left;cursor:pointer}
 #pera-portal-root [data-booking-panel] button {cursor:pointer;font-weight:600}
 #pera-portal-root :is([data-booking-action=hold],[data-booking-action=approve]) {
-    background:var(--pera-portal-brand,#002d72);color:var(--pera-portal-brand-contrast,#fff);
+    background:var(--po-action);color:var(--po-action-text);
 }
 #pera-portal-root [data-booking-panel] button:disabled {opacity:.55}
 #pera-portal-root [data-booking-panel] [role=status]:empty {display:none}
@@ -1568,38 +1324,34 @@ body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-
     border-radius:12px;padding:12px;margin:12px 0;font-size:.9rem;
 }
 #pera-portal-root [data-unit-study] img {display:block;width:100%;height:auto;max-height:380px;object-fit:contain;margin:10px 0}
-#pera-portal-root [data-unit-study] a {display:block;padding:10px 0;font-weight:600;color:var(--pera-portal-brand,#176447)}
+#pera-portal-root [data-unit-study] a {display:block;padding:10px 0;font-weight:600;color:var(--po-link)}
 #pera-portal-root [data-unit-study][hidden] {display:none!important}
 #pera-portal-root .pera-portal-unit-plan__preview {position:relative}
 #pera-portal-root .pera-portal-unit-plan__preview img {display:block;max-height:none}
 #pera-portal-root .pera-portal-unit-plan__preview button {
-    position:absolute;transform:translate(-50%,-50%);border:2px solid white;
-    border-radius:50%;padding:0;width:28px;height:28px;cursor:pointer;background:#143b42;color:white;
+    position:absolute;transform:translate(-50%,-50%);border:2px solid var(--po-paper);
+    border-radius:50%;padding:0;width:28px;height:28px;cursor:pointer;background:var(--po-night);color:var(--po-paper);
 }
 #pera-portal-root .pp-room-list {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0}
 #pera-portal-root .pp-room-list button {
     background:var(--portal-surface);color:var(--portal-text);border:1px solid var(--portal-border);
     border-radius:20px;font-size:.85rem;min-height:38px;padding:6px 12px;cursor:pointer
 }
-#pera-portal-root .pp-room-list button[aria-pressed=true] {color:white;background:#143b42}
+
 #pera-portal-root .pp-room-photo {margin:0}
 #pera-portal-root .pp-room-photo[hidden] {display:none!important}
 @media print {#pera-portal-root :is(.pp-room-list,.pp-room-photo,.pera-portal-unit-plan__preview button) {display:none!important}}
 #pera-portal-root [data-compass] {
-    position:absolute;bottom:14px;right:14px;text-align:center;color:white;
-    background:#102e44cc;border-radius:24px;padding:6px 10px;pointer-events:none;
+    position:absolute;bottom:14px;right:14px;text-align:center;color:var(--po-paper);
+    background:var(--po-night);border-radius:24px;padding:6px 10px;pointer-events:none;
     font-size:12px;line-height:1.1;
 }
-#pera-portal-root [data-compass] b {display:block;color:#ffda7a;font-size:24px}
+#pera-portal-root [data-compass] b {display:block;color:var(--po-compass);font-size:24px}
 
 /* Standalone workspace uses the same surfaces as the CRM. Embedded shortcodes retain host defaults. */
 @media screen {
     .po-workspace .po-body #pera-portal-root {
-        --portal-bg:var(--po-bg);--portal-surface:var(--po-shell);--portal-surface-2:var(--po-soft);
-        --portal-border:var(--po-line);--portal-text:var(--po-ink);--portal-text-muted:var(--po-muted);
-        --portal-accent:var(--po-accent);--portal-link:var(--po-link);--portal-focus:var(--po-focus);
-        --portal-shadow:var(--po-shadow);--text:var(--po-ink);--bg:var(--po-shell);
-        --border-neutral-soft:var(--po-line);--radius-sm:8px;--radius-xl:16px;
+        --radius-sm:8px;--radius-xl:16px;
         --space-sm:12px;--brand:var(--po-accent);--brand-contrast:var(--po-on);
         font:400 14px/1.5 var(--po-font);gap:16px;min-width:0
     }
@@ -1619,12 +1371,9 @@ body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-
         border:1px solid var(--po-line);padding:9px 14px;min-height:40px;font-weight:700;font-size:13px
     }
     .po-workspace #pera-portal-root :is(.pp-find [data-expand],.pp-find [data-list],.pp3-switch button[aria-pressed=true],.pp3 button[aria-pressed=true],[data-jump]:enabled,[data-save-id][aria-pressed=true],.pera-portal-colormode-btn.is-active,.pera-portal-quote-form .button-like,button:enabled:hover:not(.pd-client)) {
-        background:var(--po-accent);border-color:var(--po-accent);color:var(--po-on)
+        background:var(--po-action);border-color:var(--po-action);color:var(--po-action-text)
     }
     .po-workspace #pera-portal-root :is(.pp3-stage,.pera-portal-svg-placeholder) {border-radius:12px;overflow:hidden}
-    .po-workspace #pera-portal-root .pp3-stage {background:radial-gradient(ellipse at 50% 85%,#486887,#041934 90%)}
-    .po-workspace #pera-portal-root [data-unit-study] a {color:var(--po-link)}
-    .po-workspace #pera-portal-root .pera-portal-svg-placeholder svg {background:#fff;color:#182b43;color-scheme:light}
     .po-workspace #pera-portal-root .pp-find [data-rows] button:first-child {border-radius:10px}
     .po-workspace #pera-portal-root .pera-portal-filter-pill:has(:checked) {background:var(--po-tint);color:var(--po-link)}
     .po-workspace #pera-portal-root [data-sales-desk] {min-width:0}
@@ -1643,4 +1392,10 @@ body.is-dark.pera-portal-page:not(.po-workspace) #pera-portal-root .pera-portal-
         .po-workspace #pera-portal-root .pp3 canvas {height:340px}
         .po-workspace #pera-portal-root .pp-buildings label {display:grid;min-width:0;width:100%}
     }
+}
+
+/* Keep the selection visible even while another option is hovered. */
+#pera-portal-root :is(.pp-room-list,.pp-offers,.pp3-switch) button[aria-pressed=true]:enabled {
+    color:var(--po-action-text);background:var(--po-action);border-color:var(--po-action);
+    box-shadow:inset 0 -4px currentColor;
 }

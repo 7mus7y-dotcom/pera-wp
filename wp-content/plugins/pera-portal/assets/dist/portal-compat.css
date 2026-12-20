@@ -1,20 +1,16 @@
-body.pera-portal-page .container {
+:is(#pera-portal-hero,.pera-portal-viewer-wrap,.pera-portal-landing) .container {
     max-width: 1200px;
     margin: 0 auto;
     padding: 0 16px;
 }
 
-body.pera-portal-page .site-main {
-    display: block;
-    padding: 32px 0;
-}
 
 /* --------------------------------------------
    Header offset handling for sticky themes
    Scoped only to portal pages
 --------------------------------------------- */
 
-body.pera-portal-page {
+#pera-portal-hero, .pera-portal-landing {
     /*
      * Attempt to reuse theme header tokens if present.
      * Fallback to 88px (sane sticky header default).
@@ -24,26 +20,26 @@ body.pera-portal-page {
     /* --------------------------------------------
        Portal brand tokens (theme-independent)
     --------------------------------------------- */
-    --pera-portal-brand: var(--brand, #1f7a3f);
-    --pera-portal-brand-contrast: var(--brand-contrast, #ffffff);
+    --pera-portal-brand: var(--brand, var(--po-accent));
+    --pera-portal-brand-contrast: var(--brand-contrast, var(--po-paper));
 
     --pera-portal-hero-bg: var(--pera-portal-brand);
     --pera-portal-hero-text: var(--pera-portal-brand-contrast);
 }
 
 /* Admin bar adjustments */
-body.admin-bar.pera-portal-page {
+body.admin-bar #pera-portal-hero {
     --pera-portal-adminbar-offset: 32px;
 }
 
 @media (max-width: 782px) {
-    body.admin-bar.pera-portal-page {
+    body.admin-bar #pera-portal-hero {
         --pera-portal-adminbar-offset: 46px;
     }
 }
 
 /* Apply offset to hero only */
-body.pera-portal-page .hero {
+#pera-portal-hero {
     padding-top: calc(
         36px
         + var(--pera-portal-header-offset)
@@ -52,43 +48,44 @@ body.pera-portal-page .hero {
     padding-bottom: 30px;
     background: linear-gradient(
             180deg,
-            rgba(255, 255, 255, 0.06) 0%,
-            rgba(255, 255, 255, 0) 100%
+            color-mix(in srgb,var(--po-paper) 6%,transparent) 0%,
+            color-mix(in srgb,var(--po-paper) 0%,transparent) 100%
         ),
         var(--pera-portal-hero-bg);
     color: var(--pera-portal-hero-text);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom: 1px solid color-mix(in srgb,var(--po-paper) 12%,transparent);
 }
 
-body.pera-portal-page .hero .lead {
+#pera-portal-hero .lead {
+    max-width:68ch;
     margin: 8px 0 0;
-    color: rgba(255, 255, 255, 0.83);
+    color: color-mix(in srgb,var(--po-paper) 83%,transparent);
 }
 
-body.pera-portal-page .hero h1 {
+#pera-portal-hero h1 {
     margin: 0;
     font-size: clamp(1.8rem, 2.6vw, 2.2rem);
     letter-spacing: -0.01em;
 }
 
-body.pera-portal-page .hero a {
+#pera-portal-hero a {
     color: inherit;
 }
 
-body.pera-portal-page .hero .btn--ghost {
-    border-color: rgba(255, 255, 255, 0.55);
-    color: rgba(255, 255, 255, 0.95);
+#pera-portal-hero .btn--ghost {
+    border-color: color-mix(in srgb,var(--po-paper) 55%,transparent);
+    color: color-mix(in srgb,var(--po-paper) 95%,transparent);
 }
 
-body.pera-portal-page .hero .btn--ghost:hover {
-    background: rgba(255, 255, 255, 0.12);
+#pera-portal-hero .btn--ghost:hover {
+    background: color-mix(in srgb,var(--po-paper) 12%,transparent);
 }
 
-body.pera-portal-page .hero-content {
+#pera-portal-hero .hero-content {
     max-width: 760px;
 }
 
-body.pera-portal-page .hero-actions {
+#pera-portal-hero .hero-actions {
     margin-top: 14px;
     display: inline-flex;
     align-items: center;
@@ -96,7 +93,7 @@ body.pera-portal-page .hero-actions {
     gap: 10px;
 }
 
-body.pera-portal-page .hero-actions__label {
+#pera-portal-hero .hero-actions__label {
     font-size: 0.75rem;
     font-weight: 600;
     line-height: 1;
@@ -105,71 +102,67 @@ body.pera-portal-page .hero-actions__label {
     opacity: 0.72;
 }
 
-body.pera-portal-page .hero-actions__admin-link {
+#pera-portal-hero .hero-actions__admin-link {
     font-size: 0.875rem;
     padding: 0.5rem 0.875rem;
-    border-color: rgba(255, 255, 255, 0.4);
-    color: rgba(255, 255, 255, 0.92);
-    background: rgba(255, 255, 255, 0.04);
+    border-color: color-mix(in srgb,var(--po-paper) 40%,transparent);
+    color: color-mix(in srgb,var(--po-paper) 92%,transparent);
+    background: color-mix(in srgb,var(--po-paper) 4%,transparent);
 }
 
-body.pera-portal-page .hero-actions__admin-link:hover,
-body.pera-portal-page .hero-actions__admin-link:focus-visible {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: rgba(255, 255, 255, 0.58);
+#pera-portal-hero .hero-actions__admin-link:hover,
+#pera-portal-hero .hero-actions__admin-link:focus-visible {
+    background: color-mix(in srgb,var(--po-paper) 12%,transparent);
+    border-color: color-mix(in srgb,var(--po-paper) 58%,transparent);
 }
 
-body.pera-portal-page .lead {
-    max-width: 68ch;
-    color: #5f6673;
-}
 
-body.pera-portal-page .section {
+body .pera-portal-viewer-wrap.section {
     padding: 34px 0 40px;
 }
 
-body.pera-portal-page .section-soft {
-    background: #f7f8fa;
+body .pera-portal-viewer-wrap.section-soft {
+    background: var(--po-bg);
 }
 
-body.pera-portal-page .btn {
+#pera-portal-hero .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.35em;
     padding: 0.625rem 1rem;
-    border: 1px solid #c9cdd4;
+    border: 1px solid var(--po-line);
     border-radius: 0.5rem;
     cursor: pointer;
     text-decoration: none;
     line-height: 1.2;
 }
 
-body.pera-portal-page .btn:focus-visible {
-    outline: 2px solid #1f7a3f;
+#pera-portal-hero .btn:focus-visible {
+    outline: 2px solid var(--po-action);
     outline-offset: 2px;
 }
 
-body.pera-portal-page .btn--ghost {
+#pera-portal-hero .btn--ghost {
     background: transparent;
     color: inherit;
 }
 
-body.pera-portal-page .btn--green {
-    background: #1f7a3f;
-    border-color: #1f7a3f;
-    color: #fff;
+#pera-portal-hero .btn--green {
+    background: var(--po-action);
+    border-color: var(--po-action);
+    color: var(--po-action-text);
 }
 
-body.pera-portal-page .pera-portal-landing {
+.pera-portal-landing {
     padding: 0;
 }
 
-body.pera-portal-page .portal-hero {
+.pera-portal-landing .portal-hero {
     background: linear-gradient(
             180deg,
-            rgba(0, 0, 0, 0.25),
-            rgba(0, 0, 0, 0.15)
+            color-mix(in srgb,var(--po-black) 25%,transparent),
+            color-mix(in srgb,var(--po-black) 15%,transparent)
         ),
         var(--bg-brand, var(--pera-portal-hero-bg));
     padding: 180px 20px 110px;
@@ -178,39 +171,39 @@ body.pera-portal-page .portal-hero {
     color: var(--pera-portal-hero-text);
 }
 
-body.pera-portal-page .portal-hero__inner {
+.pera-portal-landing .portal-hero__inner {
     max-width: 900px;
     margin: 0 auto;
 }
 
-body.pera-portal-page .portal-hero__title {
+.pera-portal-landing .portal-hero__title {
     font-size: 42px;
     font-weight: 600;
     letter-spacing: -0.02em;
     margin: 0 0 14px;
 }
 
-body.pera-portal-page .portal-hero__subtitle {
+.pera-portal-landing .portal-hero__subtitle {
     font-size: 18px;
     opacity: 0.9;
     max-width: 600px;
     margin: 0 auto;
 }
 
-body.pera-portal-page .portal-shell {
+.pera-portal-landing .portal-shell {
     max-width: 1200px;
     margin: -40px auto 60px;
     padding: 0 16px;
 }
 
-body.pera-portal-page .portal-selector-card {
-    background: #fff;
+:is(.pera-portal-landing,.pera-portal-page) .portal-selector-card {
+    color:var(--po-ink);background:var(--po-shell);
     border-radius: 14px;
     padding: 30px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    box-shadow:var(--po-shadow);
 }
 
-body.pera-portal-page .pera-portal-building-list {
+.pera-portal-building-list {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -218,88 +211,35 @@ body.pera-portal-page .pera-portal-building-list {
     gap: 12px;
 }
 
-body.pera-portal-page .pera-portal-building-list__item {
+.pera-portal-building-list__item {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
     padding: 16px;
     border-radius: 14px;
-    border: 1px solid rgba(15, 23, 42, 0.1);
-    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid var(--po-line);
+    background: var(--po-soft);
 }
 
-body.pera-portal-page .pera-portal-building-list__title {
-    color: #111827;
+.pera-portal-building-list__title {
+    color: var(--po-ink);
     font-weight: 600;
     line-height: 1.35;
 }
 
-body.pera-portal-page .pera-portal-building-list__item .button {
+.pera-portal-building-list__item .button {
     min-height: 44px;
     padding: 10px 18px;
     border-radius: 10px;
+    background:var(--po-action);color:var(--po-action-text);border:1px solid var(--po-action);
 }
-
-html[data-theme="dark"] body.pera-portal-page .portal-selector-card,
-body[data-theme="dark"].pera-portal-page .portal-selector-card,
-body.dark.pera-portal-page .portal-selector-card,
-body.is-dark.pera-portal-page .portal-selector-card {
-    background: rgba(17, 24, 39, 0.74);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(10px);
-}
-
-html[data-theme="dark"] body.pera-portal-page .pera-portal-building-list__item,
-body[data-theme="dark"].pera-portal-page .pera-portal-building-list__item,
-body.dark.pera-portal-page .pera-portal-building-list__item,
-body.is-dark.pera-portal-page .pera-portal-building-list__item {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.12);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
-    opacity: 1;
-    filter: none;
-}
-
-html[data-theme="dark"] body.pera-portal-page .pera-portal-building-list__title,
-body[data-theme="dark"].pera-portal-page .pera-portal-building-list__title,
-body.dark.pera-portal-page .pera-portal-building-list__title,
-body.is-dark.pera-portal-page .pera-portal-building-list__title {
-    color: rgba(255, 255, 255, 0.95);
-}
-
-html[data-theme="dark"] body.pera-portal-page .pera-portal-building-list__item .button,
-body[data-theme="dark"].pera-portal-page .pera-portal-building-list__item .button,
-body.dark.pera-portal-page .pera-portal-building-list__item .button,
-body.is-dark.pera-portal-page .pera-portal-building-list__item .button {
-    opacity: 1;
-    filter: none;
-    cursor: pointer;
-    pointer-events: auto;
-    border-color: rgba(255, 255, 255, 0.24);
-    background: rgba(255, 255, 255, 0.1);
-    color: rgba(255, 255, 255, 0.95);
-}
-
-html[data-theme="dark"] body.pera-portal-page .pera-portal-building-list__item .button:hover,
-html[data-theme="dark"] body.pera-portal-page .pera-portal-building-list__item .button:focus-visible,
-body[data-theme="dark"].pera-portal-page .pera-portal-building-list__item .button:hover,
-body[data-theme="dark"].pera-portal-page .pera-portal-building-list__item .button:focus-visible,
-body.dark.pera-portal-page .pera-portal-building-list__item .button:hover,
-body.dark.pera-portal-page .pera-portal-building-list__item .button:focus-visible,
-body.is-dark.pera-portal-page .pera-portal-building-list__item .button:hover,
-body.is-dark.pera-portal-page .pera-portal-building-list__item .button:focus-visible {
-    transform: translateY(-2px);
-    border-color: rgba(255, 255, 255, 0.4);
-    background: rgba(255, 255, 255, 0.17);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-    outline: 2px solid rgba(255, 255, 255, 0.38);
-    outline-offset: 2px;
+.pera-portal-building-list__item .button:is(:hover,:focus-visible) {
+    background:var(--po-tint);color:var(--po-link);outline:2px solid var(--po-focus);outline-offset:2px;
 }
 
 @media (max-width: 767px) {
-    body.pera-portal-page .hero {
+    #pera-portal-hero {
         padding-top: calc(
             24px
             + var(--pera-portal-header-offset)
@@ -308,158 +248,40 @@ body.is-dark.pera-portal-page .pera-portal-building-list__item .button:focus-vis
         padding-bottom: 22px;
     }
 
-    body.pera-portal-page .hero-actions {
+    #pera-portal-hero .hero-actions {
         margin-top: 12px;
         gap: 8px;
     }
 
-    body.pera-portal-page .hero-actions__label {
+    #pera-portal-hero .hero-actions__label {
         flex-basis: 100%;
     }
 
-    body.pera-portal-page .portal-hero {
+    .pera-portal-landing .portal-hero {
         padding: 150px 20px 80px;
     }
 
-    body.pera-portal-page .portal-hero__title {
+    .pera-portal-landing .portal-hero__title {
         font-size: 34px;
     }
 
-    body.pera-portal-page .portal-hero__subtitle {
+    .pera-portal-landing .portal-hero__subtitle {
         font-size: 16px;
     }
 
-    body.pera-portal-page .portal-selector-card {
+    :is(.pera-portal-landing,.pera-portal-page) .portal-selector-card {
         padding: 22px;
     }
 
-    body.pera-portal-page .pera-portal-building-list__item {
+    .pera-portal-building-list__item {
         padding: 14px;
     }
-}
-
-html[data-theme="dark"] body.pera-portal-page .pera-portal-landing .portal-selector,
-body[data-theme="dark"].pera-portal-page .pera-portal-landing .portal-selector,
-body.dark.pera-portal-page .pera-portal-landing .portal-selector,
-body.is-dark.pera-portal-page .pera-portal-landing .portal-selector {
-    background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.42) 100%);
-}
-
-html[data-theme="dark"] body.pera-portal-page .pera-portal-landing .portal-selector-card,
-body[data-theme="dark"].pera-portal-page .pera-portal-landing .portal-selector-card,
-body.dark.pera-portal-page .pera-portal-landing .portal-selector-card,
-body.is-dark.pera-portal-page .pera-portal-landing .portal-selector-card {
-    background: rgba(15, 23, 42, 0.84);
-    border: 1px solid rgba(148, 163, 184, 0.28);
-    box-shadow: 0 18px 40px rgba(2, 6, 23, 0.5);
-}
-
-html[data-theme="dark"] body.pera-portal-page .pera-portal-landing .pera-portal-building-list__item,
-body[data-theme="dark"].pera-portal-page .pera-portal-landing .pera-portal-building-list__item,
-body.dark.pera-portal-page .pera-portal-landing .pera-portal-building-list__item,
-body.is-dark.pera-portal-page .pera-portal-landing .pera-portal-building-list__item {
-    background: rgba(30, 41, 59, 0.82);
-    border-color: rgba(148, 163, 184, 0.35);
-    box-shadow: 0 8px 20px rgba(2, 6, 23, 0.38);
-}
-
-html[data-theme="dark"] body.pera-portal-page .pera-portal-landing .pera-portal-building-list__title,
-body[data-theme="dark"].pera-portal-page .pera-portal-landing .pera-portal-building-list__title,
-body.dark.pera-portal-page .pera-portal-landing .pera-portal-building-list__title,
-body.is-dark.pera-portal-page .pera-portal-landing .pera-portal-building-list__title {
-    color: rgba(248, 250, 252, 0.95);
-}
-
-html[data-theme="dark"] body.pera-portal-page .pera-portal-landing .pera-portal-building-list__item .button,
-body[data-theme="dark"].pera-portal-page .pera-portal-landing .pera-portal-building-list__item .button,
-body.dark.pera-portal-page .pera-portal-landing .pera-portal-building-list__item .button,
-body.is-dark.pera-portal-page .pera-portal-landing .pera-portal-building-list__item .button {
-    border-color: rgba(147, 197, 253, 0.42);
-    background: rgba(30, 64, 175, 0.42);
-    color: #eff6ff;
-}
-
-html[data-theme="dark"] body.pera-portal-page .pera-portal-landing .pera-portal-building-list__item .button:hover,
-html[data-theme="dark"] body.pera-portal-page .pera-portal-landing .pera-portal-building-list__item .button:focus-visible,
-body[data-theme="dark"].pera-portal-page .pera-portal-landing .pera-portal-building-list__item .button:hover,
-body[data-theme="dark"].pera-portal-page .pera-portal-landing .pera-portal-building-list__item .button:focus-visible,
-body.dark.pera-portal-page .pera-portal-landing .pera-portal-building-list__item .button:hover,
-body.dark.pera-portal-page .pera-portal-landing .pera-portal-building-list__item .button:focus-visible,
-body.is-dark.pera-portal-page .pera-portal-landing .pera-portal-building-list__item .button:hover,
-body.is-dark.pera-portal-page .pera-portal-landing .pera-portal-building-list__item .button:focus-visible {
-    border-color: rgba(191, 219, 254, 0.58);
-    background: rgba(30, 64, 175, 0.58);
-    color: #ffffff;
-}
-
-/* Dark mode hero polish */
-@media (prefers-color-scheme: dark) {
-    body.pera-portal-page .hero {
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.01) 100%),
-            linear-gradient(180deg, rgba(2, 6, 23, 0.12) 0%, rgba(2, 6, 23, 0.22) 100%),
-            var(--pera-portal-hero-bg);
-        border-bottom-color: rgba(148, 163, 184, 0.28);
-    }
-
-    body.pera-portal-page .hero .lead {
-        color: rgba(248, 250, 252, 0.88);
-    }
-
-    body.pera-portal-page .hero-actions__admin-link {
-        border-color: rgba(226, 232, 240, 0.44);
-        color: rgba(248, 250, 252, 0.96);
-        background: rgba(15, 23, 42, 0.18);
-    }
-
-    body.pera-portal-page .hero-actions__admin-link:hover,
-    body.pera-portal-page .hero-actions__admin-link:focus-visible {
-        background: rgba(148, 163, 184, 0.2);
-        border-color: rgba(226, 232, 240, 0.7);
-    }
-}
-
-html[data-theme="dark"] body.pera-portal-page .hero,
-body[data-theme="dark"].pera-portal-page .hero,
-body.dark.pera-portal-page .hero,
-body.is-dark.pera-portal-page .hero {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.01) 100%),
-        linear-gradient(180deg, rgba(2, 6, 23, 0.12) 0%, rgba(2, 6, 23, 0.22) 100%),
-        var(--pera-portal-hero-bg);
-    border-bottom-color: rgba(148, 163, 184, 0.28);
-}
-
-html[data-theme="dark"] body.pera-portal-page .hero .lead,
-body[data-theme="dark"].pera-portal-page .hero .lead,
-body.dark.pera-portal-page .hero .lead,
-body.is-dark.pera-portal-page .hero .lead {
-    color: rgba(248, 250, 252, 0.88);
-}
-
-html[data-theme="dark"] body.pera-portal-page .hero-actions__admin-link,
-body[data-theme="dark"].pera-portal-page .hero-actions__admin-link,
-body.dark.pera-portal-page .hero-actions__admin-link,
-body.is-dark.pera-portal-page .hero-actions__admin-link {
-    border-color: rgba(226, 232, 240, 0.44);
-    color: rgba(248, 250, 252, 0.96);
-    background: rgba(15, 23, 42, 0.18);
-}
-
-html[data-theme="dark"] body.pera-portal-page .hero-actions__admin-link:hover,
-html[data-theme="dark"] body.pera-portal-page .hero-actions__admin-link:focus-visible,
-body[data-theme="dark"].pera-portal-page .hero-actions__admin-link:hover,
-body[data-theme="dark"].pera-portal-page .hero-actions__admin-link:focus-visible,
-body.dark.pera-portal-page .hero-actions__admin-link:hover,
-body.dark.pera-portal-page .hero-actions__admin-link:focus-visible,
-body.is-dark.pera-portal-page .hero-actions__admin-link:hover,
-body.is-dark.pera-portal-page .hero-actions__admin-link:focus-visible {
-    background: rgba(148, 163, 184, 0.2);
-    border-color: rgba(226, 232, 240, 0.7);
 }
 
 .pera-team-bar {
     display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;
     margin:12px auto;padding:10px 16px;max-width:1200px;font-size:.875rem;
-    border:1px solid var(--border-neutral-soft,#d7e3df);border-radius:12px;
+    border:1px solid var(--border-neutral-soft,var(--po-line));border-radius:12px;
 }
 .pera-team-bar strong {margin-right:auto}
 .pera-team-bar a {padding:6px 0;color:inherit;text-decoration:underline;text-underline-offset:4px}

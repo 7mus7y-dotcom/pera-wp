@@ -387,8 +387,9 @@
         field(group,'Logo URL (HTTPS, optional)','logo',brand.logo,'url');
         field(group,'Login image URL (HTTPS, optional)','cover',brand.cover||'','url').required=false;
         const colors={};
-        for (const [key,title,fallback] of [['accent','Primary colour','#002d72'],['secondary','Secondary colour','#0056b3'],['highlight','Highlight colour','#ffed00'],['background','Page background','#f7f7f7']]) {
-            colors[key]=field(group,title,key,brand[key]||fallback,'color');
+        const defaults=getComputedStyle(document.body);
+        for (const [key,title] of [['accent','Primary colour'],['secondary','Secondary colour'],['highlight','Highlight colour'],['background','Page background']]) {
+            colors[key]=field(group,title,key,brand[key]||defaults.getPropertyValue('--po-'+key).trim(),'color');
         }
         const bodyFont=field(group,'Body font','font',brand.font||'montserrat','select',fonts);
         const heading=field(group,'Heading font','heading',brand.heading||'montserrat','select',fonts);
@@ -401,8 +402,8 @@
             for (const [key,input] of Object.entries(colors)) css.setProperty('--po-'+key,input.value);
             const rgb=colors.accent.value.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
             const lum=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
-            css.setProperty('--po-on',lum>.179?'black':'white');
-            css.setProperty('--po-strong',lum>.16?'color-mix(in srgb,var(--po-accent) 40%,#001635)':'var(--po-accent)');
+            css.setProperty('--po-on',lum>.179?'var(--po-black)':'var(--po-paper)');
+            css.setProperty('--po-strong',lum>.16?'color-mix(in srgb,var(--po-accent) 40%,var(--po-deep))':'var(--po-accent)');
             css.setProperty('--po-button-radius',shape.value==='pill'?'999px':'8px');
             css.setProperty('--po-font',font(bodyFont.value));
             css.setProperty('--po-heading',font(heading.value));
@@ -415,7 +416,6 @@
         identity(form,cfg.brand);
         save(form,'Save branding',async data=>{
             await api('office/settings',data);
-            try {localStorage.removeItem('po:mode');} catch (_) {}
             location.reload();
         });
         panel.append(form);
