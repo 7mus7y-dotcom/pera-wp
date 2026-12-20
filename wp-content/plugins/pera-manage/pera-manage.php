@@ -95,7 +95,9 @@ final class Pera_Manage {
     }
 
     public static function route(): void {
-        if ( ! self::matched_path() && ! self::performance_path() ) return;
+        $path = wp_parse_url( wp_unslash( (string) ( $_SERVER['REQUEST_URI'] ?? '' ) ), PHP_URL_PATH );
+        $guide = is_string( $path ) && untrailingslashit( $path ) === self::canonical_path() . 'website-design-system';
+        if ( ! $guide && ! self::matched_path() && ! self::performance_path() ) return;
 
         // A path gate is required before any private query is executed.
         if ( ! defined( 'DONOTCACHEPAGE' ) ) define( 'DONOTCACHEPAGE', true );
@@ -105,10 +107,11 @@ final class Pera_Manage {
         header( 'Vary: Cookie', false );
 
         if ( ! is_user_logged_in() ) {
-            wp_safe_redirect( wp_login_url( self::performance_path() ? self::url( 'performance' ) : self::url() ) );
+            wp_safe_redirect( wp_login_url( $guide ? home_url( '/manage/website-design-system/' ) : ( self::performance_path() ? self::url( 'performance' ) : self::url() ) ) );
             exit;
         }
-        if ( ! self::allowed() || ( in_array( self::request_section(), array( 'performance', 'property-health', 'translations', 'tools' ), true ) && ! self::can_edit_in_admin() ) ) {
+        $admin_only = $guide || in_array( self::request_section(), array( 'performance', 'property-health', 'translations', 'tools' ), true );
+        if ( ! self::allowed() || ( $admin_only && ! self::can_edit_in_admin() ) ) {
             status_header( 403 );
             wp_die( esc_html__( 'You do not have permission to access website management.', 'pera-manage' ), '', array( 'response' => 403 ) );
         }
@@ -116,6 +119,10 @@ final class Pera_Manage {
         global $wp_query;
         if ( $wp_query instanceof WP_Query ) $wp_query->is_404 = false;
         status_header( 200 );
+        if ( $guide ) {
+            require __DIR__ . '/views/website-design-system.php';
+            exit;
+        }
         if ( 'overview' === self::request_section() && isset( $_GET['recent_fragment'] ) && '1' === $_GET['recent_fragment'] ) {
             self::recent_table();
             exit;
@@ -501,6 +508,10 @@ final class Pera_Manage {
           <li><a href="<?php echo esc_url( self::url( $key ) ); ?>" <?php echo $view === $key ? 'aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a></li>
           <?php endforeach; ?>
           <?php if ( self::can_edit_in_admin() ) : ?>
+          <li><a href="<?php echo esc_url( home_url( '/manage/website-design-system/' ) ); ?>">Website design system</a></li>
+          <?php if ( function_exists( 'pera_ui_gallery_url' ) ) : ?>
+          <li><a href="<?php echo esc_url( pera_ui_gallery_url() ); ?>">Plugin design system</a></li>
+          <?php endif; ?>
           <li><a href="<?php echo esc_url( admin_url() ); ?>">WP Admin</a></li>
           <?php endif; ?>
           <?php if ( self::crm_access() ) : ?>

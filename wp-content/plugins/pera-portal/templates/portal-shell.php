@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) {
 }
 
 ?>
-<section class="hero hero--left hero--fit" id="pera-portal-hero">
+<section data-pera-ui-tokens class="hero hero--left hero--fit" id="pera-portal-hero">
     <div class="hero-content container">
         <h1><?php echo esc_html__('Pera Portal', 'pera-portal'); ?></h1>
         <p class="lead"><?php echo esc_html__('Browse current availability by floor, compare residences, and review each layout in one streamlined view.', 'pera-portal'); ?></p>
@@ -21,7 +21,7 @@ if (!defined('ABSPATH')) {
     </div>
 </section>
 
-<section class="section section-soft pera-portal-viewer-wrap">
+<section data-pera-ui-tokens class="section section-soft pera-portal-viewer-wrap">
     <div class="container">
         <?php pera_portal_account_bar(); ?>
         <div id="pera-portal-root" class="pera-portal-shell">

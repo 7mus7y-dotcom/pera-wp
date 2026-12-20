@@ -3,6 +3,7 @@
 if (!defined('ABSPATH')) {
     exit;
 }
+require_once __DIR__.'/ui.php';
 
 function pera_portal_mark_assets_needed()
 {
@@ -96,16 +97,6 @@ function pera_portal_get_dist_asset_version($asset)
 function pera_portal_get_asset_version($asset)
 {
     return pera_portal_get_dist_asset_version($asset);
-}
-
-function pera_portal_register_identity_style()
-{
-    wp_register_style(
-        'pera-identity',
-        pera_portal_get_dist_asset_url('identity.css'),
-        [],
-        pera_portal_get_asset_version('identity.css')
-    );
 }
 
 function pera_portal_enqueue_assets()

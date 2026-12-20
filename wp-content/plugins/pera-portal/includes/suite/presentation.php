@@ -105,12 +105,13 @@ function pera_show_guest()
     status_header(200);
     $brand=pera_office_brand();
     $script=pera_portal_get_dist_asset_url('presentation.js');
+    pera_portal_ui_style();
+    wp_enqueue_style('pera-office',pera_portal_get_dist_asset_url('office.css'),['pera-identity'],pera_portal_get_asset_version('office.css'));
     ?>
     <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title><?php echo esc_html($brand['name']); ?></title>
-    <link rel="stylesheet" href="<?php echo esc_url(pera_portal_get_dist_asset_url('identity.css')); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url(pera_portal_get_dist_asset_url('office.css')); ?>"></head>
-    <body class="po-workspace" style="<?php echo esc_attr(pera_office_tokens($brand)); ?>"><main id="ps-screen" data-screen="<?php echo esc_url(rest_url(PERA_PORTAL_REST_NAMESPACE.'/screen')); ?>"></main>
+    <?php wp_print_styles(['pera-office']); ?></head>
+    <body data-pera-ui class="po-workspace" style="<?php echo esc_attr(pera_office_tokens($brand)); ?>"><main id="ps-screen" data-screen="<?php echo esc_url(rest_url(PERA_PORTAL_REST_NAMESPACE.'/screen')); ?>"></main>
     <script src="<?php echo esc_url($script); ?>"></script></body></html>
     <?php
 }

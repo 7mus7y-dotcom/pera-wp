@@ -1,0 +1,33 @@
+/* Guide layout only. All samples are rendered by the active theme. */
+.pm-guide .pmg-wrap {max-width:1160px;padding-inline:clamp(16px,4vw,48px);margin-inline:auto}
+.pm-guide .pmg-row {display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+.pm-guide .pmg-top {background:var(--bg-soft);font-size:var(--fs-ui-sm);font-weight:700;padding-block:12px}
+.pm-guide .pmg-top label {margin-inline-start:auto}
+.pm-guide .pmg-top select,.pm-guide #pmg-source button {color:var(--text);background:var(--bg);border:1px solid var(--border-neutral);border-radius:var(--radius);padding:8px;font:inherit}
+.pm-guide .pmg-top a,.pm-guide .pmg-index a {transition:none;color:var(--text);text-decoration:underline;text-underline-offset:4px}
+.pm-guide .pmg-hero {--header-height:0px}
+.pm-guide .pmg-hero .hero-content {width:100%;max-width:1160px;padding:clamp(26px,4vw,48px)}
+.pm-guide .pmg-hero .pill {background:var(--brand-yellow);color:var(--brand)}
+.pm-guide .pmg-index {padding-block:22px;font-size:var(--fs-ui-md);font-weight:700}
+.pm-guide .pmg-section {padding-block:32px;border-top:1px solid var(--border-neutral);display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.pm-guide .pmg-section > .pmg-row:first-child {justify-content:space-between}
+.pm-guide .pmg-section > .pmg-row:first-child h2 {margin:0}
+.pm-guide .pmg-section code {font-size:13px;overflow-wrap:anywhere;color:var(--text-soft)}
+.pm-guide .pmg-swatches {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.pm-guide .pmg-swatches button {color:var(--text);display:grid;gap:6px;text-align:start;padding:0;background:none;border:none;font:inherit;font-size:13px;overflow-wrap:anywhere;cursor:pointer}
+.pm-guide .pmg-swatches span {height:64px;border-radius:var(--radius-md);border:1px solid var(--border-neutral)}
+.pm-guide .pmg-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:20px}
+.pm-guide .pmg-cards > div {min-width:0}
+.pm-guide .pmg-code {color:var(--text);background:none;padding:10px 0;border:0;font:inherit;font-size:13px;font-weight:700;justify-self:start;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.pm-guide .pmg-sample {overflow-wrap:anywhere}
+.pm-guide #pmg-source {margin:auto;width:min(92vw,550px);padding:24px;background:var(--bg);color:var(--text);border:1px solid var(--border-neutral);border-radius:var(--radius-lg)}
+.pm-guide #pmg-source::backdrop {background:color-mix(in srgb,var(--brand) 48%,transparent)}
+.pm-guide #pmg-source textarea {width:100%;font:14px/1.5 monospace;margin-block:12px}
+.pm-guide output {position:fixed;inset-inline-end:20px;bottom:20px;padding:12px;background:var(--brand);color:var(--inverse);border-radius:var(--radius)}
+.pm-guide :is(.pmg-code,.pmg-swatches button,.pmg-top select):focus-visible {outline:3px solid var(--accent);outline-offset:4px}
+@media(max-width:940px){.pm-guide .pmg-swatches {grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:540px){
+    .pm-guide .pmg-swatches {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .pm-guide .pmg-top label {margin-inline-start:0}
+    .pm-guide .pmg-hero .hero-content {padding-inline:16px}
+}
