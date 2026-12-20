@@ -51,8 +51,8 @@ crm_mobile_view_panel_expect(
 	'long advisor names shrink inside the select without wrapping the Apply view button'
 );
 crm_mobile_view_panel_expect(
-	false !== strpos( $css, 'background: linear-gradient(135deg, rgba(7, 16, 33, 0.96), rgba(10, 33, 74, 0.92));' ),
-	'existing dark CRM view background remains unchanged'
+	1 === preg_match( '/\.pera-crm-viewing-as-banner\s*\{[^}]*background:\s*linear-gradient\(135deg, var\(--pera-ui-accent\), var\(--pera-ui-nav\)\);[^}]*color:\s*var\(--pera-ui-paper\);/', $css ),
+	'CRM view uses the dark brand gradient and light foreground'
 );
 crm_mobile_view_panel_expect(
 	false === strpos( substr( $css, 0, $mobile_start ), $scope ),

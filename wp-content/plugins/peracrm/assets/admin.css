@@ -4,7 +4,7 @@
 }
 
 .peracrm-metabox .peracrm-list__meta {
-    color: #646970;
+    color: var(--pera-ui-muted);
     font-size: 12px;
     margin-bottom: 4px;
 }
@@ -14,7 +14,7 @@
 }
 
 .peracrm-metabox .peracrm-empty {
-    color: #646970;
+    color: var(--pera-ui-muted);
 }
 
 
@@ -31,7 +31,7 @@
 }
 
 .peracrm-form-submissions .peracrm-enquiry-table th {
-    color: #646970;
+    color: var(--pera-ui-muted);
     font-weight: 600;
     width: 180px;
 }
@@ -61,28 +61,28 @@
     border-radius: 999px;
     font-size: 12px;
     font-weight: 600;
-    background: #f0f0f1;
-    color: #1d2327;
+    background: var(--pera-ui-soft);
+    color: var(--pera-ui-ink);
 }
 
 .peracrm-health-badge--good {
-    background: #e5f5e5;
-    color: #1f6f2c;
+    background: var(--pera-ui-tint);
+    color: var(--pera-ui-positive);
 }
 
 .peracrm-health-badge--warn {
-    background: #fff4d8;
-    color: #8a5a00;
+    background: var(--pera-ui-soft);
+    color: var(--pera-ui-warn);
 }
 
 .peracrm-health-badge--bad {
-    background: #fbeaea;
-    color: #a30000;
+    background: var(--pera-ui-soft);
+    color: var(--pera-ui-negative);
 }
 
 .peracrm-health-badge--neutral {
-    background: #f0f0f1;
-    color: #1d2327;
+    background: var(--pera-ui-soft);
+    color: var(--pera-ui-ink);
 }
 
 .peracrm-pipeline .peracrm-filters {
@@ -155,8 +155,8 @@
 }
 
 .peracrm-pipeline-card {
-    background: #fff;
-    border: 1px solid #dcdcde;
+    background: var(--pera-ui-shell);
+    border: 1px solid var(--pera-ui-line);
     border-radius: 6px;
     padding: 12px;
     margin-bottom: 12px;
@@ -176,36 +176,36 @@
 }
 
 .peracrm-pipeline-hint {
-    background: #f0f0f1;
+    background: var(--pera-ui-soft);
     border-radius: 999px;
-    color: #1d2327;
+    color: var(--pera-ui-ink);
     font-size: 11px;
     font-weight: 600;
     padding: 2px 8px;
 }
 
 .peracrm-pipeline-hint--overdue {
-    background: #f8d7da;
-    color: #842029;
+    background: var(--pera-ui-soft);
+    color: var(--pera-ui-negative);
 }
 
 .peracrm-pipeline-hint--due-soon {
-    background: #fff3cd;
-    color: #664d03;
+    background: color-mix(in srgb, var(--pera-ui-warn) 12%, var(--pera-ui-shell));
+    color: var(--pera-ui-warn);
 }
 
 .peracrm-pipeline-hint--no-activity {
-    background: #e2e3e5;
-    color: #41464b;
+    background: var(--pera-ui-tint);
+    color: var(--pera-ui-muted);
 }
 
 .peracrm-pipeline-hint--new-enquiry {
-    background: #d1e7dd;
-    color: #0f5132;
+    background: var(--pera-ui-soft);
+    color: var(--pera-ui-positive);
 }
 
 .peracrm-pipeline-card__meta {
-    color: #646970;
+    color: var(--pera-ui-muted);
     display: grid;
     gap: 4px;
     font-size: 12px;
@@ -224,7 +224,7 @@
 
 .peracrm-timeline .peracrm-enquiry-details summary {
     cursor: pointer;
-    color: #2271b1;
+    color: var(--pera-ui-link);
 }
 
 .peracrm-timeline .peracrm-enquiry-details__body {
@@ -238,14 +238,14 @@
 
 .peracrm-timeline .peracrm-enquiry-details__table th,
 .peracrm-timeline .peracrm-enquiry-details__table td {
-    border-bottom: 1px solid #dcdcde;
+    border-bottom: 1px solid var(--pera-ui-line);
     padding: 6px 8px;
     text-align: left;
     vertical-align: top;
 }
 
 .peracrm-timeline .peracrm-enquiry-details__table th {
-    color: #646970;
+    color: var(--pera-ui-muted);
     font-weight: 600;
     width: 180px;
 }
@@ -273,8 +273,8 @@
 }
 
 .peracrm-whatsapp-admin__section {
-    background: #fff;
-    border: 1px solid #dcdcde;
+    background: var(--pera-ui-shell);
+    border: 1px solid var(--pera-ui-line);
     border-radius: 6px;
     margin: 0 0 16px;
     padding: 14px 16px 16px;
@@ -399,7 +399,7 @@
     }
 
     .peracrm-whatsapp-admin .peracrm-whatsapp-table--diagnostics tr {
-        border-bottom: 1px solid #dcdcde;
+        border-bottom: 1px solid var(--pera-ui-line);
         padding: 8px 0;
     }
 
@@ -440,8 +440,8 @@
 
     .peracrm-whatsapp-admin .peracrm-whatsapp-table--messages tr,
     .peracrm-whatsapp-admin .peracrm-whatsapp-table--notifications tr {
-        background: #fff;
-        border: 1px solid #dcdcde;
+        background: var(--pera-ui-shell);
+        border: 1px solid var(--pera-ui-line);
         border-radius: 6px;
         box-shadow: none;
         margin-bottom: 10px;
@@ -468,7 +468,7 @@
 
     .peracrm-whatsapp-admin .peracrm-whatsapp-table--messages td::before,
     .peracrm-whatsapp-admin .peracrm-whatsapp-table--notifications td::before {
-        color: #50575e;
+        color: var(--pera-ui-muted);
         content: attr(data-label);
         display: block;
         font-size: 12px;
@@ -486,8 +486,8 @@
 
 
 .peracrm-import-page .peracrm-import-card {
-    background: #fff;
-    border: 1px solid #dcdcde;
+    background: var(--pera-ui-shell);
+    border: 1px solid var(--pera-ui-line);
     border-radius: 6px;
     padding: 20px;
     margin: 18px 0;
@@ -503,20 +503,20 @@
 }
 
 .peracrm-import-steps li {
-    background: #f6f7f7;
-    border: 1px solid #dcdcde;
+    background: var(--pera-ui-soft);
+    border: 1px solid var(--pera-ui-line);
     border-radius: 999px;
     padding: 8px 14px;
 }
 
 .peracrm-import-steps li.current {
-    background: #e7f5ff;
-    border-color: #72aee6;
+    background: var(--pera-ui-soft);
+    border-color: var(--pera-ui-link);
 }
 
 .peracrm-import-steps li.done {
-    background: #edfaef;
-    border-color: #00a32a;
+    background: var(--pera-ui-soft);
+    border-color: var(--pera-ui-positive);
 }
 
 .peracrm-import-mapping select {

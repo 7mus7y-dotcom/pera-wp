@@ -32,7 +32,7 @@ module.exports = async function ({page,target,context,employeeContext,browser}) 
   console.log('QUEUE_REVIEW '+label+' '+size+' '+(await page.locator('.peracrm-queue').screenshot({type:'jpeg',quality:50,style:'#site-header, #wpadminbar { visibility:hidden !important; }'})).toString('base64'));
  }
  async function fields() {
-  return page.evaluate(()=>{const b=document.querySelector('[data-campaign-queue]'),j=b.querySelector('[data-queue-job]');return {action:'peracrm_campaign_queue',id:b.dataset.id,nonce:b.dataset.nonce,service_nonce:b.dataset.serviceNonce,job:j?.dataset.queueJob || '0',version:j?.dataset.queueVersion || '0'};});
+  return box().evaluate(b=>{const j=b.querySelector('[data-queue-job]');return {action:'peracrm_campaign_queue',id:b.dataset.id,nonce:b.dataset.nonce,service_nonce:b.dataset.serviceNonce,job:j?.dataset.queueJob || '0',version:j?.dataset.queueVersion || '0'};});
  }
  for(const [size,width,height] of [['desktop',1440,1000],['mobile',390,844]]) {
   await page.setViewportSize({width,height});
@@ -46,6 +46,9 @@ module.exports = async function ({page,target,context,employeeContext,browser}) 
   await capture('overview',size);
   await page.goto(target+'/crm/campaigns/'+seeds[size].campaign+'/');
   await page.getByRole('link',{name:'Prepare or inspect queue for this published revision',exact:true}).click();
+  // The campaign document may still be active until the queue navigation commits.
+  await page.waitForURL(url=>url.pathname.endsWith('/campaigns/'+seeds[size].campaign+'/queue/') && url.searchParams.has('revision_id'));
+  await box().locator('[data-queue-action=prepare]').waitFor();
   const preparation=await fields();
   for(const operation of ['send','enable','fixture','accept','reconcile']) {
    if((await context.request.post(endpoint,{form:{...preparation,operation}})).ok()) throw Error('Unsupported operational authority exposed '+operation);

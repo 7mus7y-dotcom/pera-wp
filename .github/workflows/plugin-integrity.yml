@@ -1,0 +1,123 @@
+name: Plugin integrity
+on:
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Keep the required check present on every PR, even if no plugin files changed.
+jobs:
+  styles:
+    name: Plugin design system
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - name: Check palettes, scopes, fonts and bundled releases
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ui-tools" --ignore-scripts --no-audit --no-fund postcss@8.5.35 color-name@1.1.4
+          NODE_PATH="$RUNNER_TEMP/ui-tools/node_modules" node tools/plugin-checks/styles.cjs
+          python wp-content/plugins/pera-ui/tools/sync-admin.py --check
+          for plugin in pera-manage peracrm pera-portal; do
+            python "wp-content/plugins/$plugin/tools/sync-ui.py" --check
+          done
+          node wp-content/plugins/peracrm/tests/task-type-filter-ui-test.js
+          php wp-content/plugins/peracrm/tests/crm-overview-mobile-view-panel-test.php
+      - name: Test plugin layouts, appearance, contrast and fallbacks
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          bash tools/plugin-checks/browser.sh
+
+  standalone:
+    name: Portal standalone WordPress
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: fixture
+          MARIADB_DATABASE: office
+          MARIADB_USER: office
+          MARIADB_PASSWORD: fixture
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: wp-cli
+          extensions: mysqli, dom, zip
+          coverage: none
+      - name: Build and verify the installable ZIP
+        run: |
+          python3 wp-content/plugins/pera-portal/tools/sync-ui.py --check
+          python3 wp-content/plugins/pera-portal/tools/package.py "$RUNNER_TEMP/pera-portal.zip"
+          python3 tools/plugin-checks/package.py "$RUNNER_TEMP/pera-portal.zip"
+      - name: Activate the ZIP alone and exercise the office on a clean stock theme
+        env:
+          PORT: ${{ job.services.db.ports[3306] }}
+          PERA_DISPOSABLE: '1'
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"
+          wp core download
+          wp config create --dbname=office --dbuser=office --dbpass=fixture --dbhost="127.0.0.1:$PORT"
+          wp core install --url=http://office.test --title=Office --admin_user=office --admin_email=test@example.org --skip-email --admin_password="$(openssl rand -hex 20)"
+          if ! wp theme is-installed twentytwentyfive; then wp theme install twentytwentyfive; fi
+          wp theme activate twentytwentyfive
+          wp rewrite structure '/%postname%/'
+          wp plugin install "$RUNNER_TEMP/pera-portal.zip" --activate
+          wp eval-file "$GITHUB_WORKSPACE/tools/plugin-checks/office.php" --user=office
+          wp plugin deactivate pera-portal
+          wp plugin activate pera-portal
+      - name: Restore a synthetic office on another domain and database
+        env:
+          DB_CONTAINER: ${{ job.services.db.id }}
+          PERA_DISPOSABLE: '1'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          docker exec "$DB_CONTAINER" mariadb-dump -uroot -pfixture office > office.sql
+          docker exec "$DB_CONTAINER" mariadb -uroot -pfixture -e "CREATE DATABASE relocated; GRANT ALL ON relocated.* TO 'office'@'%';"
+          docker exec -i "$DB_CONTAINER" mariadb -uroot -pfixture relocated < office.sql
+          cp -a site relocated
+          cd relocated
+          wp config set DB_NAME relocated
+          wp search-replace 'http://office.test' 'http://relocated.test' --all-tables-with-prefix --skip-columns=guid
+          wp eval-file "$GITHUB_WORKSPACE/tools/plugin-checks/restore.php" --user=office
+
+  gate:
+    name: Plugin UI and Portal independence
+    if: always()
+    needs: [styles, standalone]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require both checks to pass
+        env:
+          STYLES: ${{ needs.styles.result }}
+          PORTAL: ${{ needs.standalone.result }}
+        run: test "$STYLES" = success && test "$PORTAL" = success

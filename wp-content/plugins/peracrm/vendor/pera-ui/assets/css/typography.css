@@ -1,0 +1,5 @@
+[data-pera-ui] .pera-title {font:800 clamp(28px,3vw,42px)/1.12 var(--pera-ui-heading);letter-spacing:-.045em;color:var(--pera-ui-link);margin:0}
+[data-pera-ui] .pera-heading {font:700 21px/1.3 var(--pera-ui-heading);letter-spacing:-.025em;margin:0;color:var(--pera-ui-link)}
+[data-pera-ui] .pera-label {font:700 11px/1.45 var(--pera-ui-font);text-transform:uppercase;letter-spacing:.105em;color:var(--pera-ui-muted)}
+[data-pera-ui] .pera-muted {color:var(--pera-ui-muted);font-size:var(--pera-ui-label)}
+[data-pera-ui] .pera-link {color:var(--pera-ui-link);font-weight:700;text-underline-offset:4px}

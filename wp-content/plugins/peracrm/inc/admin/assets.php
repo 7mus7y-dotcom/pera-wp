@@ -35,11 +35,13 @@ function peracrm_admin_enqueue_assets($hook)
     $admin_css_path = PERACRM_PATH . '/assets/admin.css';
     $version = defined('PERACRM_VERSION') ? PERACRM_VERSION : (file_exists($admin_css_path) ? filemtime($admin_css_path) : null);
 
+    wp_enqueue_style('peracrm-admin-tokens', PERACRM_URL . '/assets/pera-admin.css', [],
+        (string) filemtime(PERACRM_PATH . '/assets/pera-admin.css'));
     wp_enqueue_style(
         'peracrm-admin',
         PERACRM_URL . '/assets/admin.css',
-        [],
-        $version
+        ['peracrm-admin-tokens'],
+        (string) filemtime($admin_css_path)
     );
 
     if (peracrm_admin_is_whatsapp_settings_screen($hook) && peracrm_whatsapp_current_user_can_manage_target()) {

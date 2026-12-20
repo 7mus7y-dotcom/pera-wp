@@ -5,7 +5,7 @@
 .peracrm-delivery-review .peracrm-review-confirm { display: flex; align-items: flex-start; gap: .65rem; font-weight: 400; }
 .peracrm-delivery-review .peracrm-review-confirm input { flex: 0 0 auto; margin-top: .15rem; }
 .peracrm-delivery-review .peracrm-unsent-review { margin-top: 2.5rem; }
-.peracrm-delivery-review .peracrm-subscriber-table { border-color: var(--border-muted, #d7dfe5); }
-.peracrm-delivery-review .peracrm-subscriber-table th { background: var(--surface-soft, #edf2f5); color: var(--text, #182b37); }
-.peracrm-delivery-review .peracrm-subscriber-table td { border-color: var(--border-muted, #d7dfe5); }
-.peracrm-delivery-review .peracrm-subscriber-form input:not([type="checkbox"]) { background: var(--surface, #fff); color: var(--text, #182b37); border-color: var(--border-muted, #bcc5cc); }
+.peracrm-delivery-review .peracrm-subscriber-table { border-color: var(--border-muted); }
+.peracrm-delivery-review .peracrm-subscriber-table th { background: var(--surface-soft); color: var(--text); }
+.peracrm-delivery-review .peracrm-subscriber-table td { border-color: var(--border-muted); }
+.peracrm-delivery-review .peracrm-subscriber-form input:not([type="checkbox"]) { background: var(--surface); color: var(--text); border-color: var(--border-muted); }

@@ -1,0 +1,48 @@
+<?php
+// Only run against the disposable CI installation created by the workflow.
+if (!defined('WP_CLI') || !WP_CLI || home_url() !== 'http://office.test' || getenv('PERA_DISPOSABLE') !== '1') {
+    throw new RuntimeException('This test requires the isolated office.test fixture.');
+}
+function office_check($condition, $message) {
+    if (!$condition) throw new RuntimeException($message);
+    echo "PASS $message\n";
+}
+office_check(array_values(get_option('active_plugins')) === ['pera-portal/pera-portal.php'], 'Only Portal is active');
+office_check(str_starts_with(get_stylesheet(), 'twenty') && !function_exists('get_field') && !function_exists('pera_ui_enqueue'), 'Stock theme without ACF or shared UI');
+office_check(!pera_portal_uses_shared_ui() && shortcode_exists('pera_portal'), 'Standalone loader and shortcode');
+foreach (['pera_building','pera_floor','pera_unit','pera_quote'] as $type) {
+    office_check(post_type_exists($type), "Registered $type");
+}
+office_check(isset(rest_get_server()->get_routes()['/pera-portal/v1/units']), 'Unit API registered');
+office_check(isset(get_option('rewrite_rules')['^portal/?$']), 'Portal URL registered');
+$admin = get_current_user_id();
+office_check($admin && pera_portal_current_user_can_access(), 'Local admin has access');
+wp_set_current_user(0);
+office_check(!pera_portal_current_user_can_access() && str_contains(do_shortcode('[pera_portal]'), 'pera-portal-access-denied'), 'Guest cannot enter');
+wp_set_current_user($admin);
+$parent = 0;
+foreach (['pera_building'=>'', 'pera_floor'=>'building', 'pera_unit'=>'floor'] as $type=>$relation) {
+    $id = wp_insert_post(['post_type'=>$type,'post_title'=>'Sample '.$type,'post_status'=>'publish'], true);
+    office_check(!is_wp_error($id) && $id, "Create $type");
+    if ($relation) update_post_meta($id, $relation, $parent);
+    $parent = $id;
+    $records[$type] = $id;
+}
+update_post_meta($id,'unit_code','A12');
+$floor = $records['pera_floor'];
+$stock = pera_inventory_units($floor);
+office_check(($stock[$id]['unit_code'] ?? null) === 'A12', 'Read inventory without ACF');
+$html = do_shortcode(sprintf('[pera_portal building="%d" floor="%d"]', $records['pera_building'], $floor));
+office_check(str_contains($html, 'pera-portal-root'), 'Render standalone viewer');
+foreach (['pera-identity'=>'identity.css','pera-portal-viewer'=>'portal-viewer.css'] as $handle=>$name) {
+    $src = wp_styles()->registered[$handle]->src ?? '';
+    office_check(wp_style_is($handle) && $src === plugins_url('pera-portal/assets/dist/'.$name), "Local $name");
+}
+office_check(wp_script_is('pera-portal-viewer') && wp_scripts()->registered['pera-portal-viewer']->src === plugins_url('pera-portal/assets/dist/portal-viewer.js'), 'Local viewer script');
+$token = wp_generate_password(32, false);
+$quote = pera_portal_quote_save(['reference'=>'TEST-01', 'token'=>$token, 'unit_id'=>$id]);
+office_check($quote instanceof WP_Post && pera_portal_quote_find_by_token($token)?->ID === $quote->ID, 'Store and retrieve a local quote');
+$asset = wp_upload_bits('test-plan.txt', null, 'sample floor plan');
+office_check(empty($asset['error']), 'Create local media fixture');
+update_post_meta($id, 'office_sample_url', $asset['url']);
+update_option('office_migration_sample', [$floor, $id, $token, $quote->ID, basename($asset['file'])]);

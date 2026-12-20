@@ -4,16 +4,16 @@
   position: fixed;
   z-index: 9997;
   bottom: max(16px, env(safe-area-inset-bottom));
-  left: max(20px, calc((100vw - var(--container)) / 2));
+  left: max(20px, calc((100vw - var(--container, 100vw)) / 2));
   box-sizing: border-box;
   width: max-content;
   max-width: min(360px, calc(100vw - 32px));
   padding: 10px 14px;
-  border: 1px solid var(--border-neutral, #e5e7eb);
+  border: 1px solid var(--border-neutral, var(--pera-ui-line, ButtonBorder));
   border-radius: var(--radius-sm, 6px);
-  background: var(--bg, #fff);
-  color: var(--text, #222);
-  box-shadow: var(--shadow-panel-soft, 0 8px 24px rgba(0, 0, 0, .12));
+  background: var(--bg, var(--pera-ui-shell, Canvas));
+  color: var(--text, var(--pera-ui-ink, CanvasText));
+  box-shadow: var(--shadow-panel-soft, var(--pera-ui-shadow, none));
   font-size: var(--fs-ui-sm, .85rem);
   line-height: 1.4;
   opacity: 0;
@@ -26,7 +26,7 @@
 .pera-currency-toast__title,
 .pera-currency-toast__body { display: block; }
 .pera-currency-toast__title { font-weight: 600; }
-.pera-currency-toast__body { color: var(--text-soft, #555); }
+.pera-currency-toast__body { color: var(--text-soft, var(--pera-ui-muted, CanvasText)); }
 
 @media (max-width: 1024px) {
   .pera-currency-toast { left: 16px; bottom: max(16px, env(safe-area-inset-bottom)); }

@@ -1,0 +1,28 @@
+/* Plugin-owned administration screens only. Native WordPress form controls remain in place. */
+.wp-admin .pera-admin {
+    color: var(--pera-ui-ink);
+    padding-block-end: var(--pera-ui-pad);
+}
+.wp-admin .pera-admin > h1 {color:var(--pera-ui-link);font-weight:700;margin-block-end:var(--pera-ui-sm)}
+.wp-admin .pera-admin > h2 {color:var(--pera-ui-ink);margin-block-start:var(--pera-ui-pad)}
+.wp-admin .pera-admin :is(.widefat,.form-table) {
+    border:1px solid var(--pera-ui-line);
+    border-radius:var(--pera-ui-md);
+    background:var(--pera-ui-shell);
+    box-shadow:var(--pera-ui-shadow);
+    border-collapse:separate;
+    border-spacing:0;
+}
+.wp-admin .pera-admin .form-table th {padding-inline:var(--pera-ui-md)}
+.wp-admin .pera-admin .widefat thead th {color:var(--pera-ui-link);font-weight:600}
+.wp-admin .pera-admin .widefat.striped tbody > tr:nth-child(odd) {background:var(--pera-ui-soft)}
+.wp-admin .pera-admin .button-primary {background:var(--pera-ui-accent);border-color:var(--pera-ui-accent);color:var(--pera-ui-paper);border-radius:var(--pera-ui-button-radius);padding-inline:14px}
+.wp-admin .pera-admin .button-primary:hover {background:var(--pera-ui-secondary)}
+.wp-admin .pera-admin .pera-admin-scroll {max-width:100%;overflow:auto;margin-block:var(--pera-ui-md)}
+.wp-admin .pera-admin :focus-visible {outline:2px solid var(--pera-ui-focus);outline-offset:2px}
+.wp-admin .pera-admin [data-tone="danger"] {color:var(--pera-ui-negative);font-weight:600}
+.wp-admin .pera-admin .pera-admin-summary {max-width:760px}
+.wp-admin .pera-admin .pera-admin-check {display:block;padding-block:4px}
+.wp-admin .pera-admin .pera-admin-scroll td form {margin-block-start:6px}
+.wp-admin .pera-admin .pera-admin-scroll td {overflow-wrap:anywhere}
+.wp-admin .pera-admin .pera-admin-translations {min-width:52rem}

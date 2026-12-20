@@ -7,7 +7,7 @@ final class Pera_Currency_Assets {
 
 	public static function register() {
 		wp_register_script( 'pera-currency', plugins_url( 'assets/js/currency.js', PERA_CURRENCY_FILE ), array(), PERA_CURRENCY_VERSION, true );
-		wp_register_style( 'pera-currency', plugins_url( 'assets/css/currency.css', PERA_CURRENCY_FILE ), array(), PERA_CURRENCY_VERSION );
+		wp_register_style( 'pera-currency', plugins_url( 'assets/css/currency.css', PERA_CURRENCY_FILE ), array(), (string) filemtime( PERA_CURRENCY_DIR . 'assets/css/currency.css' ) );
 	}
 
 	public static function config() {

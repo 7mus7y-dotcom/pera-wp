@@ -36,8 +36,12 @@ foreach (['cool', 'warm', 'brand'] as $preset) {
     );
 }
 
-$expect(false !== strpos($css, '@media (prefers-color-scheme: dark)'), 'OS dark mode is covered');
-$expect(false !== strpos($css, '.crm-page[data-theme="dark"] .crm-panel-surface'), 'explicit dark mode is covered');
+$appearance = file_get_contents($root . '/vendor/pera-ui/assets/js/appearance.js');
+$expect(str_contains($appearance, "matchMedia('(prefers-color-scheme: dark)')")
+    && str_contains($appearance, 'page.dataset.peraResolved = effective()'), 'system preference resolves to the shared mode');
+$expect(str_contains($css, ':where([data-pera-resolved="dark"]) .crm-page .crm-panel-surface {')
+    && str_contains($css, ':where([data-pera-resolved="dark"]) .crm-page .crm-panel-surface--gradient {'),
+    'both explicit and system dark mode cover panel surfaces and gradients');
 
 foreach ($views as $view) {
     $source = file_get_contents($view);

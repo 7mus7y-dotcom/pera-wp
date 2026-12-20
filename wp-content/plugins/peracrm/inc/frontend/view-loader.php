@@ -60,7 +60,7 @@ if (!function_exists('peracrm_frontend_render_shell_header')) {
         do_action('get_header', null, array());
         ?>
 <!doctype html>
-<html <?php language_attributes(); ?>>
+<html data-pera-ui data-pera-preference data-pera-preference-key="peracrm:appearance" <?php language_attributes(); ?>>
 <head>
   <meta charset="<?php bloginfo('charset'); ?>">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">

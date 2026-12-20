@@ -14,7 +14,7 @@ assert.match(mainCss, /body\.single-property \.fav-toggle:not\(\.is-fav\):hover/
 assert.match(mainCss, /\.fav-toggle:focus-visible\s*\{[\s\S]*?outline:\s*2px solid/);
 
 // Trello #244: dark-mode overview border/padding scoped to overview only.
-assert.match(crmCss, /@media \(prefers-color-scheme: dark\)[\s\S]*?\.crm-page--overview \.content-panel-box\.border-dm\.crm-layout/);
+assert.match(crmCss, /:where\(\[data-pera-resolved="dark"\]\) \.crm-page--overview \.content-panel-box\.crm-layout\s*\{\s*border:\s*0;/);
 
 // Trello #229: reuse normalized WhatsApp link generated from saved phone, no new number parsing.
 assert.match(client, /\$whatsapp_link = function_exists\( 'peracrm_whatsapp_url_from_phone' \)/);

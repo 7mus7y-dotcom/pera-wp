@@ -199,7 +199,7 @@ class Pera_WebP_Tools_List_Table extends WP_List_Table {
 			$output .= '<br><span class="description pera-webp-last-error">' . esc_html( $item['last_error'] ) . '</span>';
 		}
 		if ( 'broken' === $item['status'] ) {
-			$output .= '<br><span class="description pera-webp-broken-text">Missing source file on disk.</span>';
+			$output .= '<br><span class="description pera-webp-broken-text" data-tone="danger">' . esc_html__( 'Missing source file on disk.', 'pera-webp-tools' ) . '</span>';
 		}
 		return $output;
 	}
