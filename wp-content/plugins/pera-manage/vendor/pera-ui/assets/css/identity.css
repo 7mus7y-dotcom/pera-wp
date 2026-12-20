@@ -1,0 +1,66 @@
+/* Local Pera Property typography and colour system. No host theme required. */
+@font-face{font-family:PeraUIMontserrat;src:url("../fonts/Montserrat-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:PeraUIMontserrat;src:url("../fonts/Montserrat-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:PeraUIMontserrat;src:url("../fonts/Montserrat-ExtraBold.woff2") format("woff2");font-weight:800;font-display:swap}
+/* Only opt-in roots participate. Keep action contrast separate from brand artwork. */
+[data-pera-ui], :where([data-pera-ui-tokens]):not([data-pera-ui] *) {
+    --pera-ui-paper:white;
+    --pera-ui-black:black;
+    --pera-ui-deep:#001635;
+    --pera-ui-night:#06152b;
+    --pera-ui-backdrop:rgb(0 20 54 / 54%);
+    --pera-ui-default-font:PeraUIMontserrat,Arial,sans-serif;
+    --pera-ui-font:var(--pera-ui-default-font);
+    --pera-ui-heading:var(--pera-ui-font);
+    --pera-ui-default-accent:#002d72;
+    --pera-ui-accent:var(--pera-ui-default-accent);
+    --pera-ui-shadow:0 12px 36px light-dark(rgb(0 45 114 / 6%),#0004);
+    --pera-ui-secondary:#0056b3;
+    --pera-ui-highlight:#ffed00;
+    --pera-ui-background:#f7f7f7;
+    --pera-ui-button-radius:999px;
+    --pera-ui-strong:var(--pera-ui-accent);
+    --pera-ui-on:var(--pera-ui-paper);
+    --pera-ui-ink:light-dark(#19283e,#f1f5fb);
+    --pera-ui-muted:light-dark(#536174,#b1bfd1);
+    --pera-ui-link:light-dark(var(--pera-ui-strong),#a8ccff);
+    --pera-ui-line:light-dark(#dee5ef,#344662);
+    --pera-ui-field:light-dark(#b1bed1,#59708f);
+    --pera-ui-shell:light-dark(var(--pera-ui-paper),#16253a);
+    --pera-ui-soft:light-dark(color-mix(in srgb,var(--pera-ui-accent) 4%,var(--pera-ui-paper)),#1c304a);
+    --pera-ui-tint:light-dark(color-mix(in srgb,var(--pera-ui-accent) 8%,var(--pera-ui-paper)),#243e62);
+    --pera-ui-bg:light-dark(color-mix(in srgb,var(--pera-ui-background) 85%,var(--pera-ui-paper)),#0c1728);
+    --pera-ui-positive:light-dark(#006c45,#74dfb1);
+    --pera-ui-negative:light-dark(#bd123b,#ff94ad);
+    --pera-ui-warn:light-dark(#905500,#ffd381);
+    --pera-ui-action:light-dark(var(--pera-ui-accent),var(--pera-ui-link));
+    --pera-ui-action-text:light-dark(var(--pera-ui-on),var(--pera-ui-night));
+    --pera-ui-nav:color-mix(in srgb,var(--pera-ui-strong) 86%,#00132c);
+    --pera-ui-focus:light-dark(var(--pera-ui-secondary),#93c5fd);
+    --pera-ui-radius:16px;
+    --pera-ui-column:190px;
+    --pera-ui-gap:clamp(14px,1.5vw,22px);
+    --pera-ui-sm:8px;
+    --pera-ui-md:12px;
+    --pera-ui-pad:clamp(16px,2vw,28px);
+    --pera-ui-label:13px;
+    --pera-ui-body:15px;
+}
+[data-pera-ui] {
+    color-scheme:light dark;
+    color:var(--pera-ui-ink);
+    background:var(--pera-ui-bg);
+    font:400 var(--pera-ui-body)/1.55 var(--pera-ui-font);
+    -webkit-font-smoothing:antialiased;
+}
+[data-pera-ui][data-appearance="light"] {color-scheme:light}
+[data-pera-ui][data-appearance="dark"] {color-scheme:dark}
+[data-pera-ui], [data-pera-ui] *, [data-pera-ui] *::before, [data-pera-ui] *::after {box-sizing:border-box}
+[data-pera-ui] :focus-visible {outline:3px solid var(--pera-ui-focus);outline-offset:3px}
+[data-pera-ui] [hidden] {display:none!important}
+@media print {
+    [data-pera-ui][data-appearance], [data-pera-ui] {color-scheme:light;background:var(--pera-ui-paper)}
+}
+@media (prefers-reduced-motion:reduce) {
+    [data-pera-ui] * {transition:none!important;animation:none!important}
+}

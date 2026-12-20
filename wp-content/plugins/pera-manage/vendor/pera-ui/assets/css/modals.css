@@ -1,0 +1,5 @@
+[data-pera-ui] dialog.pera-dialog {
+    width:min(94vw,480px);max-height:90dvh;overflow:auto;padding:var(--pera-ui-pad);border:1px solid var(--pera-ui-line);
+    border-radius:var(--pera-ui-radius);background:var(--pera-ui-shell);color:var(--pera-ui-ink);box-shadow:var(--pera-ui-shadow)
+}
+[data-pera-ui] .pera-dialog::backdrop {background:var(--pera-ui-backdrop)}

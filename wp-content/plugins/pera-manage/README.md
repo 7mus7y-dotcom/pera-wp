@@ -1,11 +1,11 @@
-# Pera Manage — Phase 1 (navigation-only)
+# Pera Manage 0.4.0
 Private WordPress front-end management hub at `/manage/`.
 
 ## Purpose
 This is a **read-only navigation layer**. Clicking "Edit", "Add property", "New article", or "Translation tools" opens the **existing WordPress editor/metabox interfaces**. CRM remains at `/crm/`. No ACF/V2/property-save code is introduced.
 
 ## Activate
-Activate **Pera Manage** in WP Admin > Plugins on staging. Unlike a rewrite-based implementation, this implementation intercepts only the exact /manage path at template_redirect, so no permalink flush is needed. Also configure your origin/CDN cache to bypass `/manage` and `/manage/`, including query-string variants, independently of PHP headers.
+Activate **Pera Manage** in WP Admin > Plugins on staging. Unlike a rewrite-based implementation, this implementation handles the dashboard, performance and website guide paths at template_redirect, so no permalink flush is needed. Also configure your origin/CDN cache to bypass `/manage` and `/manage/`, including query-string variants, independently of PHP headers.
 
 ## Access
 The dashboard grants the dedicated `pera_access_manage_dashboard` capability to **administrator, manager, and employee** roles. It does not grant `manage_options`, editing, or wp-admin access. Employees/managers get published inventories and existing CRM navigation, not administrative editing links. Subscribers get HTTP 403; logged-out visitors are directed to sign-in. On a normal staff login without an explicit return URL, the default destination is `/manage/`; explicitly requested destinations are preserved.
@@ -16,7 +16,7 @@ The dashboard grants the dedicated `pera_access_manage_dashboard` capability to 
 - Searchable, paginated article/page inventory
 - Links to existing translation metaboxes and website tools
 - Optional CRM navigation when the CRM access function approves
-- Theme `main.css` reuse plus isolated layout CSS
+- Pera UI components and scoped dashboard layout styles
 - Cookie-authenticated request, 403 for unauthorized users, private/no-store/noindex response
 - Multilingual system-path exclusion for `/manage/`
 
@@ -42,9 +42,12 @@ No custom editor panels, forms, translations regeneration, new REST endpoints, V
 - Verify employee/manager cannot access draft/private records, Site Performance, Media Library or normal WordPress editing through dashboard shortcuts; original wp-admin access restrictions remain in effect.
 - For roles managed by custom role plugins, verify effective capability resolution on production.
 
-## Shared-site styling follow-up (v0.3.0)
-- The management shell deliberately uses the existing theme `#site-header`, `.site-branding`, `site-logo logo-pera`, `.header-menu-toggle`, `.offcanvas-nav`, `.offcanvas-menu`, `.offcanvas-backdrop` and the public logo helper. The plugin's small `manage.js` toggles the exact public scroll/menu state classes without loading public tracking or other frontend scripts.
-- Global `main.css` supplies logo, sticky/ghost-blur scroll treatment, icon geometry, off-canvas, fonts, buttons, pills and cards. The isolated `manage.css` now focuses on layout, navigation composition and list thumbnails; no public stylesheet was modified.
-- Property listing images use ACF `main_image` attachment ID (post meta) with formatted ACF fallback; regular posts/pages use WordPress featured images. A missing image shows a neutral placeholder. Images load lazily at thumbnail size.
-- Validate header logo and menu against the home page on desktop and mobile, before/after scrolling; verify off-canvas close, backdrop, Escape, focus trap and body scroll, keyboard focus, dark-mode contrast, and no tracking assets in the dashboard.
-- Validate real properties with ACF image arrays and IDs, missing images, posts with/without featured thumbnails, and 20-row list performance. Confirm no edits to WordPress post data or wp-admin access rules.
+## Phase 5 · Pera UI
+
+Deploy the complete pera-manage directory, including vendor/pera-ui/assets. The dashboard uses the installed Pera UI v1 plugin when available. The bundled 1.1.0 runtime supplies the same components when it is inactive. The website guide at `/manage/website-design-system/` still uses the theme. The plugin guide link appears when Pera UI is active. Keep all private paths out of shared caches.
+
+The shared appearance control stores the Manage preference under `pera-manage:appearance`. It follows the device until the user chooses Light or Dark. The dashboard has one navigation menu, displayed as a sidebar at desktop widths and a disclosure on mobile. The analytics renderer remains in the theme. Manage applies component classes to that report and updates the chart palette locally. The role capability version stays at 0.3.0 because this release changes no permissions.
+
+Run `python tools/sync-ui.py --check` in the full repository to check the pinned files against the shared plugin. To refresh them, run the same command without --check, review the diff and adjust the pinned version in the loader call. Preserve fonts/OFL.txt.
+
+Run `python tests/dashboard.py` and `python tests/website-guide.py` from this directory using PHP CLI and Python Playwright Chromium. PHP_BIN and CHROMIUM can point to custom binaries. The fixtures cover routing, restricted links, light and dark modes, mobile navigation, AJAX content tabs, inventory and representative analytics markup. On staging verify real CRM counts, translations, media thumbnails, traffic chart data, country filters, editor links and role access against WordPress.

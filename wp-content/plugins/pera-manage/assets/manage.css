@@ -1,123 +1,93 @@
-/* Pera Manage layout only. Typography, logo, header scroll glass, burger,
-   off-canvas, buttons, pills and card primitives come from theme main.css. */
-.pm-root { margin: 0; min-height: 100vh; background: var(--bg-soft); color: var(--text); }
-.pm-root .pm-skip { position: absolute; left: -9999px; top: 1rem; z-index: 10001; padding: 8px 16px; background: #fff; }
-.pm-root .pm-skip:focus { left: 1rem; }
-.pm-root a:focus-visible,.pm-root button:focus-visible,.pm-root input:focus-visible,.pm-root select:focus-visible { outline: 3px solid var(--brand-yellow); outline-offset: 3px; }
-.pm-root #site-header { z-index: 1000; }
-.pm-root .pm-hero { position: relative; margin-top: calc(-1 * var(--header-height, 122px)); padding: calc(var(--header-height, 122px) + 25px) 24px 35px; background: var(--brand-blue); color: #fff; }
-.pm-root .pm-hero .container { max-width: var(--container); }
-.pm-root .pm-hero p { color: rgba(255,255,255,.83); max-width: 68ch; }
-.pm-root .pm-hero h1 { margin: 0; color: #fff; font-size: clamp(1.45rem,3vw,2rem); }
-.pm-root .pm-hero .pm-hero-sub { margin: 8px 0 0; }
-.pm-root .pm-content { max-width: var(--container); margin: 0 auto; padding: 30px 20px 80px; }
-.pm-root .pm-content h1 { font-size: 1.75rem; }
-.pm-root .pm-content h2 { font-size: 1.18rem; margin: 28px 0 14px; }
-.pm-root .pm-content p { color: var(--text-soft); margin: 5px 0 16px; }
-.pm-root .pm-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
-.pm-root .pm-title-row h1 { margin: 0; }
-.pm-root .pm-title-row p { margin: 5px 0; }
-/* Compact KPI tiles, keeping the site's shared .card-shell styling. */
-.pm-root .pm-stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
-.pm-root .pm-stat.card-shell { display: flex; flex-direction: column; justify-content: center; gap: 5px; min-width: 0; min-height: 0; padding: 12px 14px; text-decoration: none; color: var(--text); }
-.pm-root .pm-stat span { font-size: .77rem; line-height: 1.35; color: var(--text-soft); }
-.pm-root .pm-stat strong { font-size: 1.5rem; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--brand); }
-/* Shared theme retains a dark --brand in dark mode. Keep KPI figures legible
-   against the dark .card-shell background without changing the global palette. */
-@media (prefers-color-scheme: dark) {
-  .pm-root .pm-stat strong { color: #93c5fd; }
+/* Pera UI supplies the palette, fonts, controls, navigation and card surfaces. */
+.pm-root {margin:0;display:grid;grid-template-columns:254px minmax(0,1fr);min-height:100dvh}
+.pm-skip {position:fixed;top:-100px;inset-inline-start:10px;z-index:5}
+.pm-skip:focus {top:10px}
+.pm-root .pm-rail {position:sticky;top:0;height:100dvh;overflow:auto;padding:0 14px}
+.pm-brand {min-height:88px;display:flex;align-items:center;justify-content:space-between;padding:14px 9px;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+.pm-brand a {display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;font-size:14px;font-weight:700}
+.pm-brand img {width:78px;filter:brightness(0) invert(1)}
+#pm-toggle {display:flex;gap:6px;align-items:center;background:none;border:1px solid currentColor;color:inherit;border-radius:var(--pera-ui-button-radius);padding:9px 12px;font:inherit;font-size:13px;cursor:pointer}
+#pm-links {display:flex;flex-direction:column;min-height:calc(100dvh - 88px)}
+.pm-group {font-size:10px;text-transform:uppercase;font-weight:700;letter-spacing:.14em;opacity:.8;padding:18px 13px 6px}
+.pm-user {margin-top:auto;padding:22px 13px;font-size:13px;overflow-wrap:anywhere}
+.pm-user strong {display:block;margin-bottom:6px}
+.pm-user a {color:inherit;text-underline-offset:4px}
+.pm-root .pm-content {min-width:0;width:100%;max-width:1620px;margin-inline:auto;padding:clamp(18px,2.6vw,46px);overflow-wrap:anywhere}
+.pm-head {margin-bottom:22px}
+.pm-head .pera-label {display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pm-head .pera-label:before {content:"";width:20px;height:4px;background:var(--pera-ui-highlight)}
+.pm-modes {display:flex;padding:4px;border-radius:var(--pera-ui-button-radius);border:1px solid var(--pera-ui-line);background:var(--pera-ui-shell)}
+.pm-modes .pera-btn {padding:8px 12px;min-height:38px;transition:none}
+.pm-root .pm-modes .pera-btn[aria-pressed=true] {background:var(--pera-ui-action);border-color:var(--pera-ui-action);color:var(--pera-ui-action-text)}
+.pm-content :where(a:not(.pera-btn,.pera-card)) {color:var(--pera-ui-link);text-underline-offset:4px;font-weight:700}
+.pm-content .pera-heading {margin:28px 0 14px}
+.pm-content p:not(.pera-notice) {color:var(--pera-ui-muted);font-size:14px;margin:0 0 16px}
+.pm-root .pm-title-row {margin-bottom:18px}
+.pm-root .pm-title-row p {margin:0}
+.pm-content .pm-stats {--pera-ui-column:180px;margin-bottom:18px}
+.pm-content a.pera-card {text-decoration:none}
+.pm-content a.pera-card:hover {border-color:var(--pera-ui-link)}
+.pm-stat span {font-size:var(--pera-ui-label);font-weight:700;color:var(--pera-ui-muted)}
+.pm-content .pm-actions {--pera-ui-column:215px}
+.pm-content .pm-action {display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;font-weight:700;color:var(--pera-ui-link);padding:18px}
+.pm-content .pm-filters {align-items:end;margin-bottom:18px}
+.pm-filters label {flex:1 1 145px}
+.pm-filters label:has(input[type=search]) {flex-grow:2}
+.pm-recent-tabs,.pm-pagination {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0}
+.pm-pagination a {padding:7px 12px;border-radius:var(--pera-ui-sm);background:var(--pera-ui-shell);border:1px solid var(--pera-ui-line);text-decoration:none}
+.pm-pagination [aria-current] {background:var(--pera-ui-action);color:var(--pera-ui-action-text)}
+.pm-table-wrap,.pm-performance .pera-performance-table-wrap {max-width:100%;overflow:auto;background:var(--pera-ui-shell);border:1px solid var(--pera-ui-line);border-radius:var(--pera-ui-radius);box-shadow:var(--pera-ui-shadow)}
+.pm-content .pm-table :is(th,td),.pm-performance .pera-performance-table :is(th,td) {white-space:normal;overflow-wrap:anywhere;min-width:110px;font-size:13px}
+.pm-content .pm-table th {white-space:nowrap}
+.pm-content .pm-table th[aria-sort] a {display:flex;align-items:center;gap:8px;text-decoration:none}
+.pm-entry {display:flex;align-items:center;gap:12px;min-width:235px}
+.pm-sub {display:block;color:var(--pera-ui-muted);margin-top:4px;font-size:12px}
+.pm-thumb {display:grid;place-items:center;flex:none;width:62px;height:48px;border-radius:var(--pera-ui-sm);overflow:hidden;font-size:10px;background:var(--pera-ui-soft);color:var(--pera-ui-muted)}
+.pm-thumb img {width:100%;height:100%;object-fit:cover}
+.pm-row-actions a {display:inline-block;padding-block:8px;margin-inline-end:8px}
+.pm-table tr:last-child td {border-bottom:0}
+.pm-content .pm-traffic-heading {display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px;font-size:13px}
+.pm-traffic-heading .pera-heading {margin:0}
+.pm-traffic-chart,.pm-performance .pera-performance-chart-wrap {height:280px;position:relative}
+.pm-performance {margin-top:18px;min-width:0}
+.pm-performance .pera-performance-kpi__value {color:var(--pera-ui-link);font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.pm-performance .pera-performance-chart-card {margin-bottom:18px}
+.pm-performance .pera-performance-table .column-page {min-width:220px}
+.pm-performance .pera-performance-table .pera-performance-table__number {text-align:end;font-variant-numeric:tabular-nums}
+.pm-performance .pera-country-pages-control {margin-block:12px}
+.pm-performance .pera-performance-scroll-hint {display:none}
+@media(max-width:940px) {
+    .pm-root {display:block}
+    .pm-root .pm-rail {position:static;height:auto}
+    .pm-brand {min-height:68px;padding:10px 4px}
+    .pm-brand img {width:62px}
+    #pm-links {min-height:0}
 }
-[data-theme="dark"] .pm-root .pm-stat strong,
-.dark .pm-root .pm-stat strong,
-.pm-root[data-theme="dark"] .pm-stat strong,
-.pm-root.dark .pm-stat strong { color: #93c5fd; }
-.pm-root .pm-actions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
-.pm-root .pm-action { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; color: var(--text); font-weight: 600; }
-.pm-root .pm-action span { color: var(--brand); }
-.pm-root .pm-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 12px 0; padding: 18px; background: var(--bg); border: 1px solid var(--border-neutral); border-radius: var(--radius-lg); }
-.pm-root .pm-filters label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-ui-sm); font-weight: 600; }
-.pm-root .pm-filters input,.pm-root .pm-filters select { min-width: 150px; max-width: 100%; min-height: 40px; border: 1px solid var(--border-neutral); border-radius: var(--radius-sm); padding: 7px 10px; background: var(--bg); color: var(--text); font: inherit; }
-.pm-root .pm-filters .btn { min-height: 40px; }
-.pm-root .pm-table-wrap { overflow-x: auto; background: var(--bg); border: 1px solid var(--border-neutral); border-radius: var(--radius-lg); }
-.pm-root .pm-table { width: 100%; min-width: 730px; border-collapse: collapse; text-align: left; }
-.pm-root .pm-table th,.pm-root .pm-table td { padding: 11px 14px; border-bottom: 1px solid var(--border-neutral); vertical-align: middle; font-size: var(--fs-ui-sm); }
-.pm-root .pm-table th { background: var(--bg-soft); color: var(--text); font-size: var(--fs-ui-xs); }
-/* Sort controls reuse the existing table heading typography and brand focus styles. */
-.pm-root .pm-table .pm-sort-link { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: inherit; font: inherit; text-decoration: none; }
-.pm-root .pm-table .pm-sort-link:hover { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
-.pm-root .pm-table .pm-sort-arrow { font-size: 1rem; line-height: 1; opacity: .7; }
-.pm-root .pm-table .pm-date-empty { color: var(--text-soft); }
-@media (prefers-color-scheme: dark) {
-  .pm-root .pm-table .pm-sort-link:hover { color: #93c5fd; }
+@media(max-width:640px) {
+    .pm-modes .pera-btn,.pm-recent-tabs .pera-btn {padding:8px;gap:5px;font-size:12px}
+    .pm-content .pm-stats {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .pm-content .pm-stat {padding:14px 12px;gap:8px}
+    .pm-stat span {font-size:12px}
+    .pm-filters label,.pm-filters button {flex-basis:100%}
+    .pm-performance .pera-performance-scroll-hint {display:block}
+    .pm-traffic-chart,.pm-performance .pera-performance-chart-wrap {height:215px}
+    .pm-overview-actions .pera-btn {font-size:12px;padding-inline:10px}
 }
-
-.pm-root .pm-table tr:last-child td { border-bottom: 0; }
-.pm-root .pm-table .pm-entry { display: flex; align-items: center; gap: 12px; min-width: 235px; }
-.pm-root .pm-table .pm-entry-copy { min-width: 0; }
-.pm-root .pm-table .pm-thumb { width: 80px; height: 60px; flex: 0 0 80px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--bg-soft); border: 1px solid var(--border-neutral); border-radius: var(--radius-sm); }
-.pm-root .pm-table .pm-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.pm-root .pm-table .pm-thumb--empty { color: var(--text-soft); font-size: .7rem; text-align: center; }
-.pm-root .pm-table .pm-sub { display: block; margin-top: 3px; font-size: .74rem; color: var(--text-soft); }
-.pm-root .pm-table .pm-row-actions { white-space: nowrap; }
-.pm-root .pm-table .pm-row-actions a { margin-right: 12px; font-weight: 600; }
-.pm-root .pm-pagination { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
-.pm-root .pm-pagination a { padding: 6px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border-neutral); }
-.pm-root .pm-pagination [aria-current=page] { background: var(--brand); color: #fff; }
-.pm-root .pm-nav-list { list-style: none; padding: 0; margin: 0; }
-.pm-root .pm-nav-list a[aria-current=page] { font-weight: 800; }
-.pm-root .pm-menu-heading { font-size: .83rem; letter-spacing: .06em; text-transform: uppercase; opacity: .78; margin: 0 0 14px; }
-.pm-root .offcanvas-nav { visibility: hidden; }
-.pm-root.is-nav-open .offcanvas-nav { visibility: visible; }
-.pm-root .offcanvas-main { display: block; }
-.pm-root .offcanvas-main-left { width: 100%; }
-.pm-root .offcanvas-inner { padding: 35px 28px; }
-.pm-root .offcanvas-menu > li { margin-bottom: 10px; }
-.pm-root .offcanvas-menu > li > a { padding: 9px 0; }
-.pm-root .pm-menu-footer { margin-top: 30px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.25); display: flex; flex-wrap: wrap; gap: 16px; }
-.pm-root .pm-menu-footer a { color: #fff; font-size: .85rem; }
-.pm-root .pm-menu-footer a:hover { text-decoration: underline; }
-.pm-root .offcanvas-backdrop { visibility: hidden; }
-.pm-root.is-nav-open .offcanvas-backdrop { visibility: visible; }
-@media(max-width: 950px) { .pm-root .pm-stats { grid-template-columns: repeat(2,minmax(0,1fr)); } .pm-root .pm-actions { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-@media(max-width: 620px) { .pm-root .pm-title-row { flex-direction: column; } .pm-root .pm-hero { padding-left: 20px; padding-right: 20px; } .pm-root .pm-content { padding: 22px 14px 60px; } .pm-root .pm-stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; } .pm-root .pm-stat.card-shell { padding: 11px 12px; } .pm-root .pm-stat strong { font-size: 1.4rem; } .pm-root .pm-actions { grid-template-columns: 1fr; } .pm-root .pm-filters label { width: 100%; } .pm-root .pm-filters input,.pm-root .pm-filters select { width: 100%; } }
-@media(prefers-reduced-motion: reduce) { .pm-root .offcanvas-nav, .pm-root .offcanvas-backdrop { transition: none; } }
-
-/* Site Performance: shared analytics markup, management-only layout. */
-.pm-root .pm-performance { min-width: 0; margin-top: 18px; }
-.pm-root .pm-performance .pera-performance-filter { align-items: center; }
-.pm-root .pm-performance .pera-performance-kpi__value { font-size: 1.5rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.pm-root .pm-performance .pera-performance-chart-card { min-width: 0; padding: 16px; margin-bottom: 18px; }
-.pm-root .pm-performance .pera-performance-chart-wrap { position: relative; height: 320px; }
-.pm-root .pm-performance .pera-performance-table-wrap { overflow-x: auto; max-width: 100%; background: var(--bg); border: 1px solid var(--border-neutral); border-radius: var(--radius-lg); }
-.pm-root .pm-performance .pera-performance-table { width: 100%; min-width: 560px; border-collapse: collapse; text-align: left; }
-.pm-root .pm-performance .pera-performance-table th,
-.pm-root .pm-performance .pera-performance-table td { padding: 11px 14px; border-bottom: 1px solid var(--border-neutral); vertical-align: top; font-size: var(--fs-ui-sm); }
-.pm-root .pm-performance .pera-performance-table th { background: var(--bg-soft); color: var(--text); font-size: var(--fs-ui-xs); }
-.pm-root .pm-performance .pera-performance-table tr:last-child td { border-bottom: 0; }
-.pm-root .pm-performance .pera-performance-table__number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pm-root .pm-performance .column-page { min-width: 220px; }
-.pm-root .pm-performance .pera-performance-page-path { overflow-wrap: anywhere; color: var(--text-soft); }
-.pm-root .pm-performance .pera-performance-scroll-hint { display: none; }
-.pm-root .pm-performance .pera-country-pages-control { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
-.pm-root .pm-performance .pera-country-pages-control select { max-width: 100%; min-height: 40px; padding: 7px 10px; border: 1px solid var(--border-neutral); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; }
-@media (max-width: 620px) {
-  .pm-root .pm-performance .pera-performance-scroll-hint { display: block; font-size: var(--fs-ui-xs); }
-  .pm-root .pm-performance .pera-performance-chart-wrap { height: 260px; }
-  .pm-root .pm-performance .pera-performance-filter label { width: auto; }
-  .pm-root .pm-performance .pera-performance-kpi__value { font-size: 1.2rem; }
+.pm-performance .pm-filters > select {width:auto;flex:1 1 200px}
+.pm-performance .pm-filters > label {flex:none}
+.pm-content .pm-stats .pm-stat {align-content:space-between}
+@media(max-width:640px) {
+    /* Keep sorting and item actions reachable without sideways scrolling. */
+    .pm-content .pm-inventory,.pm-inventory :is(thead,tbody,tr) {display:block}
+    .pm-inventory thead tr {display:flex;flex-wrap:wrap;background:var(--pera-ui-soft)}
+    .pm-content .pm-inventory th[aria-sort] {flex:1;min-width:0;font-size:12px;padding:12px 6px}
+    .pm-content .pm-inventory th[aria-sort] a {gap:3px;justify-content:center}
+    .pm-content .pm-inventory th:not([aria-sort]) {position:absolute;clip-path:inset(50%);overflow:hidden;inline-size:1px;block-size:1px;min-width:0;padding:0}
+    .pm-inventory tbody tr {padding:12px}
+    .pm-inventory tbody tr+tr {border-top:1px solid var(--pera-ui-line)}
+    .pm-content .pm-inventory tbody td {display:block;border:none;padding:4px 0;min-width:0}
+    .pm-content .pm-inventory td[data-label] {display:grid;grid-template-columns:82px minmax(0,1fr);justify-items:start;align-items:center}
+    .pm-inventory td[data-label]::before {content:attr(data-label);color:var(--pera-ui-muted);font-size:12px}
+    .pm-entry {min-width:0;margin-bottom:6px}
+    .pm-row-actions a {padding:10px 12px;margin-inline-end:6px}
 }
-
-/* Compact overview traffic card; shared card and typography primitives. */
-.pm-root .pm-traffic { margin-top: 18px; padding: 16px; min-width: 0; }
-.pm-root .pm-traffic-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
-.pm-root .pm-traffic-heading h2 { margin: 0; }
-.pm-root .pm-traffic-heading a { font-size: var(--fs-ui-sm); }
-.pm-root .pm-traffic-chart { position: relative; height: 240px; min-width: 0; }
-@media (max-width: 620px) { .pm-root .pm-traffic-chart { height: 200px; } }
-
-/* Recent content: keep the three shared button variants on one row. */
-.pm-root .pm-recent-tabs { display: flex; flex-wrap: nowrap; gap: 6px; margin-bottom: 12px; }
-.pm-root .pm-recent-tabs .btn { min-width: 0; padding-inline: clamp(8px, 2vw, 18px); white-space: nowrap; font-size: var(--fs-ui-sm); }
-
-/* Overview shortcuts use shared button variants and wrap on narrow screens. */
-.pm-root .pm-overview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
