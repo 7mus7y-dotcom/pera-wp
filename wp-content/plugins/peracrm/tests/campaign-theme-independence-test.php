@@ -20,8 +20,9 @@ $queue_view = file_get_contents($plugin . '/inc/views/pages/crm-campaign-queue.p
 $crm_css = file_get_contents($plugin . '/assets/frontend/crm.css');
 if (!str_contains($queue_view, '<table class="crm-table" style="table-layout: fixed">')
     || !str_contains($crm_css, '.crm-page--campaigns .peracrm-queue .crm-table')
+    || !str_contains($crm_css, 'white-space: normal !important')
     || !str_contains($crm_css, 'table-layout: fixed !important')) {
-    throw new RuntimeException('Queue long-label table must have an explicit fixed layout in markup and CSS');
+    throw new RuntimeException('Queue long-label table must have a fixed layout and allow label wrapping');
 }
 echo "PASS: campaign sources have no theme helper/template dependencies; CRM assets are plugin-owned\n";
 
