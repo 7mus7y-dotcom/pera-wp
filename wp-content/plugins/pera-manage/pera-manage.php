@@ -2,14 +2,15 @@
 /**
  * Plugin Name: Pera Manage
  * Description: Private, read-only website administration hub linking to existing WordPress editors.
- * Version: 0.3.0
+ * Version: 0.4.0
  */
 defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/inc/dashboard.php';
 
 final class Pera_Manage {
-    private const VERSION = '0.3.0';
+    private const VERSION = '0.4.0';
+    private const CAPS_VERSION = '0.3.0';
     private const ACCESS_CAP = 'pera_access_manage_dashboard';
 
     public static function grant_access(): void {
@@ -17,13 +18,13 @@ final class Pera_Manage {
             $role = get_role( $name );
             if ( $role && ! $role->has_cap( self::ACCESS_CAP ) ) $role->add_cap( self::ACCESS_CAP );
         }
-        update_option( 'pera_manage_role_caps_version', self::VERSION, false );
+        update_option( 'pera_manage_role_caps_version', self::CAPS_VERSION, false );
     }
 
     public static function boot(): void {
         register_activation_hook( __FILE__, array( __CLASS__, 'grant_access' ) );
         add_action( 'init', static function (): void {
-            if ( get_option( 'pera_manage_role_caps_version' ) !== self::VERSION ) self::grant_access();
+            if ( get_option( 'pera_manage_role_caps_version' ) !== self::CAPS_VERSION ) self::grant_access();
         }, 30 );
         add_filter( 'login_redirect', array( __CLASS__, 'login_redirect' ), 99, 3 );
         // Bypass WordPress content routing: this is a private, plugin-owned shell.
@@ -209,19 +210,19 @@ final class Pera_Manage {
             remove_filter( 'posts_search', $project_search, 10 );
         }
 
-        echo '<div class="pm-title-row"><div><h1>Properties</h1><p>Find listings and open their existing WordPress editor.</p></div>';
+        echo '<div class="pm-title-row pera-row pera-between"><div><p>Find listings and open their existing WordPress editor.</p></div>';
         if ( self::can_edit_in_admin() ) self::link_button( admin_url( 'post-new.php?post_type=property' ), 'Add property' );
-        echo '</div><form class="pm-filters" method="get" action="' . esc_url( self::url() ) . '">';
-        echo '<input type="hidden" name="view" value="properties"><input type="hidden" name="sort" value="' . esc_attr( $sort ) . '"><input type="hidden" name="direction" value="' . esc_attr( $direction ) . '"><label>Search <input type="search" name="s" value="' . esc_attr( $search ) . '" placeholder="Title, project name or keyword"></label>';
-        echo '<label>Status <select name="status">';
+        echo '</div><form class="pm-filters pera-card pera-row" method="get" action="' . esc_url( self::url() ) . '">';
+        echo '<input type="hidden" name="view" value="properties"><input type="hidden" name="sort" value="' . esc_attr( $sort ) . '"><input type="hidden" name="direction" value="' . esc_attr( $direction ) . '"><label class="pera-field">Search <input class="pera-input" type="search" name="s" value="' . esc_attr( $search ) . '" placeholder="Title, project name or keyword"></label>';
+        echo '<label class="pera-field">Status <select class="pera-input" name="status">';
         foreach ( self::can_edit_in_admin() ? array( 'all' => 'All', 'publish' => 'Published', 'draft' => 'Draft', 'pending' => 'Pending', 'future' => 'Scheduled' ) : array( 'publish' => 'Published' ) as $key => $label ) {
             echo '<option value="' . esc_attr( $key ) . '"' . selected( $status, $key, false ) . '>' . esc_html( $label ) . '</option>';
         }
-        echo '</select></label><label>Type <select name="kind">';
+        echo '</select></label><label class="pera-field">Type <select class="pera-input" name="kind">';
         foreach ( array( 'all' => 'All types', 'project' => 'Projects', 'resales' => 'Resales' ) as $key => $label ) {
             echo '<option value="' . esc_attr( $key ) . '"' . selected( $kind, $key, false ) . '>' . esc_html( $label ) . '</option>';
         }
-        echo '</select></label><button class="btn btn--solid btn--blue" type="submit">Filter</button></form>';
+        echo '</select></label><button class="pera-btn pera-btn--primary" type="submit">Filter</button></form>';
         $filters = array( 's' => $search, 'status' => $status, 'kind' => $kind );
         self::table( $query, 'properties', $filters, $sort, $direction );
         self::pagination( $query, 'properties', array_merge( $filters, array( 'sort' => $sort, 'direction' => $direction ) ) );
@@ -237,15 +238,15 @@ final class Pera_Manage {
         $page = isset( $_GET['pg'] ) ? max( 1, absint( $_GET['pg'] ) ) : 1;
         list( $sort, $direction ) = self::sort_state();
         $query = new WP_Query( array_merge( array( 'post_type' => $type, 'post_status' => 'all' === $status ? array( 'publish', 'draft', 'pending', 'future', 'private' ) : $status, 'posts_per_page' => 20, 'paged' => $page, 's' => $search ), self::sort_query_args( $sort, $direction ) ) );
-        echo '<div class="pm-title-row"><div><h1>Content</h1><p>Articles and pages use the existing WordPress editor.</p></div>';
+        echo '<div class="pm-title-row pera-row pera-between"><div><p>Articles and pages use the existing WordPress editor.</p></div>';
         if ( self::can_edit_in_admin() ) self::link_button( admin_url( 'post-new.php?post_type=' . $type ), 'Add ' . ( 'post' === $type ? 'article' : 'page' ) );
-        echo '</div><form class="pm-filters" method="get" action="' . esc_url( self::url() ) . '"><input type="hidden" name="view" value="content"><input type="hidden" name="sort" value="' . esc_attr( $sort ) . '"><input type="hidden" name="direction" value="' . esc_attr( $direction ) . '">';
-        echo '<label>Content type <select name="type"><option value="post"' . selected( $type, 'post', false ) . '>Articles</option><option value="page"' . selected( $type, 'page', false ) . '>Pages</option></select></label>';
-        echo '<label>Status <select name="status">';
+        echo '</div><form class="pm-filters pera-card pera-row" method="get" action="' . esc_url( self::url() ) . '"><input type="hidden" name="view" value="content"><input type="hidden" name="sort" value="' . esc_attr( $sort ) . '"><input type="hidden" name="direction" value="' . esc_attr( $direction ) . '">';
+        echo '<label class="pera-field">Content type <select class="pera-input" name="type"><option value="post"' . selected( $type, 'post', false ) . '>Articles</option><option value="page"' . selected( $type, 'page', false ) . '>Pages</option></select></label>';
+        echo '<label class="pera-field">Status <select class="pera-input" name="status">';
         foreach ( self::can_edit_in_admin() ? array( 'all' => 'All', 'publish' => 'Published', 'draft' => 'Draft', 'pending' => 'Pending', 'future' => 'Scheduled' ) : array( 'publish' => 'Published' ) as $key => $label ) {
             echo '<option value="' . esc_attr( $key ) . '"' . selected( $status, $key, false ) . '>' . esc_html( $label ) . '</option>';
         }
-        echo '</select></label><label>Search <input type="search" name="s" value="' . esc_attr( $search ) . '" placeholder="Title or keyword"></label><button class="btn btn--solid btn--blue" type="submit">Filter</button></form>';
+        echo '</select></label><label class="pera-field">Search <input class="pera-input" type="search" name="s" value="' . esc_attr( $search ) . '" placeholder="Title or keyword"></label><button class="pera-btn pera-btn--primary" type="submit">Filter</button></form>';
         $filters = array( 'type' => $type, 'status' => $status, 's' => $search );
         self::table( $query, 'content', $filters, $sort, $direction );
         self::pagination( $query, 'content', array_merge( $filters, array( 'sort' => $sort, 'direction' => $direction ) ) );
@@ -274,7 +275,7 @@ final class Pera_Manage {
 
     public static function table( WP_Query $query, string $view = 'properties', array $filters = array(), string $sort = 'updated', string $direction = 'desc', bool $sortable = true ): void {
         $show_project = 'properties' === $view;
-        echo '<div class="pm-table-wrap"><table class="pm-table"><thead><tr>';
+        echo '<div class="pm-table-wrap pera-scroll" tabindex="0" role="region" aria-label="Content inventory"><table class="pm-table pera-table pm-inventory"><thead><tr>';
         if ( $sortable ) self::sort_header( 'Title', 'title', $view, $filters, $sort, $direction ); else echo '<th scope="col">Title</th>';
         if ( $show_project ) echo '<th scope="col">Project name</th>';
         echo '<th scope="col">Status</th>';
@@ -291,10 +292,11 @@ final class Pera_Manage {
                     ? get_preview_post_link( $post )
                     : '' );
             echo '<tr><td><div class="pm-entry">' . self::image_html( $post ) . '<div class="pm-entry-copy"><strong>' . esc_html( get_the_title( $post ) ?: '(Untitled)' ) . '</strong><span class="pm-sub">#' . (int) $post->ID . '</span></div></div></td>';
-            if ( $show_project ) echo '<td>' . esc_html( (string) get_post_meta( $post->ID, 'project_name', true ) ?: '—' ) . '</td>';
-            echo '<td><span class="pill">' . esc_html( ucfirst( $post->post_status ) ) . '</span></td>';
-            echo '<td>' . ( 'publish' === $post->post_status ? esc_html( get_the_date( 'j M Y', $post ) ) : '<span class="pm-date-empty" aria-label="Not published">—</span>' ) . '</td>';
-            echo '<td>' . esc_html( get_the_modified_date( 'j M Y', $post ) ) . '</td><td class="pm-row-actions">';
+            if ( $show_project ) echo '<td data-label="Project">' . esc_html( (string) get_post_meta( $post->ID, 'project_name', true ) ?: '—' ) . '</td>';
+            $tone = 'publish' === $post->post_status ? 'success' : ( in_array( $post->post_status, array( 'pending', 'draft' ), true ) ? 'warning' : 'info' );
+            echo '<td data-label="Status"><span class="pera-badge" data-tone="' . esc_attr( $tone ) . '">' . esc_html( get_post_status_object( $post->post_status )->label ?? ucfirst( $post->post_status ) ) . '</span></td>';
+            echo '<td data-label="Published">' . ( 'publish' === $post->post_status ? esc_html( get_the_date( 'j M Y', $post ) ) : '<span class="pm-date-empty" aria-label="Not published">—</span>' ) . '</td>';
+            echo '<td data-label="Updated">' . esc_html( get_the_modified_date( 'j M Y', $post ) ) . '</td><td class="pm-row-actions">';
             if ( self::can_edit_in_admin() && current_user_can( 'edit_post', $post->ID ) && $edit ) echo '<a href="' . esc_url( $edit ) . '">Edit</a> ';
             if ( $view ) echo '<a href="' . esc_url( $view ) . '" target="_blank" rel="noopener noreferrer">View</a>';
             echo '</td></tr>';
@@ -314,7 +316,7 @@ final class Pera_Manage {
     }
 
     private static function link_button( string $url, string $text ): void {
-        echo '<a class="btn btn--solid btn--blue" href="' . esc_url( $url ) . '">' . esc_html( $text ) . '</a>';
+        echo '<a class="pera-btn pera-btn--primary" href="' . esc_url( $url ) . '">' . esc_html( $text ) . '</a>';
     }
 
     private static function traffic_chart(): void {
@@ -329,20 +331,20 @@ final class Pera_Manage {
             'visitsLabel' => 'Visits',
             'uniqueVisitorsLabel' => 'Unique visitors',
         ) );
-        echo '<section class="pm-traffic card-shell" aria-labelledby="pm-traffic-heading"><div class="pm-traffic-heading"><h2 id="pm-traffic-heading">Website traffic – last 30 days</h2><a href="' . esc_url( self::url( 'performance', array( 'period' => '30d' ) ) ) . '">Full Site Performance report →</a></div>';
+        echo '<section class="pm-traffic pera-card" aria-labelledby="pm-traffic-heading"><div class="pm-traffic-heading"><h2 class="pera-heading" id="pm-traffic-heading">Website traffic – last 30 days</h2><a href="' . esc_url( self::url( 'performance', array( 'period' => '30d' ) ) ) . '">Full Site Performance report →</a></div>';
         echo '<p><strong>' . esc_html( number_format_i18n( $totals['visits'] ) ) . '</strong> visits · <strong>' . esc_html( number_format_i18n( $totals['uniques'] ) ) . '</strong> unique visitors</p>';
         echo '<div class="pm-traffic-chart"><canvas id="pera-visits-by-day-chart" role="img" aria-label="Daily visits and unique visitors over the last 30 days"></canvas></div></section>';
     }
 
     private static function overview(): void {
-        echo '<div class="pm-title-row"><div><h1>Website overview</h1><p>Quick access to the tools you use every day.</p></div>';
+        echo '<div class="pm-title-row pera-row pera-between"><div><p>Quick access to the tools you use every day.</p></div>';
         if ( self::can_edit_in_admin() ) {
-            echo '<div class="pm-overview-actions">';
+            echo '<div class="pm-overview-actions pera-row">';
             self::link_button( admin_url( 'post-new.php?post_type=property' ), 'Add property' );
             self::link_button( admin_url( 'post-new.php' ), 'Add article' );
-            echo '<a class="btn btn--ghost btn--blue" href="' . esc_url( admin_url() ) . '">WP Admin</a></div>';
+            echo '<a class="pera-btn pera-btn--secondary" href="' . esc_url( admin_url() ) . '">WP Admin</a></div>';
         }
-        echo '</div><div class="pm-stats">';
+        echo '</div><div class="pera-grid pm-stats">';
         foreach ( array(
             array( 'Published properties', self::count( 'property', 'publish' ), self::url( 'properties', array( 'status' => 'publish' ) ) ),
             array( 'Draft properties', self::can_edit_in_admin() ? self::count( 'property', 'draft' ) : 0, self::url( 'properties', array( 'status' => 'draft' ) ) ),
@@ -350,7 +352,7 @@ final class Pera_Manage {
             array( 'Draft articles', self::can_edit_in_admin() ? self::count( 'post', 'draft' ) : 0, self::url( 'content', array( 'type' => 'post', 'status' => 'draft' ) ) ),
         ) as $stat ) {
             if ( ! self::can_edit_in_admin() && 0 === strpos( $stat[0], 'Draft' ) ) continue;
-            echo '<a class="card-shell pm-stat" href="' . esc_url( $stat[2] ) . '"><span>' . esc_html( $stat[0] ) . '</span><strong>' . number_format_i18n( $stat[1] ) . '</strong></a>';
+            echo '<a class="pera-card pera-stat pm-stat" href="' . esc_url( $stat[2] ) . '"><span>' . esc_html( $stat[0] ) . '</span><strong>' . number_format_i18n( $stat[1] ) . '</strong></a>';
         }
         echo '</div>';
         if ( self::can_edit_in_admin() && function_exists( 'pera_analytics_get_reporting_window' ) && function_exists( 'pera_analytics_get_daily_totals_for_window' ) && function_exists( 'pera_analytics_enqueue_report_scripts' ) ) {
@@ -358,7 +360,7 @@ final class Pera_Manage {
         }
         Pera_Manage_Dashboard::business();
         Pera_Manage_Dashboard::property_health();
-        echo '<h2>Quick actions</h2><div class="pm-actions">';
+        echo '<h2 class="pera-heading">Quick actions</h2><div class="pera-grid pm-actions">';
         $actions = array(
             array( 'Find a property', self::url( 'properties' ) ),
             array( 'Add a property', admin_url( 'post-new.php?post_type=property' ) ),
@@ -369,12 +371,12 @@ final class Pera_Manage {
         );
         if ( ! self::can_edit_in_admin() ) $actions = array_filter( $actions, static function ( $item ) { return ! in_array( $item[0], array( 'Add a property', 'New article', 'Translation tools', 'Site Performance' ), true ); } );
         if ( self::crm_access() ) $actions[] = array( 'Open CRM', home_url( '/crm/' ) );
-        foreach ( $actions as $item ) echo '<a class="card-shell pm-action" href="' . esc_url( $item[1] ) . '">' . esc_html( $item[0] ) . ' <span aria-hidden="true">→</span></a>';
-        echo '</div><h2>Recently updated content</h2>';
+        foreach ( $actions as $item ) echo '<a class="pera-card pm-action" href="' . esc_url( $item[1] ) . '">' . esc_html( $item[0] ) . ' <span aria-hidden="true">→</span></a>';
+        echo '</div><h2 class="pera-heading">Recently updated content</h2>';
         $recent = self::recent_type();
         echo '<nav class="pm-recent-tabs" aria-label="Recently updated content">';
         foreach ( array( 'property' => 'Properties', 'post' => 'Articles', 'page' => 'Pages' ) as $type => $label ) {
-            echo '<a class="btn btn--blue ' . ( $recent === $type ? 'btn--solid' : 'btn--ghost' ) . '"' . ( $recent === $type ? ' aria-current="page"' : '' ) . ' href="' . esc_url( self::url( 'overview', array( 'recent' => $type ) ) ) . '">' . esc_html( $label ) . '</a>';
+            echo '<a class="pera-btn ' . ( $recent === $type ? 'pera-btn--primary' : 'pera-btn--secondary' ) . '"' . ( $recent === $type ? ' aria-current="page"' : '' ) . ' href="' . esc_url( self::url( 'overview', array( 'recent' => $type ) ) ) . '">' . esc_html( $label ) . '</a>';
         }
         echo '</nav><div id="pm-recent-results" aria-live="polite">';
         self::recent_table();
@@ -399,35 +401,41 @@ final class Pera_Manage {
     }
 
     private static function translations(): void {
-        if ( ! self::can_edit_in_admin() ) { echo '<h1>Translations</h1><p>Only administrators can use the existing WordPress translation tools.</p>'; return; }
-        echo '<h1>Translations</h1><p>Translation actions remain in the existing WordPress property and article editors.</p><div class="pm-actions">';
+        if ( ! self::can_edit_in_admin() ) { echo '<p>Only administrators can use the existing WordPress translation tools.</p>'; return; }
+        echo '<p>Translation actions remain in the existing WordPress property and article editors.</p><div class="pera-grid pm-actions">';
         foreach ( array( array( 'Properties', admin_url( 'edit.php?post_type=property' ) ), array( 'Articles', admin_url( 'edit.php' ) ), array( 'Pages', admin_url( 'edit.php?post_type=page' ) ) ) as $item ) {
-            echo '<a class="card-shell pm-action" href="' . esc_url( $item[1] ) . '">' . esc_html( $item[0] ) . ' <span aria-hidden="true">→</span></a>';
+            echo '<a class="pera-card pm-action" href="' . esc_url( $item[1] ) . '">' . esc_html( $item[0] ) . ' <span aria-hidden="true">→</span></a>';
         }
-        echo '</div><p class="pm-note">Open an item and use its existing Pera Multilingual panel.</p>';
+        echo '</div><p class="pm-note pera-notice">Open an item and use its existing Pera Multilingual panel.</p>';
         Pera_Manage_Dashboard::translations();
     }
 
     private static function tools(): void {
-        if ( ! self::can_edit_in_admin() ) { echo '<h1>Site tools</h1><p>Only administrators can use WordPress site tools.</p>'; return; }
-        echo '<h1>Site tools</h1><p>Links to existing administrative screens; no maintenance actions are executed here.</p><div class="pm-actions">';
+        if ( ! self::can_edit_in_admin() ) { echo '<p>Only administrators can use WordPress site tools.</p>'; return; }
+        echo '<p>Links to existing administrative screens; no maintenance actions are executed here.</p><div class="pera-grid pm-actions">';
         foreach ( array( array( 'WordPress dashboard', admin_url() ), array( 'Media Library', admin_url( 'upload.php' ) ), array( 'Site Performance', self::url( 'performance' ) ), array( 'Site Health', admin_url( 'site-health.php' ) ), array( 'Menus', admin_url( 'nav-menus.php' ) ) ) as $item ) {
-            echo '<a class="card-shell pm-action" href="' . esc_url( $item[1] ) . '">' . esc_html( $item[0] ) . ' <span aria-hidden="true">→</span></a>';
+            echo '<a class="pera-card pm-action" href="' . esc_url( $item[1] ) . '">' . esc_html( $item[0] ) . ' <span aria-hidden="true">→</span></a>';
         }
         echo '</div>';
     }
 
     private static function render(): void {
         $view = self::request_section();
-        $style_path = get_stylesheet_directory() . '/css/main.css';
-        $style_version = file_exists( $style_path ) ? (string) filemtime( $style_path ) : self::VERSION;
-        wp_enqueue_style( 'pera-main-css', get_stylesheet_directory_uri() . '/css/main.css', array(), $style_version );
+        $local = plugin_dir_url( __FILE__ ) . 'vendor/pera-ui/assets/';
+        if ( function_exists( 'pera_ui_enqueue' ) && defined( 'PERA_UI_VERSION' ) && 1 === (int) PERA_UI_VERSION ) {
+            pera_ui_enqueue();
+            $ui = PERA_UI_ASSETS;
+        } else {
+            require_once __DIR__ . '/vendor/pera-ui/assets/loader.php';
+            pera_ui_v1_load( $local, '1.1.0' );
+            $ui = $local;
+        }
         // Content-based versioning prevents stale browser/CDN CSS after a style-only deploy.
         $manage_css_path = plugin_dir_path( __FILE__ ) . 'assets/manage.css';
         $manage_css_version = is_readable( $manage_css_path )
             ? substr( md5_file( $manage_css_path ), 0, 12 )
             : self::VERSION;
-        wp_enqueue_style( 'pera-manage-css', plugin_dir_url( __FILE__ ) . 'assets/manage.css', array( 'pera-main-css' ), $manage_css_version );
+        wp_enqueue_style( 'pera-manage-css', plugin_dir_url( __FILE__ ) . 'assets/manage.css', array( 'pera-ui-v1' ), $manage_css_version );
         wp_enqueue_script( 'pera-manage-js', plugin_dir_url( __FILE__ ) . 'assets/manage.js', array(), (string) md5_file( __DIR__ . '/assets/manage.js' ), true );
 
         $sections = array(
@@ -451,91 +459,7 @@ final class Pera_Manage {
             $navigation['tools'] = 'Site tools';
             $navigation['performance'] = 'Site Performance';
         }
-        $icon_sprite = get_stylesheet_directory_uri() . '/logos-icons/icons.svg';
-        ?><!doctype html>
-<html <?php language_attributes(); ?>>
-<head>
-<meta charset="<?php bloginfo( 'charset' ); ?>">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow,noarchive">
-<link rel="icon" href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/favicon-32x32.png' ); ?>">
-<title><?php echo esc_html( $section_title . ' | ' . get_bloginfo( 'name' ) ); ?></title>
-<?php wp_print_styles( array( 'pera-main-css', 'pera-manage-css' ) ); ?>
-</head>
-<body class="pm-root">
-<a href="#pm-main" class="pm-skip">Skip to content</a>
-
-<header id="site-header" class="site-header" aria-label="Pera Property management">
-  <div class="container header-inner">
-    <div class="site-branding">
-      <?php
-      if ( function_exists( 'pera_get_site_logo_markup' ) ) {
-          $management_logo = pera_get_site_logo_markup( array(
-              'link_class' => 'site-logo logo-pera site-logo--with-since',
-              'aria_label' => 'Pera Property management overview',
-              'title' => 'Pera Property management',
-              'home_url' => self::url(),
-              'show_since' => true,
-          ) );
-      } else {
-          $management_logo = '<a class="site-logo logo-pera" href="' . esc_url( self::url() ) . '">Pera Property</a>';
-      }
-      echo $management_logo; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-      ?>
-    </div>
-    <div class="site-header__actions">
-      <div class="header-icons">
-        <button type="button" class="header-menu-toggle" aria-controls="pera-offcanvas-menu" aria-expanded="false" aria-label="Open management menu">
-          <svg class="icon" aria-hidden="true"><use href="<?php echo esc_url( $icon_sprite . '#icon-bars' ); ?>"></use></svg>
-        </button>
-      </div>
-    </div>
-  </div>
-</header>
-
-<nav id="pera-offcanvas-menu" class="offcanvas-nav" inert aria-hidden="true" aria-label="Management menu">
-  <div class="offcanvas-inner">
-    <div class="offcanvas-top">
-      <?php echo $management_logo; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-      ?>
-      <button type="button" class="offcanvas-close" aria-controls="pera-offcanvas-menu" aria-label="Close management menu">&times;</button>
-    </div>
-    <div class="offcanvas-main">
-      <div class="offcanvas-main-left">
-        <p class="pm-menu-heading">Website management</p>
-        <ul class="offcanvas-menu pm-nav-list">
-          <?php foreach ( $navigation as $key => $label ) : ?>
-          <li><a href="<?php echo esc_url( self::url( $key ) ); ?>" <?php echo $view === $key ? 'aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a></li>
-          <?php endforeach; ?>
-          <?php if ( self::can_edit_in_admin() ) : ?>
-          <li><a href="<?php echo esc_url( home_url( '/manage/website-design-system/' ) ); ?>">Website design system</a></li>
-          <?php if ( function_exists( 'pera_ui_gallery_url' ) ) : ?>
-          <li><a href="<?php echo esc_url( pera_ui_gallery_url() ); ?>">Plugin design system</a></li>
-          <?php endif; ?>
-          <li><a href="<?php echo esc_url( admin_url() ); ?>">WP Admin</a></li>
-          <?php endif; ?>
-          <?php if ( self::crm_access() ) : ?>
-          <li><a href="<?php echo esc_url( home_url( '/crm/' ) ); ?>">CRM</a></li>
-          <?php endif; ?>
-        </ul>
-        <div class="pm-menu-footer">
-          <a href="<?php echo esc_url( home_url( '/' ) ); ?>">View website</a>
-          <a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">Log out</a>
-        </div>
-      </div>
-    </div>
-  </div>
-</nav>
-<div class="offcanvas-backdrop" aria-hidden="true"></div>
-
-<section class="pm-hero" aria-label="Management area">
-  <div class="container">
-    <h1><?php echo esc_html( $section_title ); ?></h1>
-    <p class="pm-hero-sub">Website management · <?php echo esc_html( wp_get_current_user()->display_name ); ?></p>
-  </div>
-</section>
-<main id="pm-main" class="pm-content">
-<?php
+        require __DIR__ . '/views/shell.php';
         switch ( $view ) {
             case 'properties': self::properties(); break;
             case 'content': self::content(); break;

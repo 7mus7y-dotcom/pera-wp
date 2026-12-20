@@ -7,9 +7,9 @@ final class Pera_Manage_Dashboard {
     }
 
     public static function cards( array $cards ): void {
-        echo '<div class="pm-stats">';
+        echo '<div class="pera-grid pm-stats">';
         foreach ( $cards as $card ) {
-            echo '<a class="card-shell pm-stat" href="' . esc_url( $card[2] ) . '"><span>' . esc_html( $card[0] ) . '</span><strong>' . esc_html( is_int( $card[1] ) ? number_format_i18n( $card[1] ) : $card[1] ) . '</strong></a>';
+            echo '<a class="pera-card pera-stat pm-stat" href="' . esc_url( $card[2] ) . '"><span>' . esc_html( $card[0] ) . '</span><strong>' . esc_html( is_int( $card[1] ) ? number_format_i18n( $card[1] ) : $card[1] ) . '</strong></a>';
         }
         echo '</div>';
     }
@@ -36,12 +36,12 @@ final class Pera_Manage_Dashboard {
                 foreach ( array( 'new_leads' => array( 'New assigned leads', count( $ids ) ), 'qualified' => array( 'Currently qualified', $qualified ), 'viewings' => array( 'Currently viewing arranged', $viewings ) ) as $key => $item ) {
                     $cards[] = array( $item[0], $item[1], add_query_arg( array( 'range' => '30d', 'metric' => $key ), home_url( '/crm/performance/' ) ) );
                 }
-                echo '<h2>Assigned leads created in the last 30 days</h2><p>Qualification and viewing figures reflect current pipeline stages, not events during the period.</p>';
+                echo '<h2 class="pera-heading">Assigned leads created in the last 30 days</h2><p>Qualification and viewing figures reflect current pipeline stages, not events during the period.</p>';
                 self::cards( $cards );
             }
         }
         if ( function_exists( 'pera_crm_get_overdue_reminders_count_for_current_user' ) ) {
-            echo '<h2>Requires attention – all dates</h2>';
+            echo '<h2 class="pera-heading">Requires attention – all dates</h2>';
             self::cards( array( array( 'Overdue CRM reminders', pera_crm_get_overdue_reminders_count_for_current_user(), home_url( '/crm/tasks/' ) ) ) );
         }
     }
@@ -63,7 +63,7 @@ final class Pera_Manage_Dashboard {
     public static function property_health( bool $detail = false ): void {
         if ( ! current_user_can( 'manage_options' ) ) return;
         $labels = array( '30' => 'Not updated in 30 days', '60' => 'Not updated in 60 days', '90' => 'Not updated in 90 days', 'price' => 'Missing indexed USD price', 'image' => 'Missing main image', 'units' => 'Missing V2 units', 'sold' => 'Marked sold out' );
-        echo '<h2>Property inventory health</h2><p>Published properties only. Age is based on the last WordPress modification, not price verification.</p>';
+        echo '<h2 class="pera-heading">Property inventory health</h2><p>Published properties only. Age is based on the last WordPress modification, not price verification.</p>';
         $cards = array();
         foreach ( $labels as $key => $label ) {
             if ( ! $detail && in_array( (string) $key, array( '30', '60' ), true ) ) continue;
@@ -76,7 +76,7 @@ final class Pera_Manage_Dashboard {
         if ( ! isset( $labels[$key] ) ) $key = '90';
         $page = isset( $_GET['pg'] ) && is_scalar( $_GET['pg'] ) ? max( 1, absint( $_GET['pg'] ) ) : 1;
         $query = self::property_query( $key, $page );
-        echo '<h2>' . esc_html( $labels[$key] ) . '</h2>';
+        echo '<h2 class="pera-heading">' . esc_html( $labels[$key] ) . '</h2>';
         // The health query returns IDs; hydrate only the current page for the shared inventory renderer.
         $query->posts = array_values( array_filter( array_map( 'get_post', $query->posts ) ) );
         Pera_Manage::table( $query, 'property-health', array( 'check' => $key ), 'updated', 'desc', false );
@@ -88,7 +88,7 @@ final class Pera_Manage_Dashboard {
     }
 
     private static function table( string $heading, string $column, array $rows ): void {
-        echo '<h2>' . esc_html( $heading ) . '</h2><div class="pm-table-wrap"><table class="pm-table"><thead><tr><th scope="col">Item</th><th scope="col">' . esc_html( $column ) . '</th></tr></thead><tbody>';
+        echo '<h2 class="pera-heading">' . esc_html( $heading ) . '</h2><div class="pm-table-wrap pera-scroll" tabindex="0"><table class="pm-table pera-table"><thead><tr><th scope="col">Item</th><th scope="col">' . esc_html( $column ) . '</th></tr></thead><tbody>';
         foreach ( $rows as $row ) echo '<tr><td><a href="' . esc_url( $row[2] ) . '">' . esc_html( $row[0] ) . '</a></td><td>' . esc_html( $row[1] ) . '</td></tr>';
         if ( ! $rows ) echo '<tr><td colspan="2">No matching items.</td></tr>';
         echo '</tbody></table></div>';
@@ -114,7 +114,7 @@ final class Pera_Manage_Dashboard {
             }
             self::table( $label . ' – last 30 days', 'Resolved page visits', $rows );
         }
-        echo '<p class="pm-note">Only analytics paths resolved to published WordPress objects are included. Enquiry attribution is not inferred.</p>';
+        echo '<p class="pm-note pera-notice">Only analytics paths resolved to published WordPress objects are included. Enquiry attribution is not inferred.</p>';
     }
 
     public static function translations(): void {
@@ -129,7 +129,7 @@ final class Pera_Manage_Dashboard {
             if ( ! isset( $groups[$lang][$type] ) ) $groups[$lang][$type] = array( 'current' => 0, 'missing' => 0, 'stale' => 0 );
             $groups[$lang][$type][$row['status']]++;
         }
-        echo '<h2>Translation Health</h2><div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Language</th><th>Content type</th><th>Current</th><th>Missing</th><th>Stale</th><th>Coverage</th></tr></thead><tbody>';
+        echo '<h2 class="pera-heading">Translation Health</h2><div class="pm-table-wrap pera-scroll" tabindex="0"><table class="pm-table pera-table"><thead><tr><th>Language</th><th>Content type</th><th>Current</th><th>Missing</th><th>Stale</th><th>Coverage</th></tr></thead><tbody>';
         foreach ( $groups as $lang => $types ) foreach ( $types as $type => $counts ) {
             echo '<tr><td>' . esc_html( $lang ) . '</td><td>' . esc_html( $type ) . '</td>';
             foreach ( $counts as $count ) echo '<td>' . esc_html( number_format_i18n( $count ) ) . '</td>';
@@ -149,13 +149,13 @@ final class Pera_Manage_Dashboard {
 
     public static function system_health(): void {
         if ( ! current_user_can( 'manage_options' ) ) return;
-        echo '<h2>Website health</h2>';
+        echo '<h2 class="pera-heading">Website health</h2>';
         $rows = array(
             array( 'WordPress version', get_bloginfo( 'version' ), admin_url( 'site-health.php' ) ),
             array( 'PHP version', PHP_VERSION, admin_url( 'site-health.php' ) ),
             array( 'WordPress cron', defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ? 'Built-in runner disabled; external runner not verified' : 'Built-in runner enabled', admin_url( 'site-health.php' ) ),
         );
         self::table( 'System information', 'Status', $rows );
-        echo '<p class="pm-note">Backup, SES, external scheduler and deployment health are not verified by this dashboard.</p>';
+        echo '<p class="pm-note pera-notice">Backup, SES, external scheduler and deployment health are not verified by this dashboard.</p>';
     }
 }

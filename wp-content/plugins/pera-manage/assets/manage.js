@@ -1,68 +1,68 @@
-/* Pera Manage shell: same header/off-canvas class contract as the public site,
-   without loading public analytics, consent, gallery or WhatsApp scripts. */
-document.addEventListener('DOMContentLoaded', function () {
-  var header = document.getElementById('site-header');
-  var toggle = document.querySelector('.header-menu-toggle');
-  var panel = document.getElementById('pera-offcanvas-menu');
-  var close = document.querySelector('.offcanvas-close');
-  var backdrop = document.querySelector('.offcanvas-backdrop');
-  var lastFocus = null;
-  var ticking = false;
-
-  function syncHeader() {
-    if (!header) return;
-    var height = Math.round(header.getBoundingClientRect().height || header.offsetHeight || 0);
-    if (height) {
-      document.documentElement.style.setProperty('--header-height', height + 'px');
-      document.documentElement.style.setProperty('--sticky-offset', height + 'px');
-    }
-    header.classList.toggle('is-scrolled', window.scrollY > 12);
-    ticking = false;
+/* The same navigation is a persistent desktop rail and a mobile disclosure. */
+document.addEventListener('DOMContentLoaded', () => {
+  const toggle = document.getElementById('pm-toggle');
+  const links = document.getElementById('pm-links');
+  const mobile = matchMedia('(max-width: 940px)');
+  function show(open) {
+    links.hidden = !open;
+    toggle.setAttribute('aria-expanded',String(open));
   }
-  function queueHeader() {
-    if (ticking) return;
-    ticking = true;
-    window.requestAnimationFrame(syncHeader);
+  function sync() {
+    toggle.hidden = !mobile.matches;
+    show(!mobile.matches);
   }
-  syncHeader();
-  window.addEventListener('scroll', queueHeader, { passive: true });
-  window.addEventListener('resize', queueHeader);
-
-  if (!toggle || !panel || !close || !backdrop) return;
-  function setOpen(open) {
-    var wasOpen = document.body.classList.contains('is-nav-open');
-    document.body.classList.toggle('is-nav-open', open);
-    panel.inert = !open;
-    panel.setAttribute('aria-hidden', String(!open));
-    toggle.setAttribute('aria-expanded', String(open));
-    if (open) {
-      lastFocus = document.activeElement;
-      close.focus();
-    } else if (wasOpen) {
-      (lastFocus && typeof lastFocus.focus === 'function' ? lastFocus : toggle).focus();
-    }
-  }
-  setOpen(false);
-  toggle.addEventListener('click', function () { setOpen(!document.body.classList.contains('is-nav-open')); });
-  close.addEventListener('click', function () { setOpen(false); });
-  backdrop.addEventListener('click', function () { setOpen(false); });
-  panel.querySelectorAll('a').forEach(function (link) {
-    link.addEventListener('click', function () { setOpen(false); });
-  });
-  document.addEventListener('keydown', function (event) {
-    if (!document.body.classList.contains('is-nav-open')) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      setOpen(false);
-    }
-    if (event.key === 'Tab') {
-      var items = Array.prototype.slice.call(panel.querySelectorAll('a[href], button:not([disabled])'));
-      if (!items.length) return;
-      var first = items[0], last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  sync();
+  mobile.addEventListener('change',sync);
+  toggle.addEventListener('click', () => show(links.hidden));
+  document.addEventListener('keydown', event => {
+    if (mobile.matches && event.key === 'Escape' && !links.hidden) {
+      show(false);
+      toggle.focus();
     }
   });
+
+  // This renderer is shared with wp-admin. Keep the adaptation local to Manage.
+  const report = document.querySelector('.pm-performance');
+  if (report) {
+    for (const [selector, classes] of [
+      ['.card-shell', 'pera-card'], ['.pm-stats', 'pera-grid'],
+      ['.pm-filters', 'pera-row pera-card'], ['label','pera-field'],
+      ['select, input:not([type=hidden])','pera-input'], ['button.btn','pera-btn pera-btn--primary'],
+      ['.pera-performance-table-wrap','pera-scroll'], ['.pera-performance-table','pera-table'],
+      ['h2','pera-heading']
+    ]) {
+      report.querySelectorAll(selector).forEach(node => node.classList.add(...classes.split(' ')));
+    }
+  }
+});
+
+// Resolve light-dark() through a real property before passing colours to canvas.
+document.addEventListener('DOMContentLoaded', () => {
+  const chart = window.Chart?.getChart?.('pera-visits-by-day-chart');
+  if (!chart) return;
+  const probe = document.createElement('span');
+  probe.hidden = true;
+  document.body.append(probe);
+  function colour(token) {
+    probe.style.color = 'var(--pera-ui-' + token + ')';
+    return getComputedStyle(probe).color;
+  }
+  function refresh() {
+    const ink = colour('muted');
+    const line = colour('line');
+    chart.data.datasets.forEach((series,index) => {
+      series.borderColor = series.backgroundColor = colour(index ? 'positive' : 'link');
+    });
+    chart.options.plugins.legend.labels.color = ink;
+    for (const axis of Object.values(chart.options.scales)) {
+      axis.ticks.color = ink;
+      axis.grid.color = line;
+    }
+    chart.update('none');
+  }
+  refresh();
+  new MutationObserver(refresh).observe(document.documentElement, {attributes:true, attributeFilter:['data-appearance']});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',refresh);
 });
 
 /* Progressive enhancement: fetch only the authenticated recent-content table. */
@@ -91,8 +91,8 @@ document.addEventListener('DOMContentLoaded', function () {
       results.replaceChildren(table);
       tabs.querySelectorAll('a').forEach(function (item) {
         var active = item === link;
-        item.classList.toggle('btn--solid', active);
-        item.classList.toggle('btn--ghost', !active);
+        item.classList.toggle('pera-btn--primary', active);
+        item.classList.toggle('pera-btn--secondary', !active);
         if (active) item.setAttribute('aria-current', 'page');
         else item.removeAttribute('aria-current');
       });
