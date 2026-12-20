@@ -240,7 +240,7 @@ $render_overview_task_rows = static function ( array $tasks, string $empty_messa
 					<p class="crm-row-list__summary"><?php echo esc_html__( 'Open the full task workspace to review the remaining reminders and assignments.', 'peracrm' ); ?></p>
 				</div>
 				<div class="crm-row-list__aside">
-					<a class="btn btn--ghost btn--blue" href="<?php echo esc_url( home_url( '/crm/tasks/' ) ); ?>"><?php echo esc_html__( 'Open task workspace', 'peracrm' ); ?></a>
+					<a class="btn btn--ghost btn--blue" href="<?php echo esc_url( home_url( '/crm/tasks/' ) ); ?>"><?php echo esc_html__( 'View all tasks', 'peracrm' ); ?></a>
 				</div>
 			</li>
 		<?php endif; ?>
@@ -352,10 +352,10 @@ peracrm_frontend_render_shell_header();
           <header class="crm-section__header">
             <div class="crm-section__heading-group">
               <h2 id="crm-priority-work-heading" class="crm-section__title"><?php echo esc_html__( 'Priority work', 'peracrm' ); ?></h2>
-              <p class="crm-section__description"><?php echo esc_html__( 'Start here: overdue follow-up first, then anything due today.', 'peracrm' ); ?></p>
+              <p class="crm-section__description"><?php echo esc_html__( 'Follow up on overdue tasks first.', 'peracrm' ); ?></p>
             </div>
             <div class="crm-section__actions">
-              <a class="btn btn--ghost btn--blue" href="<?php echo esc_url( home_url( '/crm/tasks/' ) ); ?>"><?php echo esc_html__( 'Open task workspace', 'peracrm' ); ?></a>
+              <a class="btn btn--ghost btn--blue" href="<?php echo esc_url( home_url( '/crm/tasks/' ) ); ?>"><?php echo esc_html__( 'View all tasks', 'peracrm' ); ?></a>
             </div>
           </header>
           <?php $render_work_type_filters( home_url( '/crm/' ), $work_type_filter, $work_type_options, array(), __( 'Filter priority work by task type', 'peracrm' ) ); ?>
@@ -382,6 +382,11 @@ peracrm_frontend_render_shell_header();
             </section>
           </div>
         </article>
+      </section>
+
+      <section class="crm-panel-surface crm-section" aria-labelledby="crm-upcoming-appointments-title">
+        <header class="crm-section__header"><h2 id="crm-upcoming-appointments-title" class="crm-section__title">Upcoming appointments</h2><div class="crm-section__actions"><a class="btn btn--ghost btn--blue" href="<?php echo esc_url(home_url('/crm/appointments/')); ?>">View calendar</a></div></header>
+        <div data-appointment-upcoming="<?php echo (int)(function_exists('peracrm_get_effective_crm_user_id') ? peracrm_get_effective_crm_user_id() : get_current_user_id()); ?>" aria-live="polite">Loading appointments…</div>
       </section>
 
       <section class="crm-overview-band crm-overview-band--queue" aria-labelledby="crm-strict-new-leads-heading">
@@ -474,7 +479,7 @@ peracrm_frontend_render_shell_header();
               <p class="crm-section__description"><?php echo esc_html__( 'Use the task workspace for the full queue, sorting, and table view.', 'peracrm' ); ?></p>
             </div>
             <div class="crm-section__actions">
-              <a class="btn btn--ghost btn--blue" href="<?php echo esc_url( home_url( '/crm/tasks/' ) ); ?>"><?php echo esc_html__( 'Open task workspace', 'peracrm' ); ?></a>
+              <a class="btn btn--ghost btn--blue" href="<?php echo esc_url( home_url( '/crm/tasks/' ) ); ?>"><?php echo esc_html__( 'View all tasks', 'peracrm' ); ?></a>
             </div>
           </header>
           <div class="crm-section__body crm-overview-task-summary">
@@ -490,10 +495,6 @@ peracrm_frontend_render_shell_header();
         </article>
       </section>
 
-      <section class="crm-panel-surface crm-section" aria-labelledby="crm-upcoming-appointments-title">
-        <header class="crm-section__header"><h2 id="crm-upcoming-appointments-title" class="crm-section__title">Upcoming Appointments</h2><a href="<?php echo esc_url(home_url('/crm/appointments/')); ?>">View All Appointments</a></header>
-        <div data-appointment-upcoming="<?php echo (int)(function_exists('peracrm_get_effective_crm_user_id') ? peracrm_get_effective_crm_user_id() : get_current_user_id()); ?>" aria-live="polite">Loading appointments…</div>
-      </section>
       <section class="crm-overview-band crm-overview-band--secondary" aria-labelledby="crm-activity-heading">
         <article class="crm-panel-surface crm-section crm-overview-activity crm-panel">
           <header class="crm-section__header">
@@ -743,7 +744,7 @@ peracrm_frontend_render_shell_header();
               <span class="crm-chip crm-chip--urgent crm-action-group__item"><?php echo esc_html( sprintf( _n( '%d overdue', '%d overdue', count( $outstanding ), 'peracrm' ), count( $outstanding ) ) ); ?></span>
               <span class="crm-chip crm-chip--status crm-action-group__item"><?php echo esc_html( sprintf( _n( '%d due today', '%d due today', count( $today_rows ), 'peracrm' ), count( $today_rows ) ) ); ?></span>
             </div>
-            <div class="crm-view-toggle crm-view-toggle--secondary" data-crm-view-toggle data-storage-key="peracrm_tasks_view" data-default-desktop="table" data-default-mobile="cards">
+            <div class="crm-view-toggle crm-view-toggle--secondary" role="group" aria-label="<?php esc_attr_e( 'Display mode', 'peracrm' ); ?>" data-crm-view-toggle data-storage-key="peracrm_tasks_view" data-default-desktop="table" data-default-mobile="cards">
               <button type="button" class="btn <?php echo esc_attr( $tasks_is_cards_view ? 'btn--solid btn--blue' : 'btn--ghost' ); ?>" data-view="cards" aria-pressed="<?php echo esc_attr( $tasks_is_cards_view ? 'true' : 'false' ); ?>"><?php echo esc_html__( 'List view', 'peracrm' ); ?></button>
               <button type="button" class="btn <?php echo esc_attr( $tasks_is_cards_view ? 'btn--ghost' : 'btn--solid btn--blue' ); ?>" data-view="table" aria-pressed="<?php echo esc_attr( $tasks_is_cards_view ? 'false' : 'true' ); ?>"><?php echo esc_html__( 'Table view', 'peracrm' ); ?></button>
             </div>
@@ -770,7 +771,7 @@ peracrm_frontend_render_shell_header();
           </div>
         </header>
         <div class="crm-section__body">
-          <div class="crm-leads-table-wrap crm-table-wrap crm-table-wrap--primitive crm-list-workspace__table-wrap">
+          <div class="crm-leads-table-wrap crm-table-wrap crm-table-wrap--primitive crm-list-workspace__table-wrap" role="region" tabindex="0" aria-label="<?php esc_attr_e( 'Tasks', 'peracrm' ); ?>">
             <table class="crm-leads-table crm-table crm-list-workspace__table" data-crm-sort-table>
               <thead>
                 <tr>
@@ -1010,9 +1011,9 @@ peracrm_frontend_render_shell_header();
           </div>
           <div class="crm-toolbar-actions crm-list-workspace-toolbar__actions">
             <div class="crm-type-toggle crm-action-group crm-action-group--toolbar" data-crm-clients-type-toggle role="group" aria-label="<?php echo esc_attr__( 'Lead or client listing', 'peracrm' ); ?>">
-              <a class="btn <?php echo esc_attr( 'leads' === $clients_type_view ? 'btn--solid' : 'btn--ghost' ); ?> btn--blue crm-action-group__item" href="<?php echo esc_url( add_query_arg( array_filter( array( 'type' => 'leads', 'client_group' => $client_group, 'q' => $filter_q, 'stage' => $filter_stage, 'advisor' => $filter_advisor, 'filter' => $clients_active_filter, 'clients_view' => $requested_clients_view ), static function ( $value ) { return '' !== $value && 0 !== $value; } ), home_url( '/crm/clients/' ) ) ); ?>"><?php esc_html_e( 'Leads', 'peracrm' ); ?></a>
-              <a class="btn <?php echo esc_attr( 'clients' === $clients_type_view ? 'btn--solid' : 'btn--ghost' ); ?> btn--blue crm-action-group__item" href="<?php echo esc_url( add_query_arg( array_filter( array( 'type' => 'clients', 'client_group' => $client_group, 'q' => $filter_q, 'stage' => $filter_stage, 'advisor' => $filter_advisor, 'filter' => $clients_active_filter, 'clients_view' => $requested_clients_view ), static function ( $value ) { return '' !== $value && 0 !== $value; } ), home_url( '/crm/clients/' ) ) ); ?>"><?php esc_html_e( 'Clients', 'peracrm' ); ?></a>
-              <a class="btn <?php echo esc_attr( $is_inactive ? 'btn--solid' : 'btn--ghost' ); ?> btn--blue crm-action-group__item" href="<?php echo esc_url( add_query_arg( array_filter( array( 'type' => 'inactive', 'client_group' => $client_group, 'q' => $filter_q, 'stage' => $filter_stage, 'advisor' => $filter_advisor, 'filter' => $clients_active_filter, 'clients_view' => $requested_clients_view ), static function ( $value ) { return '' !== $value && 0 !== $value; } ), home_url( '/crm/clients/' ) ) ); ?>"><?php esc_html_e( 'Inactive', 'peracrm' ); ?></a>
+              <a <?php echo 'leads' === $clients_type_view ? 'aria-current="page"' : ''; ?> class="btn <?php echo esc_attr( 'leads' === $clients_type_view ? 'btn--solid' : 'btn--ghost' ); ?> btn--blue crm-action-group__item" href="<?php echo esc_url( add_query_arg( array_filter( array( 'type' => 'leads', 'client_group' => $client_group, 'q' => $filter_q, 'stage' => $filter_stage, 'advisor' => $filter_advisor, 'filter' => $clients_active_filter, 'clients_view' => $requested_clients_view ), static function ( $value ) { return '' !== $value && 0 !== $value; } ), home_url( '/crm/clients/' ) ) ); ?>"><?php esc_html_e( 'Leads', 'peracrm' ); ?></a>
+              <a <?php echo 'clients' === $clients_type_view ? 'aria-current="page"' : ''; ?> class="btn <?php echo esc_attr( 'clients' === $clients_type_view ? 'btn--solid' : 'btn--ghost' ); ?> btn--blue crm-action-group__item" href="<?php echo esc_url( add_query_arg( array_filter( array( 'type' => 'clients', 'client_group' => $client_group, 'q' => $filter_q, 'stage' => $filter_stage, 'advisor' => $filter_advisor, 'filter' => $clients_active_filter, 'clients_view' => $requested_clients_view ), static function ( $value ) { return '' !== $value && 0 !== $value; } ), home_url( '/crm/clients/' ) ) ); ?>"><?php esc_html_e( 'Clients', 'peracrm' ); ?></a>
+              <a <?php echo $is_inactive ? 'aria-current="page"' : ''; ?> class="btn <?php echo esc_attr( $is_inactive ? 'btn--solid' : 'btn--ghost' ); ?> btn--blue crm-action-group__item" href="<?php echo esc_url( add_query_arg( array_filter( array( 'type' => 'inactive', 'client_group' => $client_group, 'q' => $filter_q, 'stage' => $filter_stage, 'advisor' => $filter_advisor, 'filter' => $clients_active_filter, 'clients_view' => $requested_clients_view ), static function ( $value ) { return '' !== $value && 0 !== $value; } ), home_url( '/crm/clients/' ) ) ); ?>"><?php esc_html_e( 'Inactive', 'peracrm' ); ?></a>
             </div>
             <nav class="crm-type-toggle crm-client-category-toggle" aria-label="<?php esc_attr_e( 'Client category', 'peracrm' ); ?>">
               <?php foreach ( $client_group_options as $group_key => $group_label ) : ?>
@@ -1020,7 +1021,7 @@ peracrm_frontend_render_shell_header();
                 <a class="btn <?php echo esc_attr( $client_group === $group_key ? 'btn--solid' : 'btn--ghost' ); ?> btn--blue" href="<?php echo esc_url( add_query_arg( $category_args, home_url( '/crm/clients/' ) ) ); ?>" <?php echo $client_group === $group_key ? 'aria-current="page"' : ''; ?>><?php echo esc_html( (string) $group_label ); ?></a>
               <?php endforeach; ?>
             </nav>
-            <div class="crm-view-toggle crm-view-toggle--secondary" data-crm-view-toggle data-storage-key="peracrm_clients_view" data-default-desktop="table" data-default-mobile="cards">
+            <div class="crm-view-toggle crm-view-toggle--secondary" role="group" aria-label="<?php esc_attr_e( 'Display mode', 'peracrm' ); ?>" data-crm-view-toggle data-storage-key="peracrm_clients_view" data-default-desktop="table" data-default-mobile="cards">
               <button type="button" class="btn <?php echo esc_attr( $clients_is_cards_view ? 'btn--solid btn--blue' : 'btn--ghost' ); ?>" data-view="cards" aria-pressed="<?php echo esc_attr( $clients_is_cards_view ? 'true' : 'false' ); ?>"><?php echo esc_html__( 'List view', 'peracrm' ); ?></button>
               <button type="button" class="btn <?php echo esc_attr( $clients_is_cards_view ? 'btn--ghost' : 'btn--solid btn--blue' ); ?>" data-view="table" aria-pressed="<?php echo esc_attr( $clients_is_cards_view ? 'false' : 'true' ); ?>"><?php echo esc_html__( 'Table view', 'peracrm' ); ?></button>
             </div>
@@ -1039,7 +1040,7 @@ peracrm_frontend_render_shell_header();
         </header>
         <?php endif; ?>
         <div class="crm-section__body">
-          <div class="crm-leads-table-wrap crm-table-wrap crm-table-wrap--primitive crm-list-workspace__table-wrap">
+          <div class="crm-leads-table-wrap crm-table-wrap crm-table-wrap--primitive crm-list-workspace__table-wrap" role="region" tabindex="0" aria-label="<?php esc_attr_e( 'Clients', 'peracrm' ); ?>">
             <table class="crm-leads-table crm-table crm-list-workspace__table" data-crm-sort-table>
               <thead>
                 <tr>

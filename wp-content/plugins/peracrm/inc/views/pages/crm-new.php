@@ -172,18 +172,18 @@ peracrm_frontend_render_shell_header( array( 'show_crm_nav_toggle' => false ) );
               <div class="crm-form-grid crm-form-grid--split">
                 <div class="crm-form-field">
                   <label for="crm-first-name"><?php echo esc_html__( 'First name *', 'peracrm' ); ?></label>
-                  <input id="crm-first-name" name="first_name" type="text" required value="<?php echo esc_attr( $prefill_first_name ); ?>" />
+                  <input id="crm-first-name" name="first_name" autocomplete="given-name" type="text" required value="<?php echo esc_attr( $prefill_first_name ); ?>" />
                 </div>
 
                 <div class="crm-form-field">
                   <label for="crm-last-name"><?php echo esc_html__( 'Last name *', 'peracrm' ); ?></label>
-                  <input id="crm-last-name" name="last_name" type="text" required value="<?php echo esc_attr( $prefill_last_name ); ?>" />
+                  <input id="crm-last-name" name="last_name" autocomplete="family-name" type="text" required value="<?php echo esc_attr( $prefill_last_name ); ?>" />
                 </div>
               </div>
 
               <div class="crm-form-field">
                 <label for="crm-email"><?php echo esc_html__( 'Email', 'peracrm' ); ?></label>
-                <input id="crm-email" name="email" type="email" value="<?php echo esc_attr( $prefill_email ); ?>" />
+                <input id="crm-email" name="email" autocomplete="email" type="email" value="<?php echo esc_attr( $prefill_email ); ?>" />
               </div>
             </div>
           </section>

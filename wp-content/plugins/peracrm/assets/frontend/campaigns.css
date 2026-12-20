@@ -33,7 +33,7 @@
 .crm-page--campaigns .peracrm-campaign-actions { gap: 10px; }
 .crm-page.crm-page--campaigns .peracrm-campaigns :is(.btn, a.btn, button.btn) { box-sizing: border-box; min-height: 36px; height: auto; width: auto; max-width: 100%; white-space: normal; font-size: var(--crm-control-compact-font-size); line-height: var(--crm-button-core-line-height); font-weight: var(--crm-button-core-weight); padding: 8px 14px; }
 .crm-page--campaigns .peracrm-campaigns :focus-visible { outline: 3px solid #d5a52a; outline-offset: 3px; }
-.crm-page--campaigns .campaign-save-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px 20px; border: 1px solid var(--border-muted); border-radius: 12px; background: var(--surface-soft); }
+.crm-page--campaigns .campaign-save-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: var(--crm-section-padding); border: 1px solid var(--border-muted); border-inline-start: 4px solid var(--crm-focus-color); border-radius: var(--crm-section-radius); background: var(--surface-soft); }
 .crm-page--campaigns .campaign-save-bar [data-campaign-status] { margin: 0; color: var(--text-soft); font-size: .8rem; }
 .crm-page--campaigns [data-campaign-preview-tools] { border: 0; padding: 0; }
 .crm-page--campaigns .campaign-content-search { display: grid; grid-template-columns: minmax(120px,1fr) minmax(0,2fr) auto; gap: 16px; align-items: end; }
@@ -75,7 +75,6 @@
   .crm-page--campaigns .campaign-content-search { grid-template-columns: minmax(0,1fr); gap: 12px; }
   .crm-page--campaigns .campaign-content-search > button { justify-self: start; }
   .crm-page--campaigns [data-queue-job] .peracrm-queue-counts { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .crm-page--campaigns .campaign-save-bar { padding: 16px; }
 }
 @media (max-width: 420px) {
   .crm-page--campaigns .campaign-nav a { flex: 1 1 40%; justify-content: center; text-align: center; }

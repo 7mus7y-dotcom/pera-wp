@@ -258,7 +258,7 @@
   padding-inline: 5px;
   border-radius: 4px;
   background: var(--surface-muted);
-  outline: 1px solid var(--brand);
+  outline: 2px solid var(--crm-focus-color, var(--brand));
 }
 .appointment-month-day .appointment-event {
   padding: 4px;
@@ -278,6 +278,14 @@
     padding: 3px 2px;
     min-height: 28px;
     font-size: 0.7rem;
+    white-space: normal;
+    line-height: 1.4;
+  }
+  .appointment-month-day .appointment-event .appointment-month-label {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
@@ -409,14 +417,23 @@ body.crm-route .appointment-dialog.crm-page {
     font-size: 0.75rem;
     line-height: 1.2;
   }
-  .crm-page--appointments [data-calendar-filters] {
+  .crm-page--appointments [data-calendar-filters],
+  .crm-page--appointments #crm-calendar-extra:not([hidden]) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .crm-page--appointments [data-calendar-more] {
+    align-self: flex-end;
+    min-height: 38px;
+    padding: 4px 12px;
+    font-size: var(--crm-meta-size);
+  }
+
   .crm-page--appointments [data-calendar-filters] :is(input, select) {
+    font-size: 1rem;
     width: 100%;
   }
-  .crm-page--appointments [data-calendar-filters] > :is(label:has([data-calendar-client-search]), [data-calendar-client-results], [data-calendar-clear-client]) {
+  .crm-page--appointments #crm-calendar-extra > :is(label:has([data-calendar-client-search]), [data-calendar-client-results], [data-calendar-clear-client]) {
     grid-column: 1 / -1;
   }
   .crm-page--appointments [data-calendar-client-results]:empty {
@@ -431,4 +448,16 @@ body.crm-route .appointment-dialog.crm-page {
   .crm-page--appointments [data-calendar-message] {
     font-size: 0.8125rem;
   }
+}
+
+.crm-page--appointments #crm-calendar-extra {
+  flex: 1 1 100%;
+  grid-column: 1 / -1;
+  margin: 0;
+  min-width: 0;
+}
+
+.crm-page--appointments [data-calendar-filters] label {
+  font-size: var(--crm-meta-size, .85rem);
+  font-weight: 600;
 }

@@ -34,7 +34,7 @@ if ($job) {
 <?php if ($job) { echo peracrm_campaign_queue_ui_panel($campaign,$job); }
 elseif ($campaign) {
     $published=peracrm_campaign_queue_ui_revisions($campaign,max(0,(int)($_GET['revisions_before'] ?? 0)));
-    echo '<h2>Published frozen revisions</h2><p>Preparation is idempotent for each published revision, including cancelled jobs. Draft and unpublished revisions cannot prepare a queue.</p><ul>';
+    echo '<h2>Published frozen revisions</h2><p>Preparing the same published revision again will not create a second job, even if the first was cancelled. Only published revisions can be queued.</p><ul>';
     foreach (array_slice($published,0,20) as $item) {
         echo '<li>Frozen revision '.(int)$item['draft_revision'].' · '.esc_html(peracrm_campaign_queue_ui_time($item['published_at']));
         if ($item['job_id']) { echo ' · <a href="'.esc_url(peracrm_campaign_queue_url($campaign,(int)$item['job_id'])).'">Inspect job #'.(int)$item['job_id'].'</a>'; }
