@@ -1,0 +1,4 @@
+[data-pera-ui] .pera-icon {display:inline-block;width:20px;height:20px;flex:none;fill:none;vertical-align:middle}
+[data-pera-ui] .pera-between {justify-content:space-between}
+[data-pera-ui] .pera-end {justify-content:flex-end}
+[data-pera-ui] .pera-sr {position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

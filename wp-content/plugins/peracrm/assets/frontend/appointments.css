@@ -36,7 +36,7 @@
   overflow-y: auto;
 }
 .appointment-dialog::backdrop {
-  background: rgb(0 0 0 / 0.5);
+  background: color-mix(in srgb, var(--pera-ui-night) 50%, transparent);
 }
 .appointment-dialog [hidden] {
   display: none !important;
@@ -227,12 +227,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@media (prefers-color-scheme: dark) {
-  .appointment-field input,
-  .appointment-toolbar input {
+:where([data-pera-resolved="dark"]) .appointment-field input,
+  :where([data-pera-resolved="dark"]) .appointment-toolbar input {
     color-scheme: dark;
   }
-}
 
 /* Appointment detail actions: a consistent row rather than individual block buttons. */
 .appointment-detail-actions {

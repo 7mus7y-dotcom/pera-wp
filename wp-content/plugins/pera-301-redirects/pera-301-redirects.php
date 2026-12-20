@@ -305,10 +305,12 @@ function pera_redirects_enqueue_admin_assets($hook)
     $css_path = plugin_dir_path(__FILE__) . 'assets/admin.css';
     $css_url = plugin_dir_url(__FILE__) . 'assets/admin.css';
 
+    wp_enqueue_style('pera-redirects-ui', plugins_url('assets/pera-admin.css', __FILE__),
+        array(), (string) filemtime(__DIR__ . '/assets/pera-admin.css'));
     wp_enqueue_style(
         'pera-301-redirects-admin',
         $css_url,
-        array(),
+        array('pera-redirects-ui'),
         file_exists($css_path) ? (string) filemtime($css_path) : '1.0.0'
     );
 }
@@ -509,7 +511,7 @@ function pera_redirects_render_admin_page()
         delete_transient('pera_redirects_notice');
     }
     ?>
-    <div class="wrap">
+    <div class="wrap pera-admin">
         <h1><?php esc_html_e('Pera 301 Redirects', 'pera-301-redirects'); ?></h1>
 
         <?php if ($notice && !empty($notice['messages'])) : ?>
@@ -579,7 +581,7 @@ function pera_redirects_render_admin_page()
             </p>
         </form>
 
-        <div class="pera-redirects-table-scroll">
+        <div class="pera-admin-scroll pera-redirects-table-scroll" tabindex="0" role="region" aria-label="<?php esc_attr_e('Redirects', 'pera-301-redirects'); ?>">
             <table class="widefat striped pera-redirects-table">
             <thead>
                 <tr>

@@ -63,11 +63,11 @@ $advanced_active = isset( $advanced_items[ $active_view ] );
   <div class="crm-side-nav__overlay" data-crm-nav-overlay hidden></div>
 
   <aside class="crm-side-nav" aria-label="<?php echo esc_attr__( 'CRM navigation', 'peracrm' ); ?>">
-    <p class="crm-side-nav__title"><?php esc_html_e( 'Menu', 'peracrm' ); ?></p>
-    <ul class="crm-side-nav__list">
+    <p class="crm-side-nav__title pera-label"><?php esc_html_e( 'Menu', 'peracrm' ); ?></p>
+    <ul class="crm-side-nav__list pera-nav">
       <?php foreach ( $items as $key => $item ) : ?>
         <li>
-          <a class="<?php echo esc_attr( $active_view === $key ? 'is-active' : '' ); ?>" href="<?php echo esc_url( (string) $item['url'] ); ?>">
+          <a <?php if ( $active_view === $key ) echo 'aria-current="page"'; ?> class="<?php echo esc_attr( $active_view === $key ? 'is-active' : '' ); ?>" href="<?php echo esc_url( (string) $item['url'] ); ?>">
             <svg class="crm-side-nav__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><?php echo $nav_icons[$key]; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG artwork defined above. ?></svg>
             <span class="crm-side-nav__label"><?php echo esc_html( (string) $item['label'] ); ?></span>
           </a>
@@ -83,7 +83,7 @@ $advanced_active = isset( $advanced_items[ $active_view ] );
           </summary>
           <ul class="crm-side-nav__list crm-side-nav__advanced-list">
             <?php foreach ( $advanced_items as $key => $item ) : ?>
-            <li><a class="<?php echo esc_attr( $active_view === $key ? 'is-active' : '' ); ?>" href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['label'] ); ?></a></li>
+            <li><a <?php if ( $active_view === $key ) echo 'aria-current="page"'; ?> class="<?php echo esc_attr( $active_view === $key ? 'is-active' : '' ); ?>" href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['label'] ); ?></a></li>
             <?php endforeach; ?>
           </ul>
         </details>
@@ -119,7 +119,7 @@ $advanced_active = isset( $advanced_items[ $active_view ] );
           <ul class="crm-side-nav__list crm-side-nav__list--drawer">
             <?php foreach ( $items as $key => $item ) : ?>
               <li>
-                <a class="<?php echo esc_attr( $active_view === $key ? 'is-active' : '' ); ?>" href="<?php echo esc_url( (string) $item['url'] ); ?>">
+                <a <?php if ( $active_view === $key ) echo 'aria-current="page"'; ?> class="<?php echo esc_attr( $active_view === $key ? 'is-active' : '' ); ?>" href="<?php echo esc_url( (string) $item['url'] ); ?>">
                   <svg class="crm-side-nav__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><?php echo $nav_icons[$key]; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG artwork defined above. ?></svg>
                   <span class="crm-side-nav__label"><?php echo esc_html( (string) $item['label'] ); ?></span>
                 </a>
@@ -135,7 +135,7 @@ $advanced_active = isset( $advanced_items[ $active_view ] );
                 </summary>
                 <ul class="crm-side-nav__list crm-side-nav__advanced-list">
                   <?php foreach ( $advanced_items as $key => $item ) : ?>
-                  <li><a class="<?php echo esc_attr( $active_view === $key ? 'is-active' : '' ); ?>" href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['label'] ); ?></a></li>
+                  <li><a <?php if ( $active_view === $key ) echo 'aria-current="page"'; ?> class="<?php echo esc_attr( $active_view === $key ? 'is-active' : '' ); ?>" href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['label'] ); ?></a></li>
                   <?php endforeach; ?>
                 </ul>
               </details>

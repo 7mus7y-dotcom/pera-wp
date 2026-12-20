@@ -648,7 +648,7 @@ if ( ! class_exists( 'Pera_WebP_Tools' ) ) {
 			) );
 			$table->prepare_items();
 			?>
-			<div class="wrap">
+			<div class="wrap pera-admin">
 				<h1 class="wp-heading-inline">WebP Tools</h1>
 				<hr class="wp-header-end">
 
@@ -1028,13 +1028,8 @@ if ( ! class_exists( 'Pera_WebP_Tools' ) ) {
 				return;
 			}
 
-			$handle = 'pera-webp-tools-admin';
-			wp_register_style( $handle, false, array(), '1.0.0' );
-			wp_enqueue_style( $handle );
-			wp_add_inline_style(
-				$handle,
-				'.pera-webp-broken-text { color: #b32d2e; }'
-			);
+			wp_enqueue_style( 'pera-webp-tools-admin', plugins_url( 'assets/pera-admin.css', __FILE__ ),
+				array(), (string) filemtime( __DIR__ . '/assets/pera-admin.css' ) );
 		}
 
 		public static function get_filtered_attachment_ids( $status = 'all', $limit = 0, $offset = 0 ) {

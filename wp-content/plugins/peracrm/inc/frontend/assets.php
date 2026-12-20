@@ -126,7 +126,21 @@ if (!function_exists('pera_crm_enqueue_assets')) {
             return;
         }
 
-        $crm_css_deps = array();
+        if (!$is_crm_request) {
+            // Keep public portfolios independent of CRM appearance and navigation.
+            peracrm_frontend_enqueue_style_asset('peracrm-portfolio-guidance', 'assets/frontend/portfolio-token.css');
+            peracrm_frontend_enqueue_style_asset('peracrm-frontend-slider', 'assets/frontend/slider.css');
+            return;
+        }
+
+        if (function_exists('pera_ui_enqueue') && defined('PERA_UI_VERSION')
+            && version_compare(PERA_UI_VERSION, '1.1.0', '>=') && version_compare(PERA_UI_VERSION, '2.0.0', '<')) {
+            pera_ui_enqueue();
+        } else {
+            require_once PERACRM_PATH . '/vendor/pera-ui/assets/loader.php';
+            pera_ui_v1_load(trailingslashit(PERACRM_URL) . 'vendor/pera-ui/assets/', '1.1.0');
+        }
+        $crm_css_deps = ['pera-ui-v1'];
         if (peracrm_frontend_enqueue_style_asset('peracrm-frontend-fonts', 'assets/frontend/fonts.css')) {
             $crm_css_deps[] = 'peracrm-frontend-fonts';
         }
@@ -142,10 +156,6 @@ if (!function_exists('pera_crm_enqueue_assets')) {
 
         if ($is_crm_request && (string) get_query_var('pera_crm_view') === 'subscribers') {
             peracrm_frontend_enqueue_style_asset('peracrm-delivery-review-css', 'assets/frontend/delivery-review.css', ['peracrm-frontend-css']);
-        }
-
-        if (!$is_crm_request) {
-            return;
         }
 
         $crm_js = peracrm_frontend_get_asset_file('assets/frontend/crm.js');

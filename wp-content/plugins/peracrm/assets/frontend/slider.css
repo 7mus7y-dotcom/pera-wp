@@ -11,7 +11,7 @@
   -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+  scrollbar-color: color-mix(in srgb, var(--pera-ui-field, var(--portfolio-scrollbar, GrayText)) 55%, transparent) transparent;
 }
 .cards-slider .slider-track {
   display: flex;
@@ -39,10 +39,10 @@
 .cards-slider::-webkit-scrollbar { height: 6px; }
 .cards-slider::-webkit-scrollbar-track { background: transparent; }
 .cards-slider::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.45);
+  background: color-mix(in srgb, var(--pera-ui-field, var(--portfolio-scrollbar, GrayText)) 45%, transparent);
   border-radius: var(--pill-radius, 999px);
 }
-.cards-slider::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+.cards-slider::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--pera-ui-field, var(--portfolio-scrollbar, GrayText)) 70%, transparent); }
 
 @media (min-width: 768px) {
   .cards-slider--grid-lg {
@@ -73,8 +73,8 @@
   .cards-slider .slider-card .hero-actions { gap: 8px; }
 }
 
-@media (prefers-color-scheme: dark) {
-  .cards-slider { scrollbar-color: rgba(148, 163, 184, 0.6) transparent; }
-  .cards-slider::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.65); }
-  .cards-slider::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.9); }
-}
+:where([data-pera-resolved="dark"]) .cards-slider { scrollbar-color: color-mix(in srgb, var(--pera-ui-field, var(--portfolio-scrollbar, GrayText)) 60%, transparent) transparent; }
+
+:where([data-pera-resolved="dark"]) .cards-slider::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--pera-ui-field, var(--portfolio-scrollbar, GrayText)) 65%, transparent); }
+
+:where([data-pera-resolved="dark"]) .cards-slider::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--pera-ui-field, var(--portfolio-scrollbar, GrayText)) 90%, transparent); }

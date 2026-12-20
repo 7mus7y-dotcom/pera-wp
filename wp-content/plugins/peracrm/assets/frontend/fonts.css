@@ -1,1 +1,23 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&display=swap');
+/* Montserrat Latin from @fontsource/montserrat 5.3.1 (OFL).
+   Supplement the shared subset for dotless i, punctuation and currency. */
+@font-face {
+  font-family: PeraCRMLatin;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/montserrat-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: PeraCRMLatin;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/montserrat-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: PeraCRMLatin;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../fonts/montserrat-latin-800-normal.woff2") format("woff2");
+}
+[data-pera-preference-key="peracrm:appearance"] {
+  --pera-ui-font: PeraUIMontserrat, PeraCRMLatin, Arial, sans-serif;
+}

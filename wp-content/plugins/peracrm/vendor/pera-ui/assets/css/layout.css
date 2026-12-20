@@ -1,0 +1,4 @@
+[data-pera-ui] .pera-stack {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--pera-ui-gap)}
+[data-pera-ui] .pera-grid {display:grid;gap:var(--pera-ui-gap);grid-template-columns:repeat(auto-fit,minmax(min(var(--pera-ui-column),100%),1fr))}
+[data-pera-ui] .pera-row {display:flex;flex-wrap:wrap;gap:var(--pera-ui-md);align-items:center;min-width:0}
+[data-pera-ui] .pera-row>* {min-width:0}
