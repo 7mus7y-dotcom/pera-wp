@@ -31,7 +31,75 @@ function pera_office_pages()
 
 function pera_office_brand()
 {
-    return (array)get_option('pera_office_brand',[]) + ['name'=>'Pera Portal','accent'=>'#135949','logo'=>''];
+    return (array)get_option('pera_office_brand',[])+[
+        'name'=>'Pera Portal','logo'=>'','accent'=>'#002d72','secondary'=>'#0056b3',
+        'highlight'=>'#ffed00','background'=>'#f7f7f7','font'=>'montserrat','heading'=>'montserrat',
+        'shape'=>'pill','cover'=>'','appearance'=>'light',
+    ];
+}
+
+function pera_office_luminance($hex)
+{
+    $hex=ltrim($hex,'#');
+    if (strlen($hex)===3) $hex=preg_replace('/(.)/','$1$1',$hex);
+    $luma=0;
+    foreach ([.2126,.7152,.0722] as $i=>$weight) {
+        $v=hexdec(substr($hex,2*$i,2))/255;
+        $luma+=$weight*($v<=.04045?$v/12.92:(($v+.055)/1.055)**2.4);
+    }
+    return $luma;
+}
+
+function pera_office_tokens($brand)
+{
+    $fonts=['montserrat'=>'PortalMontserrat, Arial, sans-serif','system'=>'system-ui, sans-serif','serif'=>'Georgia, serif'];
+    $styles=[];
+    foreach (['accent','secondary','highlight','background'] as $key) {
+        $color=sanitize_hex_color($brand[$key] ?? '');
+        if ($color) $styles[]='--po-'.$key.':'.$color;
+    }
+    $lum=pera_office_luminance(sanitize_hex_color($brand['accent'] ?? '') ?: '#002d72');
+    $styles[]='--po-on:'.($lum>.179?'#000':'#fff');
+    $styles[]='--po-strong:'.($lum>.16?'color-mix(in srgb,var(--po-accent) 40%,#001635)':'var(--po-accent)');
+    $styles[]='--po-font:'.($fonts[$brand['font'] ?? ''] ?? $fonts['montserrat']);
+    $styles[]='--po-heading:'.($fonts[$brand['heading'] ?? ''] ?? $fonts['montserrat']);
+    $styles[]='--po-button-radius:'.(($brand['shape'] ?? '')==='rounded'?'8px':'999px');
+    return implode(';',$styles);
+}
+
+function pera_office_icon($key)
+{
+    $map=['home'=>'home','clients'=>'users','pipeline'=>'valuation','calendar'=>'calendar','schedule'=>'clock',
+        'responses'=>'phone-call','messages'=>'envelope','imports'=>'upload','buildings'=>'building','inventory'=>'property',
+        'reservations'=>'key-ready','contracts'=>'legal','partners'=>'users-group','reception'=>'user-add','reports'=>'chart',
+        'performance'=>'chart','routing'=>'sort','workflows'=>'notes','presentation'=>'play','settings'=>'filter-sliders',
+        'manage'=>'floor-plan','plans'=>'currency','staff'=>'shield-check','setup'=>'wp-admin'];
+    echo '<svg class="po-icon" aria-hidden="true" width="20" height="20" fill="none"><use href="'.
+        esc_url(pera_portal_get_dist_asset_url('symbols.svg').'#po-i-'.($map[$key] ?? $key)).'"></use></svg>';
+}
+
+function pera_office_navigation($page)
+{
+    $pages=pera_office_pages();
+    $groups=[
+        'Workspace'=>['home','clients','pipeline','responses','calendar','schedule','messages'],
+        'Sales office'=>['buildings','inventory','presentation','reservations','contracts','reception','partners'],
+        'Insights'=>['reports','performance'],
+        'Administration'=>['manage','plans','imports','routing','workflows','staff','settings','setup'],
+    ];
+    foreach ($groups as $name=>$keys) {
+        $keys=array_intersect($keys,array_keys($pages));
+        if (!$keys) continue;
+        echo '<div class="po-group"><span>'.esc_html(pera_suite_label($name)).'</span>';
+        foreach ($keys as $key) {
+            $label=pera_suite_label($pages[$key]);
+            echo '<a '.($key===$page?'aria-current="page" ':'').'href="'.esc_url(add_query_arg('office',$key,home_url('/portal/'))).
+                '" aria-label="'.esc_attr($label).'" title="'.esc_attr($label).'">';
+            pera_office_icon($key);
+            echo '<span>'.esc_html($label).'</span></a>';
+        }
+        echo '</div>';
+    }
 }
 
 function pera_office_start($title)
@@ -42,18 +110,21 @@ function pera_office_start($title)
     nocache_headers();
     status_header(200);
     header('X-Robots-Tag: noindex, nofollow');
-    wp_enqueue_style('pera-office',pera_portal_get_dist_asset_url('office.css'),[],pera_portal_get_asset_version('office.css'));
+    $GLOBALS['pera_office_standalone']=true;
+    wp_enqueue_style('pera-identity',pera_portal_get_dist_asset_url('identity.css'),[],pera_portal_get_asset_version('identity.css'));
+    wp_enqueue_script('pera-appearance',pera_portal_get_dist_asset_url('appearance.js'),[],pera_portal_get_asset_version('appearance.js'),false);
+    wp_enqueue_style('pera-office',pera_portal_get_dist_asset_url('office.css'),['pera-identity'],pera_portal_get_asset_version('office.css'));
     add_filter('pre_get_document_title',static function () use ($brand,$title) {
         return esc_html($title.' · '.$brand['name']);
     });
     ?>
     <!doctype html>
-    <html <?php language_attributes(); ?>><head>
+    <html <?php language_attributes(); ?> data-po-default="<?php echo esc_attr($brand['appearance']); ?>"><head>
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <?php if (!current_theme_supports('title-tag')) : ?><title><?php echo esc_html($title.' · '.$brand['name']); ?></title><?php endif; ?>
     <?php wp_head(); ?></head>
-    <body <?php body_class('po-workspace'); ?> style="--po-accent:<?php echo esc_attr(sanitize_hex_color($brand['accent'])); ?>">
+    <body <?php body_class('po-workspace'); ?> style="<?php echo esc_attr(pera_office_tokens($brand)); ?>">
     <?php wp_body_open();
 }
 
@@ -62,6 +133,7 @@ function pera_office_logo()
     $brand = pera_office_brand();
     echo '<div class="po-brand">';
     if ($brand['logo']) echo '<img alt="" src="'.esc_url($brand['logo']).'">';
+    elseif ($brand['name']==='Pera Portal') echo '<img class="po-pera" src="'.esc_url(pera_portal_get_dist_asset_url('pera.svg')).'" alt="">';
     else echo '<svg width="34" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 33V13L17 3v30H2Zm15-22 14 7v15H17M9 33V14m15 19V19"/></svg>';
     echo '<span>'.esc_html($brand['name']).'</span></div>';
 }
@@ -69,7 +141,10 @@ function pera_office_logo()
 function pera_office_login($redirect)
 {
     pera_office_start('Sign in');
-    echo '<main class="po-login"><div>';
+    $brand=pera_office_brand();
+    echo '<main class="po-login">';
+    if ($brand['cover']) echo '<img class="po-cover" alt="" src="'.esc_url($brand['cover']).'">';
+    echo '<div>';
     pera_office_logo();
     echo '<section class="po-card"><small>'.esc_html(pera_suite_label('Sales office')).'</small><h1>'.esc_html(pera_suite_label('Sign in')).'</h1>';
     $labels=pera_suite_dictionary()?['label_username'=>'Kullanıcı adı veya e-posta','label_password'=>'Şifre','label_remember'=>'Beni hatırla','label_log_in'=>'Giriş yap']:[];
@@ -93,18 +168,10 @@ function pera_office_header($page,$title)
         <aside class="po-rail">
             <?php pera_office_logo(); ?>
             <details class="po-menu">
-                <summary><?php echo esc_html(pera_suite_label('Menu')); ?> · <?php echo esc_html(pera_suite_label(pera_office_pages()[$page])); ?></summary>
-                <nav aria-label="Mobile sales office">
-                <?php foreach (pera_office_pages() as $key=>$label) : ?>
-                    <a href="<?php echo esc_url(add_query_arg('office',$key,$home)); ?>"><?php echo esc_html(pera_suite_label($label)); ?></a>
-                <?php endforeach; ?>
-                </nav>
+                <summary><?php pera_office_icon('bars'); echo esc_html(pera_suite_label('Menu')); ?></summary>
+                <nav aria-label="Mobile sales office"><?php pera_office_navigation($page); ?></nav>
             </details>
-            <nav aria-label="Sales office">
-            <?php foreach (pera_office_pages() as $key=>$label) : ?>
-                <a <?php if ($key===$page) echo 'aria-current="page"'; ?> href="<?php echo esc_url(add_query_arg('office',$key,$home)); ?>"><?php echo esc_html(pera_suite_label($label)); ?></a>
-            <?php endforeach; ?>
-            </nav>
+            <nav aria-label="Sales office"><?php pera_office_navigation($page); ?></nav>
             <div class="po-user">
                 <strong><?php echo esc_html($user->display_name); ?></strong>
                 <span><?php echo esc_html($role); ?></span>
@@ -112,7 +179,15 @@ function pera_office_header($page,$title)
                 <a href="<?php echo esc_url(wp_logout_url($home)); ?>"><?php echo esc_html(pera_suite_label('Sign out')); ?></a>
             </div>
         </aside>
-        <div class="po-body"><header class="po-heading"><small><?php echo esc_html(pera_suite_label('Sales office')); ?></small><h1><?php echo esc_html(pera_suite_label($title)); ?></h1></header>
+        <div class="po-body" data-office="<?php echo esc_attr($page); ?>">
+        <header class="po-heading">
+            <button class="po-tool po-collapse" type="button" aria-pressed="false" aria-label="<?php echo esc_attr(pera_suite_label('Compact menu')); ?>"><?php pera_office_icon('bars'); ?></button>
+            <div><small><?php echo esc_html(pera_suite_label('Sales office')); ?></small><h1><?php echo esc_html(pera_suite_label($title)); ?></h1></div>
+            <div class="po-actions">
+                <button class="po-tool po-mode" type="button" aria-pressed="false" aria-label="<?php echo esc_attr(pera_suite_label('Dark mode')); ?>"><?php pera_office_icon('moon'); pera_office_icon('sun'); ?></button>
+                <button class="po-tool po-print" type="button" aria-label="<?php echo esc_attr(pera_suite_label('Print')); ?>"><?php pera_office_icon('print'); ?></button>
+            </div>
+        </header>
     <?php
 }
 

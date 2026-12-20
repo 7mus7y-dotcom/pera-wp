@@ -1,9 +1,9 @@
 [data-sales-desk] {
-    --pd-brand:var(--pera-portal-brand,var(--brand,#176447));
-    --pd-shell:var(--portal-surface,#fff);
-    --pd-ink:var(--portal-text,#122d32);
-    --pd-line:var(--portal-border,#d7e3df);
-    --pd-muted:var(--portal-text-muted,#526665);
+    --pd-brand:var(--po-accent,var(--pera-portal-brand,var(--brand,#002d72)));
+    --pd-shell:var(--po-shell,var(--portal-surface,#fff));
+    --pd-ink:var(--po-ink,var(--portal-text,#222));
+    --pd-line:var(--po-line,var(--portal-border,#e2e8f0));
+    --pd-muted:var(--po-muted,var(--portal-text-muted,#555));
     grid-column:1/-1; min-width:0; color:var(--pd-ink);
     font-family:inherit; font-size:14px; line-height:1.45;
 }
@@ -34,10 +34,10 @@
     white-space:normal;letter-spacing:normal;text-decoration:none;overflow-wrap:anywhere;
 }
 [data-sales-desk] :is(button,a) {display:inline-flex;align-items:center;justify-content:center;width:auto;cursor:pointer;font-weight:550}
-[data-sales-desk] :is(button,a):hover {border-color:var(--pd-brand)}
+[data-sales-desk] :is(button,a):hover {border-color:var(--po-link,var(--pd-brand))}
 [data-sales-desk] :focus-visible {outline:3px solid #5eacdd;outline-offset:2px}
 [data-sales-desk] button:is(.pd-primary,.pd-active) {
-    background:var(--pd-brand);color:var(--brand-contrast,#fff);border-color:var(--pd-brand)
+    background:var(--pd-brand);color:var(--po-on,var(--brand-contrast,#fff));border-color:var(--po-link,var(--pd-brand))
 }
 [data-sales-desk] .pd-stages {margin:18px 0}
 [data-sales-desk] .pd-stages button {border-radius:24px;font-size:.8rem;min-height:36px}
@@ -45,9 +45,9 @@
     display:grid;width:100%;grid-template-columns:1.3fr .75fr 1fr 1fr;text-align:left;
     padding:14px;gap:12px;margin:6px 0;align-items:center
 }
-[data-sales-desk] .pd-client span {color:var(--pd-brand);font-weight:650}
+[data-sales-desk] .pd-client span {color:var(--po-link,var(--pd-brand));font-weight:650}
 [data-sales-desk] small {display:block;font:inherit;font-size:.83rem;color:var(--pd-muted)}
-[data-sales-desk] .pd-late {color:#bc422c;font-weight:650}
+[data-sales-desk] .pd-late {color:var(--po-negative,#cd163f);font-weight:650}
 [data-sales-desk] .pd-form {display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0}
 [data-sales-desk] label {display:grid;min-width:0;gap:6px;font-weight:600;flex:1}
 [data-sales-desk] :is(select,textarea,input) {margin:0;width:100%;min-width:0;font-weight:400}
@@ -67,10 +67,54 @@
     [data-sales-desk] .pd-row label {flex-basis:100%}
     [data-sales-desk] :is(input,textarea,select) {font-size:16px}
 }
-@media print {[data-sales-desk] {display:none!important}}
+@media print {[data-sales-desk]:not([data-inline]) {display:none!important}}
 [data-sales-desk] .pd-profile,[data-sales-desk] .pd-match {grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
 [data-sales-desk] .pd-profile {padding:12px 14px;border:1px solid var(--pd-line);border-radius:10px;margin-bottom:6px}
-[data-sales-desk] .pd-profile summary {font-weight:650;cursor:pointer;color:var(--pd-brand)}
+[data-sales-desk] .pd-profile summary {font-weight:650;cursor:pointer;color:var(--po-link,var(--pd-brand))}
 [data-sales-desk] .pd-profile[open] summary {margin-bottom:12px}
 [data-sales-desk] .pd-match:empty {display:none}
 [data-sales-desk] .pd-match:not(:empty) {padding:12px;background:#fff5df;color:#624616;border-radius:8px}
+
+/* CRM and in-viewer client chooser */
+.po-workspace [data-sales-desk] {font:400 14px/1.5 var(--po-font)}
+[data-sales-desk] .pd-dialog {container:desk / inline-size}
+[data-sales-desk] .pd-head {background:var(--pd-shell);gap:12px}
+[data-sales-desk] .pd-head h2,[data-sales-desk] h3 {font-family:var(--po-heading,inherit);font-weight:700;color:var(--po-link,var(--pd-ink))}
+[data-sales-desk] :is(button,a) {font-weight:700;font-size:13px;border-radius:var(--po-button-radius,999px);color:var(--po-link,var(--pd-ink))}
+[data-sales-desk] :is(button,a):not(.pd-primary,.pd-active):hover {background:var(--po-tint,#eef4fc);border-color:var(--po-link,var(--pd-brand))}
+[data-sales-desk] :is(input,textarea,select) {min-height:44px;border-color:var(--po-field,var(--pd-line))}
+[data-sales-desk] .pd-main {padding:10px clamp(12px,2vw,26px) 24px}
+[data-sales-desk] .pd-client {background:var(--pd-shell);border-radius:12px;gap:12px;padding:16px;line-height:1.4;box-shadow:0 3px 10px #002d7205}
+[data-sales-desk] .pd-client span {display:inline-flex;justify-self:start;padding:4px 10px;background:var(--po-tint,#eef4fc);border-radius:999px;font-size:12px}
+[data-sales-desk] .pd-client strong {font-size:14px}
+[data-sales-desk] .pd-stages {padding-bottom:13px;border-bottom:1px solid var(--pd-line)}
+[data-sales-desk] .pd-stages button {font-size:12px;padding:7px 12px}
+[data-sales-desk] .pd-profile {padding:14px 16px;border-radius:12px;background:var(--po-soft,var(--pd-shell))}
+[data-sales-desk] .pd-profile summary {color:var(--po-link,var(--pd-brand));font-size:14px}
+[data-sales-desk] .pd-box {border-radius:12px;background:var(--pd-shell);padding:16px}
+[data-sales-desk] .pd-box small {margin:4px 0}
+[data-sales-desk] .pd-form {gap:16px}
+[data-sales-desk] .pd-form>label {font-size:13px;font-weight:700}
+[data-sales-desk] .pd-form>button {justify-self:start}
+[data-sales-desk] .pd-scroll {margin:12px 0;border:1px solid var(--pd-line);border-radius:12px}
+[data-sales-desk] table {font-variant-numeric:tabular-nums;font-size:13px}
+[data-sales-desk] table :is(th,td):first-child {position:sticky;left:0;background:var(--pd-shell)}
+[data-sales-desk] table tr th {color:var(--po-link,var(--pd-ink));background:var(--po-tint,var(--pd-shell))}
+[data-sales-desk] table tr:hover td {background:var(--po-soft,var(--pd-shell))}
+[data-sales-desk] .pd-notice {border-radius:8px}
+[data-sales-desk] :is(.pd-columns,.pd-row)>* {min-width:0;overflow-wrap:anywhere}
+[data-sales-desk][data-inline] .pd-dialog:focus {outline:none}
+@container desk (max-width:780px) {
+    [data-sales-desk] .pd-columns {grid-template-columns:1fr}
+    [data-sales-desk] .pd-client {grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:12px}
+    [data-sales-desk] .pd-row label {flex-basis:100%}
+    [data-sales-desk] .pd-form {grid-template-columns:minmax(0,1fr)}
+    [data-sales-desk] .pd-stages {flex-wrap:nowrap;overflow-x:auto;padding:5px 3px 14px}
+    [data-sales-desk] .pd-stages button {flex:none;white-space:nowrap}
+}
+@media print {
+    [data-sales-desk][data-inline] :is(.pd-head,.pd-stages,.pd-main>.pd-row,.pd-notice) {display:none}
+    [data-sales-desk][data-inline] .pd-dialog {container:none;overflow:visible;border:0}
+    [data-sales-desk][data-inline] .pd-scroll {overflow:visible}
+    [data-sales-desk][data-inline] table :is(th,td) {font-size:9pt;white-space:normal}
+}

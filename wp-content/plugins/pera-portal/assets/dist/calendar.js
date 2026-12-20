@@ -25,7 +25,13 @@ window.PeraModule=async ({panel,el,box,button,link,field,date,client,load,api,ru
             agenda.append(line);
         }
         if (!active.length) agenda.append(el('p','No items for this period.'));
-        for (const b of grid.children) b.textContent=b.dataset.label+' · '+(byDay.get(b.dataset.day)||0);
+        for (const b of grid.children) {
+            const total=byDay.get(b.dataset.day)||0;
+            b.dataset.today=String(b.dataset.day===dayKey(new Date()));
+            b.dataset.active=String(total>0);
+            b.replaceChildren(el('small',b.dataset.label),el('span',total||'–'));
+            b.setAttribute('aria-label',b.dataset.label+' · '+total+' items');
+        }
     }
     async function refresh() {
         const ticket=++serial;

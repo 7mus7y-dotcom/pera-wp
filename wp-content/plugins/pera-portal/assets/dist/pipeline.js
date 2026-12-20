@@ -33,8 +33,13 @@ window.PeraModule=async ({panel,el,box,button,link,field,date,client,load,post,r
                     const days=Math.max(0,Math.floor((Date.now()/1000-Number(r.changed||r.created_at))/86400));
                     const d=r.details;
                     const card=box('po-card',link(r.name,client(r.id)),el('small',r.owner+' · '+days+'d in stage'),
-                        el('span',[d.temperature,d.nationality,d.layout,d.budget_max&&d.currency+' '+d.budget_max].filter(Boolean).join(' · ')),
+                        el('span',[d.nationality,d.layout,d.budget_max&&d.currency+' '+d.budget_max].filter(Boolean).join(' · ')),
                         el('p',r.contacted?'Last contact '+date(r.contacted):'No contact logged'));
+                    if (d.temperature) {
+                        const temp=el('span',d.temperature,'po-chip');
+                        temp.dataset.tone=({Hot:'negative',Warm:'warn',Cold:'cold'})[d.temperature]||'cold';
+                        card.children[1].after(temp,' ');
+                    }
                     if (r.due) card.append(el('p','Next '+date(r.due),r.due*1000<Date.now()?'po-error':''));
                     const pick=field(card,'Move to','stage',r.stage,'select',columns.map(c=>[c.stage,c.stage]));
                     pick.onchange=()=>run(()=>move(r,pick.value));

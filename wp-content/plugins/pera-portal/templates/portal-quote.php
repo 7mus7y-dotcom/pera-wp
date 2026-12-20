@@ -54,6 +54,10 @@ $price_display = is_numeric($price_raw)
     ? trim(number_format((float) $price_raw, 2) . ' ' . $price_currency)
     : __('—', 'pera-portal');
 
+$identity=$payload['office_style'] ?? [];
+if (!is_array($identity)) $identity=[];
+wp_enqueue_style('pera-identity',pera_portal_get_dist_asset_url('identity.css'),[],pera_portal_get_asset_version('identity.css'));
+wp_enqueue_style('pera-quote',pera_portal_get_dist_asset_url('quote.css'),['pera-identity'],pera_portal_get_asset_version('quote.css'));
 status_header(200);
 nocache_headers();
 ?>
@@ -63,63 +67,13 @@ nocache_headers();
     <meta charset="<?php bloginfo('charset'); ?>" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <?php wp_head(); ?>
-    <style>
-        .pera-quote-page{font-family:Arial,sans-serif;max-width:1000px;margin:0 auto;padding:24px;color:#111}
-        .pera-quote-header,.pera-quote-section{border:1px solid #ddd;border-radius:8px;padding:16px;margin-bottom:16px}
-        .pera-quote-header{padding:24px;border-color:#cfd6df;background:#f8fafc;margin-bottom:22px}
-        .pera-quote-header h1{margin:0 0 14px;font-size:32px;line-height:1.15;letter-spacing:-0.02em}
-        .pera-quote-meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;color:#475569;font-size:13px}
-        .pera-quote-meta-item{display:inline-flex;gap:6px;align-items:center}
-        .pera-quote-meta-item strong{color:#334155;font-size:12px;letter-spacing:0.04em;text-transform:uppercase}
-        .pera-quote-status-inline{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-weight:600;font-size:12px;line-height:1.2}
-        .pera-quote-status{margin-top:12px;padding:10px 12px;border-radius:8px;font-weight:600;font-size:14px}
-        .pera-quote-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-        .pera-quote-status{padding:12px;border-radius:8px;font-weight:600}.status-active{background:#ecfdf5;color:#166534}.status-expired{background:#fff7ed;color:#9a3412}.status-revoked{background:#fef2f2;color:#991b1b}
-        .pera-quote-section--price{padding:22px;margin-bottom:22px}
-        .pera-quote-price-label{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
-        .pera-quote-price{font-size:42px;line-height:1.1;font-weight:700;letter-spacing:-0.02em;margin-bottom:12px}
-        .pera-quote-validity{margin:0;font-size:13px;color:#475569}
-        .pera-quote-validity strong{font-size:12px;letter-spacing:0.04em;text-transform:uppercase;color:#334155}
-        .pera-quote-plan img{max-width:100%;height:auto;border:1px solid #ddd;border-radius:4px}.pera-quote-plan svg{width:100%;max-width:100%;height:auto;border:1px solid #ddd;border-radius:4px}
-        body.pera-quote-public-page .pera-quote-plan[data-quoted-unit-code].has-quoted-unit svg .is-quoted-unit,
-        body.pera-quote-public-page .pera-quote-plan[data-quoted-unit-code].has-quoted-unit svg .is-quoted-unit path,
-        body.pera-quote-public-page .pera-quote-plan[data-quoted-unit-code].has-quoted-unit svg .is-quoted-unit polygon,
-        body.pera-quote-public-page .pera-quote-plan[data-quoted-unit-code].has-quoted-unit svg .is-quoted-unit rect,
-        body.pera-quote-public-page .pera-quote-plan[data-quoted-unit-code].has-quoted-unit svg .is-quoted-unit circle,
-        body.pera-quote-public-page .pera-quote-plan[data-quoted-unit-code].has-quoted-unit svg .is-quoted-unit ellipse,
-        body.pera-quote-public-page .pera-quote-plan[data-quoted-unit-code].has-quoted-unit svg .is-quoted-unit polyline {
-            fill: rgba(37, 99, 235, 0.34) !important;
-            fill-opacity: 0.55 !important;
-            stroke: #1d4ed8 !important;
-            stroke-width: 2.5 !important;
-            opacity: 1 !important;
-        }
-        body.pera-quote-public-page .pera-quote-plan[data-quoted-unit-code] svg .is-other-unit,
-        body.pera-quote-public-page .pera-quote-plan[data-quoted-unit-code] svg .is-other-unit path,
-        body.pera-quote-public-page .pera-quote-plan[data-quoted-unit-code] svg .is-other-unit polygon,
-        body.pera-quote-public-page .pera-quote-plan[data-quoted-unit-code] svg .is-other-unit rect,
-        body.pera-quote-public-page .pera-quote-plan[data-quoted-unit-code] svg .is-other-unit circle,
-        body.pera-quote-public-page .pera-quote-plan[data-quoted-unit-code] svg .is-other-unit ellipse,
-        body.pera-quote-public-page .pera-quote-plan[data-quoted-unit-code] svg .is-other-unit polyline {
-            fill: transparent !important;
-            fill-opacity: 0 !important;
-            stroke: #94a3b8 !important;
-            stroke-width: 1.25 !important;
-            opacity: 0.9 !important;
-        }
-        @media print {.pera-quote-page{padding:0}.pera-quote-header,.pera-quote-section{page-break-inside:avoid;box-shadow:none}}
-        @media (max-width: 640px) {.pera-quote-header h1{font-size:28px}.pera-quote-price{font-size:34px}}
-        .pera-quote-payments table{width:100%;border-collapse:collapse;text-align:left}
-        .pera-quote-payments th,.pera-quote-payments td{padding:8px;border-bottom:1px solid #ddd}
-        .pera-quote-payments tr>:last-child{text-align:right}
-        .pera-quote-payments tr{break-inside:avoid}
-        @media print{.pera-quote-section.pera-quote-payments{page-break-inside:auto}}
-    </style>
+
 </head>
-<body <?php body_class('pera-quote-public-page'); ?>>
+<body <?php body_class('pera-quote-public-page'); ?> style="<?php echo esc_attr(pera_office_tokens($identity)); ?>">
     <script id="pera-quote-floor-unit-codes" type="application/json"><?php echo wp_json_encode($floor_unit_codes); ?></script>
     <main class="pera-quote-page">
         <section class="pera-quote-header">
+            <?php if (!empty($identity['logo'])) : ?><img class="pera-quote-logo" alt="" src="<?php echo esc_url($identity['logo']); ?>"><?php endif; ?>
             <?php if (!empty($payload['office_name'])) : ?><strong><?php echo esc_html($payload['office_name']); ?></strong><?php endif; ?>
             <h1><?php echo esc_html($payload['building_title'] ?? get_bloginfo('name')); ?></h1>
             <div class="pera-quote-meta">

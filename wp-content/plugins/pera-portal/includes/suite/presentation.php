@@ -103,12 +103,14 @@ function pera_show_guest()
     header('Referrer-Policy: no-referrer');
     header('X-Robots-Tag: noindex, nofollow');
     status_header(200);
+    $brand=pera_office_brand();
     $script=pera_portal_get_dist_asset_url('presentation.js');
     ?>
     <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title><?php echo esc_html(pera_office_brand()['name']); ?></title>
+    <title><?php echo esc_html($brand['name']); ?></title>
+    <link rel="stylesheet" href="<?php echo esc_url(pera_portal_get_dist_asset_url('identity.css')); ?>">
     <link rel="stylesheet" href="<?php echo esc_url(pera_portal_get_dist_asset_url('office.css')); ?>"></head>
-    <body class="po-workspace"><main id="ps-screen" data-screen="<?php echo esc_url(rest_url(PERA_PORTAL_REST_NAMESPACE.'/screen')); ?>"></main>
+    <body class="po-workspace" style="<?php echo esc_attr(pera_office_tokens($brand)); ?>"><main id="ps-screen" data-screen="<?php echo esc_url(rest_url(PERA_PORTAL_REST_NAMESPACE.'/screen')); ?>"></main>
     <script src="<?php echo esc_url($script); ?>"></script></body></html>
     <?php
 }

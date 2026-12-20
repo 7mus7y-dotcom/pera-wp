@@ -61,7 +61,24 @@ function pera_office_api_settings($request)
     if (!$name || !$accent || (!empty($data['logo']) && (!preg_match('~^https://~i',$logo) || !wp_parse_url($logo,PHP_URL_HOST)))) {
         return pera_desk_error('Check the project name, colour and HTTPS logo URL.');
     }
-    $brand = compact('name','accent','logo');
+    $brand=compact('name','accent','logo')+pera_office_brand();
+    foreach (['secondary','highlight','background'] as $key) {
+        if (!isset($data[$key])) continue;
+        $color=sanitize_hex_color(pera_portal_booking_text($data,$key,7));
+        if (!$color) return pera_desk_error('Check the project colours.');
+        $brand[$key]=$color;
+    }
+    foreach (['font'=>['montserrat','system','serif'],'heading'=>['montserrat','system','serif'],
+              'shape'=>['pill','rounded'],'appearance'=>['light','dark','auto']] as $key=>$valid) {
+        if (!isset($data[$key])) continue;
+        if (!in_array($data[$key],$valid,true)) return pera_desk_error('Choose a supported style.');
+        $brand[$key]=$data[$key];
+    }
+    if (isset($data['cover'])) {
+        $cover=pera_portal_booking_text($data,'cover',1024);
+        if ($data['cover']!=='' && (!str_starts_with($cover,'https://') || !wp_parse_url($cover,PHP_URL_HOST))) return pera_desk_error('Use an HTTPS cover image.');
+        $brand['cover']=$cover;
+    }
     if (!update_option('pera_office_brand',$brand) && pera_office_brand()!=$brand) return pera_desk_error('Settings could not be saved.',500);
     return pera_desk_response($brand);
 }

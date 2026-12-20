@@ -143,6 +143,7 @@ function pera_portal_quote_build_snapshot($unit_id, array $request)
     $copied_attachment_id = pera_portal_quote_copy_attachment($source_attachment_id, 'quote-apartment-plan');
 
     $snapshot = [
+        'office_style'=>function_exists('pera_office_brand')?array_intersect_key(pera_office_brand(),array_flip(['logo','accent','secondary','highlight','heading','font'])):[],
         'office_name'=>function_exists('pera_office_brand')?pera_office_brand()['name']:'',
         'payload_version' => 1,
         'reference' => '',

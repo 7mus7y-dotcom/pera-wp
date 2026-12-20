@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Pera Portal
  * Description: Development sales office, CRM, reservations and inventory.
- * Version: 1.0.0-rc.1
+ * Version: 1.0.0-rc.2
  * Requires PHP: 8.2
  */
 
@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('PERA_PORTAL_VERSION')) {
-    define('PERA_PORTAL_VERSION', '1.0.0-rc.1');
+    define('PERA_PORTAL_VERSION', '1.0.0-rc.2');
 }
 
 if (!defined('PERA_PORTAL_PATH')) {
