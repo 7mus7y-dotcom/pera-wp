@@ -211,8 +211,6 @@
     .po-stat .po-icon {right:12px;bottom:12px;width:32px;height:32px;padding:7px}
 }
 @media(max-width:960px) {
-    html[data-po-mode] body.po-workspace {color-scheme:light;--po-bg:white;--po-shell:white;--po-ink:black;--po-muted:#444;--po-link:#002d72;--po-soft:white;--po-line:#aaa;--po-tint:#eef3fa;--po-positive:#006c45;--po-warn:#905500;--po-negative:#bd123b}
-    .ps-bar {print-color-adjust:exact}
     .po-workspace .po-frame {display:block}
     .po-workspace .po-rail {height:auto;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0;padding:0 16px;z-index:5}
     .po-workspace .po-collapse,.po-rail>nav {display:none}

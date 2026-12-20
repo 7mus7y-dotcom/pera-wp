@@ -102,6 +102,7 @@ with sync_playwright() as playwright:
         assert page.evaluate("document.fonts.check('700 16px PortalMontserrat') || document.fonts.status==='loading'")
         page.get_by_role('button',name='Dark mode').click()
         expect(page.locator('html')).to_have_attribute('data-po-mode','dark')
+        expect(page.locator('body')).to_have_css('background-color','rgb(12, 23, 40)')
         if os.getenv('SHOT'):
             page.screenshot(path='/tmp/dark%d.png' % width)
         page.get_by_role('button',name='Dark mode').click()
