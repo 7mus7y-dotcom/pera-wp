@@ -1,0 +1,14 @@
+[data-pera-ui] .pera-btn {
+    display:inline-flex;justify-content:center;align-items:center;gap:var(--pera-ui-sm);
+    width:auto;min-height:42px;padding:10px 16px;margin:0;border:1px solid var(--pera-ui-line);
+    background:var(--pera-ui-shell);color:var(--pera-ui-link);border-radius:var(--pera-ui-button-radius);
+    font:700 var(--pera-ui-label)/1.25 var(--pera-ui-font);text-decoration:none;cursor:pointer;
+    text-transform:none;letter-spacing:normal;transition:background-color .18s,color .18s,border-color .18s;
+}
+[data-pera-ui] .pera-btn--primary {background:var(--pera-ui-action);color:var(--pera-ui-action-text);border-color:var(--pera-ui-action)}
+[data-pera-ui] .pera-btn--secondary {background:var(--pera-ui-tint);border-color:color-mix(in srgb,var(--pera-ui-link) 29%,var(--pera-ui-shell))}
+[data-pera-ui] .pera-btn--ghost {background:transparent;border-color:transparent}
+[data-pera-ui] .pera-btn--danger {background:var(--pera-ui-negative);color:var(--pera-ui-action-text);border-color:var(--pera-ui-negative)}
+[data-pera-ui] .pera-btn:not(:disabled):hover {background:var(--pera-ui-soft);border-color:currentColor;color:var(--pera-ui-link)}
+[data-pera-ui] .pera-btn--danger:not(:disabled):hover {color:var(--pera-ui-negative)}
+[data-pera-ui] .pera-btn:disabled {opacity:.54;cursor:not-allowed}

@@ -1,0 +1,12 @@
+[data-pera-ui] .pera-field {display:grid;gap:6px;min-width:0;font-size:var(--pera-ui-label);font-weight:700}
+[data-pera-ui] .pera-input {
+    display:block;width:100%;min-width:0;min-height:44px;margin:0;padding:10px 12px;
+    border:1px solid var(--pera-ui-field);border-radius:var(--pera-ui-sm);background:var(--pera-ui-shell);
+    color:var(--pera-ui-ink);font:400 14px/1.4 var(--pera-ui-font);box-shadow:none;
+}
+[data-pera-ui] .pera-input::placeholder {color:var(--pera-ui-muted);opacity:1}
+[data-pera-ui] .pera-input:focus {border-color:var(--pera-ui-focus)}
+[data-pera-ui] .pera-input[aria-invalid=true] {border-color:var(--pera-ui-negative)}
+[data-pera-ui] .pera-check {display:flex;align-items:center;gap:8px;font-size:var(--pera-ui-label)}
+[data-pera-ui] .pera-check input {width:18px;height:18px;accent-color:var(--pera-ui-action)}
+@media (max-width:640px) {[data-pera-ui] .pera-input {font-size:16px}}

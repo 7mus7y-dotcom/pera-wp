@@ -501,6 +501,9 @@ final class Pera_Manage {
           <li><a href="<?php echo esc_url( self::url( $key ) ); ?>" <?php echo $view === $key ? 'aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a></li>
           <?php endforeach; ?>
           <?php if ( self::can_edit_in_admin() ) : ?>
+          <?php if ( function_exists( 'pera_ui_gallery_url' ) ) : ?>
+          <li><a href="<?php echo esc_url( pera_ui_gallery_url() ); ?>">Design system</a></li>
+          <?php endif; ?>
           <li><a href="<?php echo esc_url( admin_url() ); ?>">WP Admin</a></li>
           <?php endif; ?>
           <?php if ( self::crm_access() ) : ?>
