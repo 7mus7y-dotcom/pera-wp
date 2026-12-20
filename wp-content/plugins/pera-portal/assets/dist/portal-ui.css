@@ -1,0 +1,95 @@
+/* Shared by the office, public offers and embedded Portal fragments.
+   Keep host pages outside the palette, even when shortcodes render after body_class. */
+body:is(.po-workspace,.pera-quote-public-page),
+body:not(.po-workspace) :where(#pera-portal-root,.pera-portal-viewer-wrap,#pera-portal-hero,.pera-portal-landing,.pera-portal-page .portal-selector-card,[data-sales-desk]) {
+    --po-paper:var(--pera-ui-paper);
+    --po-black:var(--pera-ui-black);
+    --po-deep:var(--pera-ui-deep);
+    --po-night:var(--pera-ui-night);
+    --po-overlay:#0004;
+    --po-backdrop:var(--pera-ui-backdrop);
+    --po-glow:rgb(0 45 114 / 13%);
+    --po-plan-ink:#182b43;
+    --po-plan-muted:#94a3b8;
+    --po-plan-available:#86efac;
+    --po-plan-reserved:#fdba74;
+    --po-plan-sold:#fca5a5;
+    --po-plan-empty:#e5e7eb;
+    --po-plan-selected:#2563eb;
+    --po-stage-light:#486887;
+    --po-compass:#ffda7a;
+    --po-chart-available:#008453;
+    --po-chart-reserved:#d59609;
+    --po-chart-sold:#cd163f;
+    color-scheme:light;
+    --po-font:var(--pera-ui-font);
+    --po-heading:var(--pera-ui-heading);
+    --po-default-accent:var(--pera-ui-default-accent);
+    --po-accent:var(--pera-ui-accent);
+    --po-secondary:var(--pera-ui-secondary);
+    --po-highlight:var(--pera-ui-highlight);
+    --po-background:var(--pera-ui-background);
+    --po-button-radius:var(--pera-ui-button-radius);
+    --po-strong:var(--pera-ui-strong);
+    --po-on:var(--pera-ui-on);
+    --po-ink:var(--pera-ui-ink);
+    --po-muted:var(--pera-ui-muted);
+    --po-link:var(--pera-ui-link);
+    --po-line:var(--pera-ui-line);
+    --po-field:var(--pera-ui-field);
+    --po-shell:var(--pera-ui-shell);
+    --po-soft:var(--pera-ui-soft);
+    --po-tint:var(--pera-ui-tint);
+    --po-bg:var(--pera-ui-bg);
+    --po-positive:var(--pera-ui-positive);
+    --po-negative:var(--pera-ui-negative);
+    --po-warn:var(--pera-ui-warn);
+    --po-shadow:var(--pera-ui-shadow);
+    --po-action:var(--pera-ui-action);
+    --po-action-text:var(--pera-ui-action-text);
+    --po-lane:light-dark(var(--po-secondary),var(--po-warn));
+    --po-nav:var(--pera-ui-nav);
+    --po-focus:var(--pera-ui-focus);
+    --po-radius:var(--pera-ui-radius);
+    --po-gap:var(--pera-ui-gap);
+    --po-warning-bg:color-mix(in srgb,var(--po-warn) 12%,var(--po-shell));
+    --po-warning-line:color-mix(in srgb,var(--po-warn) 55%,var(--po-shell));
+}
+body:is(.po-workspace,.pera-quote-public-page) {
+    --pera-portal-brand:var(--po-accent);
+    --pera-portal-brand-contrast:var(--po-on);
+    margin:0; padding:0;
+    background:var(--po-bg);color:var(--po-ink);
+    font:400 15px/1.55 var(--po-font);
+    text-transform:none;letter-spacing:normal;
+    -webkit-font-smoothing:antialiased;
+}
+body:not(.po-workspace) [data-pera-ui-tokens] {
+    --pera-ui-accent:var(--brand,var(--pera-ui-default-accent));
+    --pera-ui-on:var(--brand-contrast,var(--pera-ui-paper));
+}
+/* Device preference is the fallback. Explicit host choices apply only to embeds. */
+@media screen {
+    body.pera-quote-public-page,
+    body:not(.po-workspace) :where(.pera-portal-viewer-wrap,#pera-portal-root,.pera-portal-landing,.pera-portal-page .portal-selector-card,[data-sales-desk],#pera-portal-hero) {
+        color-scheme:light dark;
+    }
+    :is(html[data-theme=dark] body,body[data-theme=dark],body.dark,body.is-dark):not(.po-workspace)
+    :where(.pera-portal-viewer-wrap,#pera-portal-root,.pera-portal-landing,.pera-portal-page .portal-selector-card,[data-sales-desk],#pera-portal-hero) {color-scheme:dark}
+    :is(html[data-theme=light] body,body[data-theme=light],body.light,body.is-light):not(.po-workspace)
+    :where(.pera-portal-viewer-wrap,#pera-portal-root,.pera-portal-landing,.pera-portal-page .portal-selector-card,[data-sales-desk],#pera-portal-hero) {color-scheme:light}
+    html[data-pera-resolved=dark] body.po-workspace {color-scheme:dark}
+}
+:is(.po-frame,.po-login,.pera-quote-page),:is(.po-frame,.po-login,.pera-quote-page) * {box-sizing:border-box}
+.po-workspace :is(.po-frame,.po-login) :focus-visible {outline:3px solid var(--po-focus);outline-offset:3px}
+.po-workspace :is(.po-frame,.po-login) [hidden] {display:none!important}
+.po-workspace :is(.po-frame,.po-login) :is(input,select,textarea,button) {font-family:var(--po-font);letter-spacing:normal;text-transform:none;max-width:100%}
+.po-workspace :is(.po-frame,.po-login) :is(button,a,summary) {touch-action:manipulation}
+.po-workspace :is(.po-frame,.po-login) summary {cursor:pointer;color:var(--po-link);font-weight:700}
+.po-workspace :is(.po-frame,.po-login) button:disabled {opacity:.56;cursor:not-allowed}
+.po-workspace :is(.po-frame,.po-login) :is(input,select,textarea) {accent-color:var(--po-link)}
+.po-workspace :is(.po-card,.po-login,.po-line) p {margin:0 0 14px;line-height:1.55}
+.po-workspace .po-icon {display:inline-block;width:20px;height:20px;flex:none;fill:none;vertical-align:middle}
+@media(prefers-reduced-motion:reduce){
+    .po-workspace *,.po-workspace *::before,.po-workspace *::after {transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}

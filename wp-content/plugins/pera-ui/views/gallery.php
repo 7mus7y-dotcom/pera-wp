@@ -139,6 +139,9 @@ $icons = explode( ' ', 'home users user-add users-group phone-call envelope note
             <?php endforeach; ?>
         </div>
     </section>
+    <?php if ( class_exists( 'Pera_Manage' ) && current_user_can( 'pera_access_manage_dashboard' ) ) : ?>
+    <a class="pera-link" href="<?php echo esc_url( home_url( '/manage/website-design-system/' ) ); ?>">Open the website design system →</a>
+    <?php endif; ?>
     <p class="pera-muted">The sidebar uses <code>.pera-rail</code> and <code>.pera-nav</code>. Wrap shared components in <code>data-pera-ui</code>.</p>
     <dialog class="pera-dialog" id="source" aria-labelledby="source-title">
         <h2 class="pera-heading" id="source-title">Component markup</h2>

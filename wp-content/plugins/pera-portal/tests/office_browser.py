@@ -22,10 +22,12 @@ def serve(route):
     if url.path == '/portal/':
         key = query.get('office', ['home'])[0]
         if key not in html:
-            html[key] = subprocess.check_output([os.getenv('PHP_BIN', 'php'), 'tests/office.php', key])
+            html[key] = subprocess.check_output([os.getenv('PHP_BIN', 'php'), 'tests/office.php', key, os.getenv('PERA_UI_TEST','standalone')])
         return route.fulfill(body=html[key], content_type='text/html')
     if url.path.startswith('/portal/building/'):
         return route.fulfill(body='Viewer', content_type='text/html')
+    if url.path.startswith('/ui/assets/'):
+        return route.fulfill(path=Path('../pera-ui') / url.path[4:])
     if url.path.endswith(('.js', '.css', '.woff2', '.svg')):
         return route.fulfill(path=Path('assets/dist') / url.path.lstrip('/'))
     if not url.path.startswith('/api/'):
@@ -92,6 +94,10 @@ with sync_playwright() as playwright:
 
         visit('login', 'Forgot your password?')
         visit('home', 'Alex Silva')
+        expect(page.locator('.pera-card').first).to_be_visible()
+        shared = os.getenv('PERA_UI_TEST') == 'shared'
+        assert page.locator('link[href="/ui/assets/css/identity.css"]').count() == int(shared)
+        assert page.locator('link[href="/identity.css"]').count() == int(not shared)
         if width == 390:
             page.locator('summary').click()
             expect(page.get_by_role('link', name='Staff accounts')).to_be_visible()
@@ -99,7 +105,7 @@ with sync_playwright() as playwright:
         if os.getenv('SHOT'):
             page.evaluate('document.fonts.ready')
             page.screenshot(path='/tmp/home%d.png' % width)
-        assert page.evaluate("document.fonts.check('700 16px PortalMontserrat') || document.fonts.status==='loading'")
+        assert page.evaluate("document.fonts.check('700 16px PeraUIMontserrat') || document.fonts.status==='loading'")
         page.get_by_role('button',name='Dark mode').click()
         expect(page.locator('html')).to_have_attribute('data-po-mode','dark')
         expect(page.locator('body')).to_have_css('background-color','rgb(12, 23, 40)')

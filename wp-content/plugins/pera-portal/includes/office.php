@@ -1,5 +1,6 @@
 <?php
 defined('ABSPATH') || exit;
+require_once __DIR__.'/assets/ui.php';
 
 function pera_office_staff_access()
 {
@@ -52,18 +53,18 @@ function pera_office_luminance($hex)
 
 function pera_office_tokens($brand)
 {
-    $fonts=['montserrat'=>'PortalMontserrat, Arial, sans-serif','system'=>'system-ui, sans-serif','serif'=>'Georgia, serif'];
+    $fonts=['montserrat'=>'var(--pera-ui-default-font)','system'=>'system-ui, sans-serif','serif'=>'Georgia, serif'];
     $styles=[];
     foreach (['accent','secondary','highlight','background'] as $key) {
         $color=sanitize_hex_color($brand[$key] ?? '');
-        if ($color) $styles[]='--po-'.$key.':'.$color;
+        if ($color) $styles[]='--pera-ui-'.$key.':'.$color;
     }
     $lum=pera_office_luminance(sanitize_hex_color($brand['accent'] ?? '') ?: '#002d72');
-    $styles[]='--po-on:'.($lum>.179?'#000':'#fff');
-    $styles[]='--po-strong:'.($lum>.16?'color-mix(in srgb,var(--po-accent) 40%,#001635)':'var(--po-accent)');
-    $styles[]='--po-font:'.($fonts[$brand['font'] ?? ''] ?? $fonts['montserrat']);
-    $styles[]='--po-heading:'.($fonts[$brand['heading'] ?? ''] ?? $fonts['montserrat']);
-    $styles[]='--po-button-radius:'.(($brand['shape'] ?? '')==='rounded'?'8px':'999px');
+    $styles[]='--pera-ui-on:'.($lum>.179?'#000':'#fff');
+    $styles[]='--pera-ui-strong:'.($lum>.16?'color-mix(in srgb,var(--pera-ui-accent) 40%,var(--pera-ui-deep))':'var(--pera-ui-accent)');
+    $styles[]='--pera-ui-font:'.($fonts[$brand['font'] ?? ''] ?? $fonts['montserrat']);
+    $styles[]='--pera-ui-heading:'.($fonts[$brand['heading'] ?? ''] ?? $fonts['montserrat']);
+    $styles[]='--pera-ui-button-radius:'.(($brand['shape'] ?? '')==='rounded'?'8px':'999px');
     return implode(';',$styles);
 }
 
@@ -111,20 +112,22 @@ function pera_office_start($title)
     status_header(200);
     header('X-Robots-Tag: noindex, nofollow');
     $GLOBALS['pera_office_standalone']=true;
-    wp_enqueue_style('pera-identity',pera_portal_get_dist_asset_url('identity.css'),[],pera_portal_get_asset_version('identity.css'));
-    wp_enqueue_script('pera-appearance',pera_portal_get_dist_asset_url('appearance.js'),[],pera_portal_get_asset_version('appearance.js'),false);
+    pera_portal_ui_style();
+    $shared = pera_portal_uses_shared_ui();
+    $controls = $shared ? 'office-controls.js' : 'appearance.js';
+    wp_enqueue_script('pera-appearance',pera_portal_get_dist_asset_url($controls),$shared ? ['pera-ui-v1'] : [],pera_portal_get_asset_version($controls),false);
     wp_enqueue_style('pera-office',pera_portal_get_dist_asset_url('office.css'),['pera-identity'],pera_portal_get_asset_version('office.css'));
     add_filter('pre_get_document_title',static function () use ($brand,$title) {
         return esc_html($title.' · '.$brand['name']);
     });
     ?>
     <!doctype html>
-    <html <?php language_attributes(); ?> data-po-default="<?php echo esc_attr($brand['appearance']); ?>"><head>
+    <html <?php language_attributes(); ?> data-pera-preference-key="po:mode" data-pera-default="<?php echo esc_attr($brand['appearance']); ?>"><head>
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <?php if (!current_theme_supports('title-tag')) : ?><title><?php echo esc_html($title.' · '.$brand['name']); ?></title><?php endif; ?>
     <?php wp_head(); ?></head>
-    <body <?php body_class('po-workspace'); ?> style="<?php echo esc_attr(pera_office_tokens($brand)); ?>">
+    <body data-pera-ui <?php body_class('po-workspace'); ?> style="<?php echo esc_attr(pera_office_tokens($brand)); ?>">
     <?php wp_body_open();
 }
 
@@ -146,7 +149,7 @@ function pera_office_login($redirect)
     if ($brand['cover']) echo '<img class="po-cover" alt="" src="'.esc_url($brand['cover']).'">';
     echo '<div>';
     pera_office_logo();
-    echo '<section class="po-card"><small>'.esc_html(pera_suite_label('Sales office')).'</small><h1>'.esc_html(pera_suite_label('Sign in')).'</h1>';
+    echo '<section class="po-card pera-card"><small>'.esc_html(pera_suite_label('Sales office')).'</small><h1>'.esc_html(pera_suite_label('Sign in')).'</h1>';
     $labels=pera_suite_dictionary()?['label_username'=>'Kullanıcı adı veya e-posta','label_password'=>'Şifre','label_remember'=>'Beni hatırla','label_log_in'=>'Giriş yap']:[];
     wp_login_form(['redirect'=>$redirect]+$labels);
     echo '<a href="'.esc_url(wp_lostpassword_url($redirect)).'">'.esc_html(pera_suite_label('Forgot your password?')).'</a></section></div></main>';
@@ -184,7 +187,7 @@ function pera_office_header($page,$title)
             <button class="po-tool po-collapse" type="button" aria-pressed="false" aria-label="<?php echo esc_attr(pera_suite_label('Compact menu')); ?>"><?php pera_office_icon('bars'); ?></button>
             <div><small><?php echo esc_html(pera_suite_label('Sales office')); ?></small><h1><?php echo esc_html(pera_suite_label($title)); ?></h1></div>
             <div class="po-actions">
-                <button class="po-tool po-mode" type="button" aria-pressed="false" aria-label="<?php echo esc_attr(pera_suite_label('Dark mode')); ?>"><?php pera_office_icon('moon'); pera_office_icon('sun'); ?></button>
+                <button class="po-tool po-mode" data-pera-toggle type="button" aria-pressed="false" aria-label="<?php echo esc_attr(pera_suite_label('Dark mode')); ?>"><?php pera_office_icon('moon'); pera_office_icon('sun'); ?></button>
                 <button class="po-tool po-print" type="button" aria-label="<?php echo esc_attr(pera_suite_label('Print')); ?>"><?php pera_office_icon('print'); ?></button>
             </div>
         </header>

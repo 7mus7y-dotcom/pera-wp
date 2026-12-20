@@ -8,6 +8,11 @@
         const n = document.createElement(tag);
         n.textContent = text;
         n.className = cls;
+        for (const role of ['card','row','grid','stat']) {
+            if (n.classList.contains('po-'+role)) n.classList.add('pera-'+role);
+        }
+        if (tag==='button') n.classList.add('pera-btn','pera-btn--primary');
+        if (tag==='select' || tag==='textarea') n.classList.add('pera-input');
         if (cls==='po-tag') n.dataset.tone=text;
         return n;
     };
@@ -33,6 +38,7 @@
         if (type==='select') {
             for (const [id,title] of options) n.add(new Option(title,id));
         } else n.type = type;
+        if (type!=='checkbox') n.classList.add('pera-input');
         n.name = name;
         n.value = value ?? '';
         n.required = !['search','logo','receipt_ref','depositAmount'].includes(name);
@@ -395,7 +401,7 @@
         const heading=field(group,'Heading font','heading',brand.heading||'montserrat','select',fonts);
         const shape=field(group,'Buttons','shape',brand.shape||'pill','select',[['pill','Pera pill'],['rounded','Rounded']]);
         field(group,'Default appearance','appearance',brand.appearance||'light','select',[['light','Light'],['dark','Dark'],['auto','System']]);
-        const font=value=>({montserrat:'PortalMontserrat,Arial,sans-serif',system:'system-ui,sans-serif',serif:'Georgia,serif'})[value];
+        const font=value=>({montserrat:'var(--pera-ui-default-font)',system:'system-ui,sans-serif',serif:'Georgia,serif'})[value];
         function paint() {
             const css=preview.style;
             preview.firstChild.textContent=name.value;

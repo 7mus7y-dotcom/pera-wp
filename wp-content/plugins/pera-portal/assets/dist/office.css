@@ -58,9 +58,9 @@
 #po-panel>h2 {margin:10px 0 0}
 #po-panel a,.po-login a {color:var(--po-link);font-weight:700;text-underline-offset:4px}
 #po-panel a:hover,.po-login a:hover {text-decoration:underline}
-.po-card {min-width:0;margin:0;background:var(--po-shell);color:var(--po-ink);border:1px solid var(--po-line);border-radius:var(--po-radius);box-shadow:var(--po-shadow);padding:clamp(16px,2vw,28px);overflow-wrap:anywhere}
+
 .po-card>:last-child {margin-bottom:0}
-.po-grid {display:grid;gap:var(--po-gap);grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
+
 #po-panel a.po-card {text-decoration:none;display:block;transition:transform .18s,border-color .18s,box-shadow .18s}
 #po-panel a.po-card:hover {border-color:var(--po-link);box-shadow:0 14px 34px var(--po-glow);transform:translateY(-2px)}
 #po-panel .po-stat {position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:20px}
@@ -74,7 +74,7 @@
 .po-project small {color:var(--po-paper);opacity:.85}
 .po-project span {display:inline-flex;align-items:center;color:var(--po-paper);border:1px solid color-mix(in srgb,var(--po-paper) 50%,transparent);background:color-mix(in srgb,var(--po-paper) 8%,transparent);border-radius:var(--po-button-radius);padding:9px 16px;font-size:13px}
 .po-project:hover span {background:var(--po-paper);color:var(--po-strong)}
-.po-row,.po-line {display:flex;gap:12px;flex-wrap:wrap;align-items:center;min-width:0}
+.po-line {display:flex;gap:12px;flex-wrap:wrap;align-items:center;min-width:0}
 .po-line {padding:15px 0;border-bottom:1px solid var(--po-line);font-size:14px}
 .po-line:last-child {border:0}
 #po-panel a.po-line {text-decoration:none}
@@ -90,7 +90,7 @@
 #po-panel :is([data-tone=negative],[data-tone=sold],.pr-summary strong.po-error,.po-line strong.po-error) {color:var(--po-negative);background:color-mix(in srgb,var(--po-negative) 10%,var(--po-shell))}
 .po-line .po-error,.po-error {color:var(--po-negative)}
 .po-error:empty {display:none}
-.po-row {align-items:end;margin-bottom:16px}
+.po-workspace .po-row {align-items:end;margin-bottom:16px}
 #po-panel>.po-row,#po-panel form.po-row {margin-bottom:0}
 #po-panel>.po-row:not(.po-card) {border-block:1px solid var(--po-line);padding:14px 0}
 #po-message:not(:empty) {display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px;background:var(--po-tint);border-radius:12px;padding:12px 18px;color:var(--po-link);font-weight:700;font-size:14px}
@@ -98,7 +98,8 @@
 @keyframes po-spin {to{transform:rotate(360deg)}}
 /* Pera solid, ghost and pill variants */
 #po-panel label,.po-login label {display:block;font-weight:700;font-size:13px;flex:1 1 145px;color:var(--po-ink)}
-#po-panel :is(input:not([type=checkbox]),select,textarea),.po-login input:not([type=checkbox],[type=submit]) {
+#po-panel .pera-input {margin-top:6px}
+#po-panel :is(input:not([type=checkbox]),select,textarea):not(.pera-input),.po-login input:not([type=checkbox],[type=submit]) {
     display:block;border:1px solid var(--po-field);border-radius:8px;background:var(--po-shell);color:var(--po-ink);
     width:100%;min-width:0;min-height:44px;padding:10px 12px;font:400 14px/1.4 var(--po-font);margin:6px 0 0;box-shadow:none;
 }
@@ -108,12 +109,14 @@
 #po-panel form>label {max-width:580px;margin:0 0 16px}
 #po-panel form.po-line>label,#po-panel form.po-row>label {margin:0}
 #po-panel :is(input,select,textarea):focus,.po-login input:focus {outline:2px solid var(--po-focus);outline-offset:1px;border-color:var(--po-focus)}
-#po-panel button,#po-message button,.po-login input[type=submit] {
-    display:inline-flex;justify-content:center;align-items:center;gap:7px;width:auto;
+#po-panel button:not(.pera-btn),#po-message button:not(.pera-btn),.po-login input[type=submit] {
+    display:inline-flex;justify-content:center;align-items:center;width:auto;cursor:pointer;padding:10px 16px;min-height:42px;margin:0;
+    gap:7px;
     background:var(--po-action);color:var(--po-action-text);border:1px solid var(--po-action);font:700 13px/1.25 var(--po-font);
-    cursor:pointer;padding:10px 16px;border-radius:var(--po-button-radius);min-height:42px;margin:0;
+    border-radius:var(--po-button-radius);
     text-transform:none;white-space:normal;text-align:center;text-decoration:none;transition:background-color .18s,color .18s,box-shadow .18s;
 }
+#po-panel .pera-btn,#po-message .pera-btn {gap:7px;white-space:normal;text-align:center}
 #po-panel button[type=button] {background:var(--po-tint);color:var(--po-link);border-color:color-mix(in srgb,var(--po-link) 29%,var(--po-shell))}
 #po-panel button:not([type=button]):enabled:hover,#po-message button:hover,.po-login input[type=submit]:hover {background:var(--po-shell);color:var(--po-link);border-color:var(--po-link)}
 #po-panel button[type=button]:enabled:hover {background:var(--po-action);color:var(--po-action-text);border-color:var(--po-action);box-shadow:0 8px 20px var(--po-glow)}
@@ -189,7 +192,7 @@
 .ps-table :is(th,td):first-child {text-align:left;position:sticky;left:0;font-weight:700}
 .ps-table th {background:var(--po-tint);color:var(--po-link)}
 .ps-table tr:hover td {background:var(--po-soft)}
-.ps-chart {display:grid;gap:14px;margin-bottom:18px}
+.po-workspace .ps-chart {display:grid;gap:14px;margin-bottom:18px}
 .ps-chart>div {display:grid;gap:6px}
 .ps-chart .ps-bar {display:flex;overflow:hidden;background:var(--po-soft);height:12px;border-radius:999px}
 .ps-bar span:nth-child(1) {background:var(--po-chart-available)}
@@ -200,7 +203,7 @@
 .po-sample strong {display:block;font:800 25px var(--po-heading);margin-bottom:18px}
 .po-sample span {padding:8px 16px;display:inline-block;font:700 13px var(--po-font);color:var(--po-on);background:var(--po-accent);border:1px solid var(--po-paper);border-radius:var(--po-button-radius)}
 @container office (max-width:890px) {
-    .po-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .po-workspace .po-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .po-line {gap:8px}
     #po-panel .pi-list .po-line {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
     #po-panel .pi-list .po-line input {grid-column:1;grid-row:1}
@@ -244,7 +247,7 @@
     .po-line span {flex-basis:94px}
     .po-heading small {font-size:10px}
     .po-login {padding:16px}
-    .ps-table {padding:12px}
+    .po-workspace .ps-table {padding:12px}
     .ps-table :is(th,td) {padding:10px}
 }
 @media(max-width:360px) {

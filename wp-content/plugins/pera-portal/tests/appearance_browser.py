@@ -8,11 +8,13 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'assets/src/explorer')
 import smoke
 
 def render(view):
-    return subprocess.check_output([os.getenv('PHP_BIN','php'),'tests/office.php',view]).decode()
+    return subprocess.check_output([os.getenv('PHP_BIN','php'),'tests/office.php',view,os.getenv('PERA_UI_TEST','standalone')]).decode()
 
 views={'quote':render('quote'),'viewer':render('viewer').replace('VIEWER_FIXTURE',smoke.html[smoke.html.index('<script>'):])}
 def handler(route):
     key=route.request.url.split('test/')[-1]
+    if key.startswith('ui/assets/'):
+        return route.fulfill(path=Path('../pera-ui')/key[3:])
     if key in views:
         return route.fulfill(content_type='text/html',body=views[key])
     smoke.handle(route)

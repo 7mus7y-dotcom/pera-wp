@@ -9,6 +9,11 @@
     const el = (tag,text='',cls='') => {
         const node = document.createElement(tag);
         node.className = cls;
+        for (const role of ['card','row','grid','stat']) {
+            if (node.classList.contains('po-'+role)) node.classList.add('pera-'+role);
+        }
+        if (tag==='button') node.classList.add('pera-btn','pera-btn--primary');
+        if (tag==='select' || tag==='textarea') node.classList.add('pera-input');
         node.textContent = text;
         return node;
     };
@@ -29,6 +34,7 @@
         if (options) for (const item of options) {
             input.add(typeof item==='string'?new Option(item,item):new Option(item.name,item.id));
         } else input.type=type;
+        if (type!=='checkbox') input.classList.add('pera-input');
         input.name=name;
         input.value=value;
         wrap.append(input);

@@ -2,13 +2,13 @@
 /**
  * Plugin Name: Pera UI
  * Description: Shared, opt-in interface components and a private design system gallery.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Requires PHP: 7.4
  */
 
 defined( 'ABSPATH' ) || exit;
 
-const PERA_UI_VERSION = '1.0.0';
+const PERA_UI_VERSION = '1.1.0';
 define( 'PERA_UI_ASSETS', plugin_dir_url( __FILE__ ) . 'assets/' );
 require_once __DIR__ . '/assets/loader.php';
 

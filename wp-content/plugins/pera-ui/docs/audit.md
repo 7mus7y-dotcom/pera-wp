@@ -48,9 +48,9 @@ The inventory comprises Portal's six dist stylesheets, CRM's admin.css and front
 
 ## Adoption order and checks
 
-Phases 1–3 establish this audit, the standalone library and the private gallery. Portal still ships its own interface. The only Manage integration is a conditional link to the gallery.
+Phases 1–3 establish this audit, the standalone library and the private gallery. Manage has separate administrator links to the plugin gallery and the website guide. Its dashboard and the public theme retain their existing styling.
 
-- **4 · Portal** Compare office, CRM desk, viewer, public quotes and print against the baseline. Map existing brand settings and the personal mode preference. Verify standalone activation with the bundled fallback before deleting overlapping rules.
+- **4 · Portal** Integrated the office, desk, viewer and public offers with shared Pera UI tokens and a pinned standalone fallback. See the [integration notes](../README.md#portal-integration). Check saved branding and embedded pages against the live theme on staging.
 - **5 · Manage** Test the lower-risk cards and tables before removing any dependency on main.css. Check administrator, manager and employee menus.
 - **6 · CRM** Track selector and literal counts per route. Remove superseded rules alongside converted templates. Verify long names, linked page titles, dense tables and empty states.
 - **7–9 · Remaining plugins, theme and automation** Adopt only the surfaces each plugin needs. Add automated checks for colour literals outside the palette, unscoped rules and duplicate font loading.

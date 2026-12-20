@@ -56,7 +56,7 @@ $price_display = is_numeric($price_raw)
 
 $identity=$payload['office_style'] ?? [];
 if (!is_array($identity)) $identity=[];
-wp_enqueue_style('pera-identity',pera_portal_get_dist_asset_url('identity.css'),[],pera_portal_get_asset_version('identity.css'));
+pera_portal_ui_style();
 wp_enqueue_style('pera-quote',pera_portal_get_dist_asset_url('quote.css'),['pera-identity'],pera_portal_get_asset_version('quote.css'));
 status_header(200);
 nocache_headers();
@@ -69,7 +69,7 @@ nocache_headers();
     <?php wp_head(); ?>
 
 </head>
-<body <?php body_class('pera-quote-public-page'); ?> style="<?php echo esc_attr(pera_office_tokens($identity)); ?>">
+<body data-pera-ui <?php body_class('pera-quote-public-page'); ?> style="<?php echo esc_attr(pera_office_tokens($identity)); ?>">
     <script id="pera-quote-floor-unit-codes" type="application/json"><?php echo wp_json_encode($floor_unit_codes); ?></script>
     <main class="pera-quote-page">
         <section class="pera-quote-header">

@@ -92,7 +92,16 @@ function nocache_headers() {}
 function status_header($code) {}
 function pera_portal_get_dist_asset_url($path) {return '/'.$path;}
 function pera_portal_get_asset_version($file) {return 1;}
-function wp_enqueue_style($name,$path) {$GLOBALS['css'][]=$path;}
+function plugin_dir_url($file) {return '/ui/';}
+function trailingslashit($path) {return rtrim($path,'/').'/';}
+function wp_register_style($name,$path,$deps=[]) {$GLOBALS['styles'][$name]=[$path,$deps];}
+function wp_enqueue_style($name,$path=null,$deps=[]) {
+    if ($path!==null) wp_register_style($name,$path,$deps);
+    [$url,$dependencies]=$GLOBALS['styles'][$name];
+    foreach ($dependencies as $dep) wp_enqueue_style($dep);
+    if ($url) $GLOBALS['css'][$name]=$url;
+}
+if (($argv[2]??'')==='shared') require dirname(__DIR__,2).'/pera-ui/pera-ui.php';
 function wp_enqueue_script($name,$path) {$GLOBALS['js'][]=$path;}
 function wp_localize_script($name,$key,$data) {$GLOBALS['config'][$key]=$data;}
 function language_attributes() {}
