@@ -285,6 +285,29 @@ function peracrm_whatsapp_click_log_url_label($url, $length = 56)
     return wp_html_excerpt($url, (int) $length, '…');
 }
 
+function peracrm_whatsapp_frontend_link_label($url, $recorded_title = '')
+{
+    if (trim((string) $recorded_title) !== '') {
+        return trim((string) $recorded_title);
+    }
+
+    $label = peracrm_whatsapp_logs_with_target_blog(static function () use ($url) {
+        $id = url_to_postid($url);
+        if ($id && get_post_status($id) === 'publish') {
+            return get_the_title($id);
+        }
+        return '';
+    });
+    if (is_string($label) && trim($label) !== '') {
+        return $label;
+    }
+
+    $parts = wp_parse_url($url);
+    $host = is_array($parts) ? ($parts['host'] ?? '') : '';
+    $path = is_array($parts) ? trim($parts['path'] ?? '', '/') : '';
+    return wp_html_excerpt($host . ($path !== '' ? '/' . $path : ''), 48, '…');
+}
+
 function peracrm_whatsapp_click_log_message_label($message_text, $length = 24)
 {
     $message_text = trim((string) $message_text);
@@ -334,6 +357,9 @@ function peracrm_whatsapp_render_logs_table(array $state, $context = 'admin')
         ? 'crm-log-table crm-table peracrm-whatsapp-logs-table'
         : 'widefat striped peracrm-whatsapp-logs-table';
 
+    if ($context === 'frontend') {
+        echo '<div class="crm-log-table-wrap crm-table-wrap crm-table-wrap--primitive">';
+    }
     echo '<table class="' . esc_attr($table_class) . '">';
     echo '<thead><tr>';
     echo '<td class="check-column"><input type="checkbox" data-peracrm-select-all aria-label="' . esc_attr__('Select all visible WhatsApp click logs', 'peracrm') . '" /></td>';
@@ -375,7 +401,7 @@ function peracrm_whatsapp_render_logs_table(array $state, $context = 'admin')
             echo '<td>' . esc_html(peracrm_whatsapp_click_log_page_type_label((string) ($row['page_type'] ?? ''))) . '</td>';
             echo '<td>';
             if ($page_url !== '') {
-                echo '<a href="' . esc_url($page_url) . '" target="_blank" rel="noopener">' . esc_html(peracrm_whatsapp_click_log_url_label($page_url)) . '</a>';
+                echo '<a href="' . esc_url($page_url) . '" target="_blank" rel="noopener">' . esc_html($context === 'frontend' ? peracrm_whatsapp_frontend_link_label($page_url, $row['post_title'] ?? '') : peracrm_whatsapp_click_log_url_label($page_url)) . '</a>';
             } else {
                 echo '—';
             }
@@ -390,7 +416,7 @@ function peracrm_whatsapp_render_logs_table(array $state, $context = 'admin')
             echo '<td><div class="peracrm-whatsapp-log-message">' . peracrm_whatsapp_click_log_message_label((string) ($row['message_text'] ?? '')) . '</div></td>';
             echo '<td>';
             if ($referrer !== '') {
-                echo '<a href="' . esc_url($referrer) . '" target="_blank" rel="noopener">' . esc_html(peracrm_whatsapp_click_log_url_label($referrer)) . '</a>';
+                echo '<a href="' . esc_url($referrer) . '" target="_blank" rel="noopener">' . esc_html($context === 'frontend' ? peracrm_whatsapp_frontend_link_label($referrer) : peracrm_whatsapp_click_log_url_label($referrer)) . '</a>';
             } else {
                 echo '—';
             }
@@ -402,6 +428,9 @@ function peracrm_whatsapp_render_logs_table(array $state, $context = 'admin')
 
     echo '</tbody>';
     echo '</table>';
+    if ($context === 'frontend') {
+        echo '</div>';
+    }
 
     echo '<div class="tablenav bottom">';
     echo '<div class="tablenav-pages" data-total-pages="' . esc_attr((string) $total_pages) . '">';
@@ -426,7 +455,7 @@ function peracrm_whatsapp_render_logs_table(array $state, $context = 'admin')
 function peracrm_whatsapp_render_logs_panel(array $state, $context = 'admin')
 {
     $context = $context === 'frontend' ? 'frontend' : 'admin';
-    $wrapper_class = $context === 'frontend' ? 'peracrm-whatsapp-logs crm-log-table-wrap crm-table-wrap crm-table-wrap--primitive' : 'peracrm-whatsapp-logs';
+    $wrapper_class = $context === 'frontend' ? 'peracrm-whatsapp-logs' : 'peracrm-whatsapp-logs';
 
     ob_start();
     echo '<div data-peracrm-whatsapp-feedback></div>';
@@ -489,7 +518,11 @@ function peracrm_whatsapp_admin_inline_script()
         notice.innerHTML = '';
         return;
       }
-      notice.innerHTML = '<div class="notice notice-' + type + ' inline"><p>' + message + '</p></div>';
+      notice.textContent = '';
+      var feedback = document.createElement('p');
+      feedback.className = container.getAttribute('data-peracrm-context') === 'frontend' ? 'crm-inline-status is-' + type : 'notice notice-' + type + ' inline';
+      feedback.textContent = message;
+      notice.appendChild(feedback);
     }
 
     function updateUrl() {
@@ -505,6 +538,7 @@ function peracrm_whatsapp_admin_inline_script()
     function loadTable(extraData, noticeMessage, noticeType) {
       var formData = new window.FormData();
       formData.append('action', 'peracrm_whatsapp_logs_table');
+      formData.append('context', container.getAttribute('data-peracrm-context') || 'admin');
       formData.append('nonce', config.nonce);
       formData.append('per_page', String(state.per_page));
       formData.append('paged', String(state.paged));
@@ -633,18 +667,6 @@ function peracrm_whatsapp_enqueue_logs_assets($context = 'admin', $version = nul
     $version = $version ?: (defined('PERACRM_VERSION') ? PERACRM_VERSION : null);
     $handle = $context === 'frontend' ? 'peracrm-whatsapp-logs-frontend' : 'peracrm-whatsapp-logs-admin';
 
-    if ($context === 'frontend') {
-        $admin_css_path = PERACRM_PATH . '/assets/admin.css';
-        if (file_exists($admin_css_path)) {
-            wp_enqueue_style(
-                'peracrm-whatsapp-logs-shared',
-                PERACRM_URL . '/assets/admin.css',
-                ['peracrm-frontend-css'],
-                $version ?: (string) filemtime($admin_css_path)
-            );
-        }
-    }
-
     wp_register_script($handle, false, [], $version, true);
     wp_enqueue_script($handle);
     wp_localize_script($handle, 'peracrmWhatsAppAdmin', [
@@ -676,7 +698,7 @@ function peracrm_ajax_whatsapp_logs_table()
     $logs = peracrm_whatsapp_logs_get_fetch_result($state);
 
     wp_send_json_success([
-        'html' => peracrm_whatsapp_render_logs_table($state, peracrm_whatsapp_logs_is_frontend_screen() ? 'frontend' : 'admin'),
+        'html' => peracrm_whatsapp_render_logs_table($state, isset($_POST['context']) && $_POST['context'] === 'frontend' ? 'frontend' : 'admin'),
         'pagination' => isset($logs['pagination']) ? $logs['pagination'] : ['per_page' => $state['per_page'], 'paged' => $state['paged']],
     ]);
 }
