@@ -22,9 +22,10 @@ function pera_portal_current_user_can_access() { return pera_portal_user_can_acc
 function get_post_type($id) { return in_array($id,[11,12]) ? 'pera_unit' : 'post'; }
 function get_post_status($id) { return 'publish'; }
 function get_post_meta($id,$key,$single) {
+    if (isset($GLOBALS['meta'][$id][$key])) return $GLOBALS['meta'][$id][$key];
     return ['floor'=>21,'building'=>31,'unit_code'=>'A'.$id,'_pera_quote_payload_v1'=>'{"reference":"Q1","payment_plan":{"label":"Cash"}}','_pera_quote_token'=>'tok'][$key] ?? '';
 }
-function get_posts($args) { return $args['meta_value']==='1' ? [45] : []; }
+function get_posts($args) { return ($args['meta_value']??'')==='1' ? [45] : []; }
 function get_the_title($id) { return 'Block '.$id; }
 function pera_portal_quote_get_business_status($id) { return 'active'; }
 function pera_portal_quote_get_public_url($token) { return '/quote/'.$token; }
@@ -43,7 +44,7 @@ class Request {
 }
 function rest_ensure_response($data){return new Request($data);}
 class FixtureDB {
-    public $users='wp_users', $prefix='wp_', $db, $insert_id, $last_error='', $fail=false;
+    public $posts='wp_posts', $users='wp_users', $prefix='wp_', $db, $insert_id, $last_error='', $fail=false;
     function __construct(){
         $this->db=new PDO('sqlite::memory:');
         $this->db->exec("CREATE TABLE wp_pera_desk_clients(id INTEGER PRIMARY KEY,advisor INTEGER,name TEXT,email TEXT,phone TEXT,stage TEXT,source TEXT,campaign TEXT,shortlist TEXT,revision INTEGER DEFAULT 1,created_at INTEGER,updated_at INTEGER);
@@ -72,6 +73,7 @@ class FixtureDB {
         return $this->db->prepare("REPLACE INTO $table (client,details) VALUES (?,?)")->execute(array_values($data));
     }
     function get_results($q,$mode){return $this->db->query(str_replace(' FOR UPDATE','',$q))->fetchAll(PDO::FETCH_ASSOC);}
+    function get_var($q){return $this->db->query(str_replace(' FOR UPDATE','',$q))->fetchColumn();}
     function get_row($q,$mode){return $this->get_results($q,$mode)[0]??null;}
     function insert($table,$data){
         if ($this->fail && str_ends_with($table,'activity')) return false;

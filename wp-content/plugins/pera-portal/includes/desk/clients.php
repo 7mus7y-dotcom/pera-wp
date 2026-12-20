@@ -118,6 +118,7 @@ function pera_desk_event($id,$kind,$note,$due=0)
         'client'=>$id,'kind'=>$kind,'note'=>$note,'due_at'=>$due,
         'actor'=>get_current_user_id(),'created_at'=>time()
     ])) throw new RuntimeException('Activity unavailable');
+    if ($kind!=='Follow-up' && function_exists('pera_suite_followup')) pera_suite_followup($id,$kind);
 }
 
 function pera_desk_apply($input)
@@ -171,7 +172,7 @@ function pera_desk_apply($input)
         pera_desk_event($id,'Shortlist',$labels ? implode(', ',$labels) : 'Shortlist cleared');
     } elseif ($op === 'activity') {
         $kind = $input['kind'] ?? '';
-        if (!in_array($kind,['Note','Call','Email sent','Email received','WhatsApp sent','WhatsApp received','Follow-up','Appointment','Payment discussion'],true)) {
+        if (!in_array($kind,['Note','Missed appointment','Call','Email sent','Email received','WhatsApp sent','WhatsApp received','Follow-up','Appointment','Payment discussion'],true)) {
             return pera_desk_error('Select a valid activity.');
         }
         $note = is_string($input['note'] ?? null) ? sanitize_textarea_field($input['note']) : '';
@@ -214,7 +215,7 @@ function pera_desk_write($request)
     return pera_desk_transaction($request,false);
 }
 
-function pera_desk_transaction($request,$external)
+function pera_desk_transaction($request,$external,$service=false)
 {
     global $wpdb;
     $input = $request->get_json_params();
@@ -222,7 +223,7 @@ function pera_desk_transaction($request,$external)
     if ($wpdb->query('START TRANSACTION')===false) return pera_desk_error('Client storage unavailable.',503);
     try {
         if ($external || in_array($input['operation'] ?? '',['create','edit','resolve','seen'],true)) pera_desk_lead_lock();
-        $id = $external ? pera_desk_receive($input,true) : pera_desk_apply($input);
+        $id = $external ? pera_desk_receive($input,true,false,$service) : pera_desk_apply($input);
         if (is_wp_error($id)) {
             $wpdb->query('ROLLBACK');
             return $id;

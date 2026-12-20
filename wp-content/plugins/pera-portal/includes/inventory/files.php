@@ -49,7 +49,7 @@ function pera_inventory_xlsx($path)
     } finally { $zip->close(); }
 }
 
-function pera_inventory_sheet($file)
+function pera_inventory_sheet($file,$columns=null,$required='unit_code')
 {
     if (!empty($file['error']) || empty($file['tmp_name']) || filesize($file['tmp_name'])>4194304) {
         throw new InvalidArgumentException('Upload a CSV or XLSX file up to 4 MB.');
@@ -72,12 +72,12 @@ function pera_inventory_sheet($file)
     $keys = [];
     foreach (array_shift($rows) ?: [] as $i=>$name) {
         $key = strtolower(trim(preg_replace('/^\xEF\xBB\xBF/','',$name)));
-        if (!in_array($key,pera_inventory_columns(),true) || in_array($key,$keys,true)) {
+        if (!in_array($key,$columns ?? pera_inventory_columns(),true) || in_array($key,$keys,true)) {
             throw new InvalidArgumentException('Unknown or duplicate header. Download the CSV template for valid columns.');
         }
         $keys[$i]=$key;
     }
-    if (!in_array('unit_code',$keys,true)) throw new InvalidArgumentException('A unit_code column is required.');
+    if (!in_array($required,$keys,true)) throw new InvalidArgumentException('Required column missing · '.$required);
     $out = [];
     foreach ($rows as $row) {
         if (trim(implode('',$row))==='') continue;

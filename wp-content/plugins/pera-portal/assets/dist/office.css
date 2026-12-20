@@ -110,3 +110,27 @@ body.po-workspace {
 #po-panel .pr-roster .po-row {margin:0;padding:14px 2px;align-items:center}
 #po-panel .pr-roster .po-row+.po-row {border-top:1px solid var(--po-line)}
 #po-panel .pr-roster strong {flex:1 1 130px;overflow-wrap:anywhere}
+.ps-board,.ps-calendar {display:grid;overflow:auto;gap:10px;padding-bottom:16px}
+.ps-board {grid-auto-flow:column;grid-auto-columns:272px;max-height:75vh;align-items:stretch}
+.ps-lane {padding:10px;background:#e6ece6;border-radius:14px;overflow:auto}
+#po-panel .ps-lane h2 {font-size:17px;margin:6px 0 14px}
+.ps-lane .po-card {padding:14px;margin-bottom:12px;cursor:grab;font-size:13px}
+.ps-lane .po-card small {margin:6px 0}
+.ps-lane.ps-over {outline:3px solid var(--po-accent);outline-offset:-3px}
+.ps-calendar {grid-template-columns:repeat(7,minmax(100px,1fr))}
+#po-panel .ps-calendar button {margin:0;padding:10px}
+#po-panel .ps-calendar button:hover {background:var(--po-accent);color:white}
+.ps-show,#ps-screen {display:grid;grid-template-rows:minmax(0,1fr) auto;padding:16px;gap:8px;background:#102f29;color:#fff;min-height:0}
+.ps-show {height:60dvh;border-radius:16px;margin-bottom:18px}
+#ps-screen,.ps-show:fullscreen {height:100dvh}
+.ps-stage {display:grid;place-items:center;min-height:0;min-width:0;overflow:hidden}
+.ps-stage img {width:100%;height:100%;object-fit:contain;min-height:0}
+.ps-stage canvas {display:block;touch-action:none}
+#po-panel .ps-stage a,#ps-screen a {color:white}
+.ps-map {position:relative;max-width:100%;max-height:100%;display:grid;min-height:0}
+.ps-map img {width:auto;height:auto;max-width:100%;max-height:50dvh;cursor:crosshair}
+#po-panel .ps-map button {position:absolute;transform:translate(-50%,-50%);margin:0;max-width:40%;padding:6px 10px}
+.ps-table {overflow:auto;margin-bottom:16px}
+.ps-table table {border-collapse:collapse;min-width:100%;font-size:14px}
+.ps-table :is(th,td) {padding:12px;text-align:right;border-bottom:1px solid var(--po-line);white-space:nowrap}
+.ps-table :is(th,td):first-child {text-align:left}

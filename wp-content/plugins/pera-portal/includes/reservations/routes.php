@@ -58,6 +58,7 @@ function pera_portal_booking_read(WP_REST_Request $request)
 
 function pera_portal_booking_write(WP_REST_Request $request)
 {
+    if (current_user_can('pera_call_centre') && !pera_portal_booking_manager()) return pera_portal_booking_error('Sales permission required.',403);
     $input = $request->get_json_params();
     if (!is_array($input) || !in_array($input['operation'] ?? '', ['hold','approve','reject','release'], true)) {
         return pera_portal_booking_error('Invalid action.',400);

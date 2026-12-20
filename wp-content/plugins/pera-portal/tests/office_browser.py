@@ -50,6 +50,18 @@ def serve(route):
         writes.append((url.path, req.post_data_json))
         return route.fulfill(json={'id': 1})
     routes = {
+        '/api/office/pipeline': dict(columns=[
+            dict(stage='Proposal',count=1,rows=[dict(client,revision=1,owner='Deniz',created_at=1700000000,details={'temperature':'Hot'})]),
+            dict(stage='Qualified',count=0,rows=[])]),
+        '/api/office/calendar': dict(items=[]),
+        '/api/office/reception': dict(visits=[],today=[],advisors=[[7,'Deniz']]),
+        '/api/office/partners': dict(manager=True,agents=[[9,'Agent']],agreements=[],referrals=[]),
+        '/api/office/workflows': dict(hours={'Call':12}),
+        '/api/office/setup': dict(brand={'accent':'#126452','name':'Marina','logo':''},language='en',timezone='Europe/Istanbul',checks={'HTTPS':True}),
+        '/api/office/contracts': dict(approved=[dict(event=1,unit=33,name='Buyer',code='A12',building='Block',currency='USD',list=50000,deposit=10000)],contracts=[]),
+        '/api/office/presentation': dict(title='Marina',editable=True,assets={'Tour':'https://portal.test/tour'}),
+        '/api/office/performance': dict(archive=[],manager=True,report={'from':'2026-01-01','to':'2026-02-01','summary':{'contracts':1},'money':{},'stock':{},'agents':{},'campaigns':{}}),
+        '/api/office/messages': dict(rows=[]),
         '/api/routing': dict(users=[dict(id=7,name='Deniz'),dict(id=8,name='Ada')],version='v1',timezone='Europe/Istanbul',
             settings=dict(team={},enabled=False,reassign=False,fallback=0,reminder=5,deadline=15,escalation=30,transfer=60,
                           start='09:00',end='18:00',days=[1,2,3,4,5],hours=True)),
@@ -85,6 +97,24 @@ with sync_playwright() as playwright:
             page.locator('summary').click()
         if os.getenv('SHOT'):
             page.screenshot(path='/tmp/home%d.png' % width)
+        visit('pipeline','Alex Silva')
+        page.get_by_label('Move to').select_option('Qualified')
+        expect(page.get_by_text('Alex Silva → Qualified')).to_be_visible()
+        assert writes[-1][1]['revision']==1
+        visit('calendar','Appointments and follow-ups')
+        page.locator('select[name=view]').select_option('week')
+        expect(page.locator('.ps-calendar button')).to_have_count(7)
+        visit('reception','Check in')
+        visit('partners','Save agreement')
+        visit('workflows','Save rules')
+        visit('messages','Recent conversations')
+        visit('contracts','Convert to sale')
+        page.get_by_text('Convert to sale').click()
+        expect(page.get_by_label('Signed contract reference')).to_be_visible()
+        assert page.locator('input[name=first]').get_attribute('type')=='date'
+        visit('performance','Sales and inventory')
+        visit('presentation','Open virtual tour')
+        visit('setup','Save and check installation')
         visit('routing', 'Save routing rules')
         page.get_by_label('Automatic routing').check()
         page.get_by_label('Overflow advisor').select_option('8')
@@ -122,12 +152,12 @@ with sync_playwright() as playwright:
         assert writes[-1][1]['rows'][0]['price'] == '95.00'
         page.get_by_text('History', exact=True).first.click()
         expect(page.get_by_text('Update · Alex')).to_be_visible()
-        page.get_by_text('Close', exact=True).click()
+        page.get_by_role('dialog').get_by_role('button',name='Close',exact=True).click()
         page.get_by_text('New apartment', exact=True).click()
         page.get_by_label('Apartment code').fill('A14')
         page.get_by_text('Preview changes').click()
         expect(page.get_by_text('Create A14')).to_be_visible()
-        page.get_by_text('Close', exact=True).click()
+        page.get_by_role('dialog').get_by_role('button',name='Close',exact=True).click()
         visit('plans', 'Add plan')
         page.get_by_text('Add plan').click()
         page.get_by_label('Plan name').fill('Cash')

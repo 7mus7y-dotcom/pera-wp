@@ -9,11 +9,13 @@ function pera_office_staff_access()
 
 function pera_office_pages()
 {
+    if (!pera_portal_current_user_can_access()) return pera_suite_pages();
     $pages = [
         'home'=>pera_desk_manager() ? 'Team overview' : 'My day',
         'clients'=>'Clients', 'schedule'=>'Schedule', 'buildings'=>'Buildings',
         'inventory'=>'Inventory', 'reservations'=>'Reservations', 'reports'=>'Reports',
     ];
+    $pages=array_slice($pages,0,2,true)+pera_suite_pages()+array_slice($pages,2,null,true);
     $pages['responses']='Response queue';
     if (pera_desk_manager()) $pages['routing']='Lead routing';
     if (pera_portal_inventory_access()) {
@@ -34,6 +36,7 @@ function pera_office_brand()
 
 function pera_office_start($title)
 {
+    $title=pera_suite_label($title);
     $brand = pera_office_brand();
     show_admin_bar(false);
     nocache_headers();
@@ -68,9 +71,10 @@ function pera_office_login($redirect)
     pera_office_start('Sign in');
     echo '<main class="po-login"><div>';
     pera_office_logo();
-    echo '<section class="po-card"><small>Sales office</small><h1>Sign in</h1>';
-    wp_login_form(['redirect'=>$redirect]);
-    echo '<a href="'.esc_url(wp_lostpassword_url($redirect)).'">Forgot your password?</a></section></div></main>';
+    echo '<section class="po-card"><small>'.esc_html(pera_suite_label('Sales office')).'</small><h1>'.esc_html(pera_suite_label('Sign in')).'</h1>';
+    $labels=pera_suite_dictionary()?['label_username'=>'Kullanıcı adı veya e-posta','label_password'=>'Şifre','label_remember'=>'Beni hatırla','label_log_in'=>'Giriş yap']:[];
+    wp_login_form(['redirect'=>$redirect]+$labels);
+    echo '<a href="'.esc_url(wp_lostpassword_url($redirect)).'">'.esc_html(pera_suite_label('Forgot your password?')).'</a></section></div></main>';
     wp_footer();
     echo '</body></html>';
 }
@@ -89,26 +93,26 @@ function pera_office_header($page,$title)
         <aside class="po-rail">
             <?php pera_office_logo(); ?>
             <details class="po-menu">
-                <summary>Menu · <?php echo esc_html(pera_office_pages()[$page]); ?></summary>
+                <summary><?php echo esc_html(pera_suite_label('Menu')); ?> · <?php echo esc_html(pera_suite_label(pera_office_pages()[$page])); ?></summary>
                 <nav aria-label="Mobile sales office">
                 <?php foreach (pera_office_pages() as $key=>$label) : ?>
-                    <a href="<?php echo esc_url(add_query_arg('office',$key,$home)); ?>"><?php echo esc_html($label); ?></a>
+                    <a href="<?php echo esc_url(add_query_arg('office',$key,$home)); ?>"><?php echo esc_html(pera_suite_label($label)); ?></a>
                 <?php endforeach; ?>
                 </nav>
             </details>
             <nav aria-label="Sales office">
             <?php foreach (pera_office_pages() as $key=>$label) : ?>
-                <a <?php if ($key===$page) echo 'aria-current="page"'; ?> href="<?php echo esc_url(add_query_arg('office',$key,$home)); ?>"><?php echo esc_html($label); ?></a>
+                <a <?php if ($key===$page) echo 'aria-current="page"'; ?> href="<?php echo esc_url(add_query_arg('office',$key,$home)); ?>"><?php echo esc_html(pera_suite_label($label)); ?></a>
             <?php endforeach; ?>
             </nav>
             <div class="po-user">
                 <strong><?php echo esc_html($user->display_name); ?></strong>
                 <span><?php echo esc_html($role); ?></span>
-                <a href="<?php echo esc_url(wp_lostpassword_url($home)); ?>">Reset password</a>
-                <a href="<?php echo esc_url(wp_logout_url($home)); ?>">Sign out</a>
+                <a href="<?php echo esc_url(wp_lostpassword_url($home)); ?>"><?php echo esc_html(pera_suite_label('Reset password')); ?></a>
+                <a href="<?php echo esc_url(wp_logout_url($home)); ?>"><?php echo esc_html(pera_suite_label('Sign out')); ?></a>
             </div>
         </aside>
-        <div class="po-body"><header class="po-heading"><small>Sales office</small><h1><?php echo esc_html($title); ?></h1></header>
+        <div class="po-body"><header class="po-heading"><small><?php echo esc_html(pera_suite_label('Sales office')); ?></small><h1><?php echo esc_html(pera_suite_label($title)); ?></h1></header>
     <?php
 }
 

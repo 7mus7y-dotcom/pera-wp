@@ -49,7 +49,7 @@ function pera_desk_preferences($input,$previous=[])
     $bounds=[['budget_min','budget_max'],['floor_min','floor_max']];
     $numbers=['budget_min','budget_max','floor_min','floor_max','net_min'];
     $fields=array_merge(array_keys($options),$numbers,['nationality','residence','language','layout','block',
-        'view','orientation','purchase_timing','ad','creative','medium','consent_reference']);
+        'view','orientation','purchase_timing','ad','creative','medium','gclid','fbclid','consent_reference']);
     $details=$previous;
     foreach ($fields as $key) {
         if (!array_key_exists($key,$input)) continue;
@@ -129,21 +129,21 @@ function pera_desk_repeat($id,$payload)
     }
 }
 
-function pera_desk_receive($input,$external)
+function pera_desk_receive($input,$external,$trusted_owner=false,$service=false)
 {
     global $wpdb;
     [$clients]=pera_desk_tables();
     [, $leads]=pera_desk_lead_tables();
     $s=pera_routing_settings();
     $key=$fingerprint=null;
-    $integration=$external && (!pera_portal_current_user_can_access() || !pera_desk_manager());
+    $integration=$external && ($service || !pera_portal_current_user_can_access() || !pera_desk_manager());
     $explicit_owner=$external && !$integration && isset($input['advisor']);
     $auto=$s['enabled'] && (($external && !$explicit_owner) ||
         (!$external && pera_desk_manager() && ($input['advisor'] ?? '')==='auto'));
     if ($external) {
         $delivery=pera_desk_field($input,'external_id',160);
         if (!$delivery) return pera_desk_error('Provide a stable external_id for this submission.');
-        $key=hash('sha256',get_current_user_id().'|'.$delivery);
+        $key=hash('sha256',($service?'service':get_current_user_id()).'|'.$delivery);
         ksort($input);
         $fingerprint=hash('sha256',wp_json_encode($input));
         $existing=$wpdb->get_row($wpdb->prepare("SELECT fingerprint FROM $leads WHERE request_key=%s FOR UPDATE",$key),ARRAY_A);
@@ -160,7 +160,7 @@ function pera_desk_receive($input,$external)
         }
     }
     if ($auto) unset($input['advisor']);
-    $data=pera_desk_profile($input,null,$integration);
+    $data=pera_desk_profile($input,null,$integration || $trusted_owner);
     if (is_wp_error($data)) return $data;
     $details=pera_desk_preferences($input);
     if (is_wp_error($details)) return $details;
@@ -181,6 +181,7 @@ function pera_desk_receive($input,$external)
         if (1!==$wpdb->insert($clients,$data+['created_at'=>$now,'updated_at'=>$now,'shortlist'=>'[]'])) throw new RuntimeException();
         $id=(int)$wpdb->insert_id;
         pera_desk_save_details($id,$details);
+        if ($payload['message']!=='') pera_desk_event($id,'Incoming message',$payload['message']);
         pera_desk_event($id,'Created',$data['stage'].' · '.pera_desk_label($data['advisor']));
     } elseif (count($matches)===1 && ((($external || $auto) && !$explicit_owner) || (int)$matches[0]['advisor']===$data['advisor'])) {
         $id=(int)$matches[0]['id'];

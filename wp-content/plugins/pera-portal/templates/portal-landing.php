@@ -1,16 +1,18 @@
 <?php
 defined('ABSPATH') || exit;
+if (($_GET['office'] ?? '')==='watch') { pera_show_guest(); return; }
 if (!is_user_logged_in()) {
     pera_office_login(home_url('/portal/'));
     return;
 }
 $pages = pera_office_pages();
 $page = sanitize_key($_GET['office'] ?? 'home');
-if (!pera_portal_current_user_can_access() || !isset($pages[$page])) {
+if ($page==='home' && !isset($pages['home']) && $pages) $page=array_key_first($pages);
+if (!isset($pages[$page])) {
     wp_die('Access denied.', 'Portal', ['response'=>403]);
 }
 $buildings = [];
-foreach (get_posts(['post_type'=>'pera_building','post_status'=>'publish','numberposts'=>-1,
+if (pera_portal_current_user_can_access()) foreach (get_posts(['post_type'=>'pera_building','post_status'=>'publish','numberposts'=>-1,
     'orderby'=>'title','order'=>'ASC','suppress_filters'=>false]) as $building) {
     $buildings[] = ['id'=>$building->ID,'title'=>wp_strip_all_tags(get_the_title($building)),
         'url'=>home_url('/portal/building/'.$building->ID.'/')];
@@ -20,9 +22,15 @@ if ($desk) {
     pera_desk_assets();
 } else {
     $asset = $page==='manage' ? 'inventory.js' : 'office.js';
-    wp_enqueue_script('pera-office',pera_portal_get_dist_asset_url($asset),[],pera_portal_get_asset_version($asset),true);
+    $deps=[];
+    if (isset($GLOBALS['pera_suite'][$page])) {
+        $module=$page.'.js';
+        wp_enqueue_script('pera-module',pera_portal_get_dist_asset_url($module),[],pera_portal_get_asset_version($module),true);
+        $deps[]='pera-module';
+    }
+    wp_enqueue_script('pera-office',pera_portal_get_dist_asset_url($asset),$deps,pera_portal_get_asset_version($asset),true);
     wp_localize_script('pera-office','PeraOffice',[
-        'page'=>$page,'buildings'=>$buildings,'rest'=>rest_url(PERA_PORTAL_REST_NAMESPACE.'/'),
+        'labels'=>pera_suite_dictionary(),'page'=>$page,'buildings'=>$buildings,'rest'=>rest_url(PERA_PORTAL_REST_NAMESPACE.'/'),
         'nonce'=>wp_create_nonce('wp_rest'),'home'=>home_url('/portal/'),
         'inventory'=>pera_portal_inventory_access() ? add_query_arg('office','manage',home_url('/portal/')) : '',
         'roles'=>$page==='staff' ? array_map(static function ($r) {return $r[0];},pera_portal_team_roles()) : [],
