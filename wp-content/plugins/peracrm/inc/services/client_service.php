@@ -362,6 +362,12 @@ function peracrm_find_or_create_client_by_email($email, array $data = [])
             }
         }
 
+        $phone = sanitize_text_field($data['phone'] ?? '');
+        $phone_ids = peracrm_phone_match_ids($phone);
+        if (!$matching_client_ids && count($phone_ids) === 1 && peracrm_client_can_add_email($phone_ids[0], $email)) {
+            $matching_client_ids = $phone_ids;
+        }
+
         if (!empty($matching_client_ids)) {
             $canonical_client_id = (int) $matching_client_ids[0];
             $trashed_count = 0;
@@ -396,7 +402,11 @@ function peracrm_find_or_create_client_by_email($email, array $data = [])
                 ]);
             }
 
-            $phone = isset($data['phone']) ? sanitize_text_field($data['phone']) : '';
+            // Do not replace an established phone or claim another client's number.
+            if ($phone_ids || get_post_meta($canonical_client_id, '_peracrm_phone', true)
+                || get_post_meta($canonical_client_id, 'crm_phone', true)) {
+                $phone = '';
+            }
             peracrm_sync_client_contact_meta($canonical_client_id, $email, $phone);
 
             if ($wp_user instanceof WP_User) {
@@ -474,35 +484,64 @@ function peracrm_find_or_create_client_by_email($email, array $data = [])
     });
 }
 
-function peracrm_find_existing_client_id_by_phone($phone)
+// Compare complete numbers only. Never infer a country from a local suffix.
+function peracrm_phone_match_key($phone)
 {
-    $phone = sanitize_text_field((string) $phone);
-    $phone = preg_replace('/[^0-9+]/', '', $phone);
-    if (!is_string($phone) || $phone === '') {
-        return 0;
+    $number = preg_replace('/[[:space:]().-]+/', '', (string) $phone);
+    return preg_match('/^(?:[+]|00)?([1-9][0-9]{7,14})$/D', $number, $parts)
+        ? $parts[1]
+        : (preg_match('/^0[1-9][0-9]{6,13}$/D', $number) ? $number : '');
+}
+
+function peracrm_phone_match_ids($phone, $limit = 2)
+{
+    $key = peracrm_phone_match_key($phone);
+    if ($key === '') {
+        return [];
     }
 
+    $sep = '[[:space:]().-]*';
+    $prefix = $key[0] === '0' ? '' : '([+]|00)?' . $sep;
+    $pattern = '^' . $sep . $prefix . implode($sep, str_split($key)) . $sep . '$';
     $matches = get_posts([
         'post_type' => 'crm_client',
-        'posts_per_page' => 1,
+        'posts_per_page' => $limit,
         'post_status' => 'any',
         'fields' => 'ids',
-        'meta_query' => [
-            'relation' => 'OR',
-            [
-                'key' => '_peracrm_phone',
-                'value' => $phone,
-                'compare' => '=',
-            ],
-            [
-                'key' => 'crm_phone',
-                'value' => $phone,
-                'compare' => '=',
-            ],
-        ],
+        'meta_query' => [[
+            'key' => ['_peracrm_phone', 'crm_phone', '_peracrm_alternate_phone'],
+            'compare_key' => 'IN',
+            'value' => $pattern,
+            'compare' => 'REGEXP',
+        ]],
     ]);
+    return array_values(array_unique(array_map('intval', $matches)));
+}
 
-    return !empty($matches) ? (int) $matches[0] : 0;
+function peracrm_find_existing_client_id_by_phone($phone)
+{
+    $ids = peracrm_phone_match_ids($phone);
+    return count($ids) === 1 ? $ids[0] : 0;
+}
+
+function peracrm_client_email_values($id)
+{
+    $values = [];
+    foreach (['_peracrm_email', 'crm_primary_email', 'primary_email', 'crm_primary_email_normalized', 'primary_email_normalized'] as $key) {
+        $email = strtolower(trim((string) get_post_meta($id, $key, true)));
+        if ($email !== '') {
+            $values[$email] = $email;
+        }
+    }
+    return array_values($values);
+}
+
+function peracrm_client_can_add_email($id, $email)
+{
+    return $id > 0 && is_email($email) && !peracrm_client_email_values($id)
+        && !peracrm_client_get_wp_user_by_email($email)
+        && !(function_exists('peracrm_get_client_linked_user_id')
+            ? peracrm_get_client_linked_user_id($id) : get_post_meta($id, 'linked_user_id', true));
 }
 
 function peracrm_find_or_create_client_by_identity(array $identity, array $data = [])
@@ -533,7 +572,7 @@ function peracrm_find_or_create_client_by_identity(array $identity, array $data 
                 'email' => $email,
                 'reason' => 'ingest_existing_phone',
             ]);
-            peracrm_sync_client_contact_meta($existing_id, $email, $phone);
+            // Preserve the primary number when matched through an alternate.
             return $existing_id;
         }
 

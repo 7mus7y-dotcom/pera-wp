@@ -34,17 +34,25 @@ with sync_playwright() as pw:
         assert page.locator('html').get_attribute('data-pera-resolved') == 'dark'
         for width in (320,390,820,1440):
             page.set_viewport_size({'width':width,'height':800})
+            # Shell fixture loads appearance.js only. Simulate the drawer open state.
+            page.evaluate("""open => {
+                document.querySelector('[data-crm-nav]').classList.toggle('is-open', open)
+                document.querySelector('[data-crm-nav-drawer]').hidden = !open
+            }""", width <= 1024)
+            assert not page.locator('#site-header [data-pera-mode]').count()
+            assert page.locator('[data-pera-mode]:visible').count() == 3
+            assert page.locator('.crm-side-nav__utility-action:visible').count() == (3 if width <= 1024 else 0)
             for choice in ('light','dark','system'):
-                page.locator('[data-pera-mode="%s"]'%choice).click()
+                page.locator('[data-pera-mode="%s"]:visible'%choice).click()
                 page.evaluate('document.fonts.ready')
                 page.wait_for_timeout(250)
                 assert page.locator('html').get_attribute('data-appearance') == choice
                 assert page.locator('html').get_attribute('data-pera-resolved') == ('light' if choice=='light' else 'dark')
-                before = page.locator('.crm-appearance').bounding_box()
-                date = page.locator('.peracrm-shell-date-pill').bounding_box()
+                before = page.locator('.crm-appearance:visible').bounding_box()
+
                 if os.getenv('SHOTS') and mode=='shared':
                     page.screenshot(path=f"/tmp/crm-{width}-{choice}.png")
-                assert not date or before['x']+before['width'] <= date['x']+1, (width,before,date)
+                assert -1 <= before['x'] <= width - before['width'] + 1, (width,before)
                 assert page.evaluate('document.documentElement.scrollWidth') <= width, width
                 failures = page.evaluate("""() => {
                     function lum(...layers) {
@@ -55,7 +63,7 @@ with sync_playwright() as pw:
                             return sum + [0.2126,0.7152,0.0722][i]*(v<=0.04045?v/12.92:((v+.055)/1.055)**2.4)
                         },0)
                     }
-                    return [...document.querySelectorAll('.card-shell h3,.pill,.card-shell .btn,.card-shell a,.pera-btn,.peracrm-shell-date-pill,.crm-side-nav__list.pera-nav > li > a')].filter(e=>e.offsetWidth).flatMap(e=>{
+                    return [...document.querySelectorAll('.card-shell h3,.pill,.card-shell .btn,.card-shell a,.pera-btn,.crm-side-nav__utility-action,.peracrm-shell-date-pill,.crm-side-nav__list.pera-nav > li > a')].filter(e=>e.offsetWidth).flatMap(e=>{
                         const layers=[]
                         for(let p=e;p;p=p.parentElement) layers.unshift(getComputedStyle(p).backgroundColor)
                         const a=lum(...layers,getComputedStyle(e).color), b=lum(...layers)
@@ -67,7 +75,7 @@ with sync_playwright() as pw:
             print(mode,width,'passed')
         page.emulate_media(color_scheme='light')
         page.wait_for_selector('html[data-pera-resolved="light"]')
-        page.locator('[data-pera-mode="dark"]').click()
+        page.locator('[data-pera-mode="dark"]:visible').click()
         page.reload()
         assert page.locator('html').get_attribute('data-appearance') == 'dark'
         page.close()

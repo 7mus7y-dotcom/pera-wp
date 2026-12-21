@@ -58,6 +58,15 @@ if ( current_user_can( 'edit_posts' ) ) {
 	$advanced_items['website_management'] = array( 'label' => __( 'Website management', 'peracrm' ), 'url' => home_url( '/manage/' ) );
 }
 $advanced_active = isset( $advanced_items[ $active_view ] );
+$render_appearance = static function () {
+    ?>
+    <div class="crm-appearance" role="group" aria-label="<?php esc_attr_e('Appearance', 'peracrm'); ?>">
+      <?php foreach (['system' => __('System', 'peracrm'), 'light' => __('Light', 'peracrm'), 'dark' => __('Dark', 'peracrm')] as $appearance_mode => $label) : ?>
+        <button type="button" class="pera-btn pera-btn--ghost" data-pera-mode="<?php echo esc_attr($appearance_mode); ?>"><?php echo esc_html($label); ?></button>
+      <?php endforeach; ?>
+    </div>
+    <?php
+};
 ?>
 <div class="crm-nav-shell" data-crm-nav>
   <div class="crm-side-nav__overlay" data-crm-nav-overlay hidden></div>
@@ -90,6 +99,7 @@ $advanced_active = isset( $advanced_items[ $active_view ] );
       </li>
       <?php endif; ?>
     </ul>
+    <?php $render_appearance(); ?>
   </aside>
 
   <aside class="crm-side-nav crm-side-nav--drawer" id="crm-side-nav-drawer" aria-label="<?php echo esc_attr__( 'CRM navigation', 'peracrm' ); ?>" data-crm-nav-drawer hidden tabindex="-1">
@@ -144,12 +154,13 @@ $advanced_active = isset( $advanced_items[ $active_view ] );
           </ul>
         </div>
 
+        <?php $render_appearance(); ?>
         <div class="crm-side-nav__drawer-section crm-side-nav__drawer-section--utility" aria-label="<?php echo esc_attr__( 'CRM utility links', 'peracrm' ); ?>">
           <p class="crm-side-nav__eyebrow"><?php esc_html_e( 'Quick access', 'peracrm' ); ?></p>
           <div class="crm-side-nav__utility-list">
-            <a class="btn btn--ghost crm-side-nav__utility-action" href="<?php echo esc_url( home_url( '/crm/new/' ) ); ?>"><?php esc_html_e( 'Create lead', 'peracrm' ); ?></a>
-            <a class="btn btn--ghost crm-side-nav__utility-action" href="<?php echo esc_url( home_url( '/crm/' ) ); ?>"><?php esc_html_e( 'Dashboard home', 'peracrm' ); ?></a>
-            <a class="btn btn--ghost crm-side-nav__utility-action" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Return to website', 'peracrm' ); ?></a>
+            <a class="crm-side-nav__utility-action" href="<?php echo esc_url( home_url( '/crm/new/' ) ); ?>"><?php esc_html_e( 'Create lead', 'peracrm' ); ?></a>
+            <a class="crm-side-nav__utility-action" href="<?php echo esc_url( home_url( '/crm/' ) ); ?>"><?php esc_html_e( 'Dashboard home', 'peracrm' ); ?></a>
+            <a class="crm-side-nav__utility-action" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Return to website', 'peracrm' ); ?></a>
           </div>
         </div>
       </div>

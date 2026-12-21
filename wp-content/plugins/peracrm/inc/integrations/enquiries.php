@@ -328,8 +328,12 @@ function peracrm_ingest_enquiry(array $payload, array $context = [])
         $existing_client_id = 0;
         if ( $email !== '' && function_exists( 'peracrm_find_existing_client_id_by_email' ) ) {
             $existing_client_id = (int) peracrm_find_existing_client_id_by_email( $email );
-        } elseif ( $phone !== '' && function_exists( 'peracrm_find_existing_client_id_by_phone' ) ) {
-            $existing_client_id = (int) peracrm_find_existing_client_id_by_phone( $phone );
+        }
+        if ( !$existing_client_id && $phone !== '' && function_exists( 'peracrm_find_existing_client_id_by_phone' ) ) {
+            $candidate = (int) peracrm_find_existing_client_id_by_phone( $phone );
+            if ( $email === '' || peracrm_client_can_add_email( $candidate, $email ) ) {
+                $existing_client_id = $candidate;
+            }
         }
         $is_repeat_enquiry = $existing_client_id > 0;
 

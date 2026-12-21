@@ -149,9 +149,9 @@ peracrm_frontend_render_shell_header( array( 'show_crm_nav_toggle' => false ) );
           <div class="crm-inline-notice crm-inline-notice--error" role="alert"><?php echo esc_html__( 'Please choose a valid lead source.', 'peracrm' ); ?></div>
         <?php elseif ( 'create_failed' === $error ) : ?>
           <div class="crm-inline-notice crm-inline-notice--error" role="alert"><?php echo esc_html__( 'Could not create lead. Please try again.', 'peracrm' ); ?></div>
-        <?php elseif ( 'duplicate_email' === $error ) : ?>
+        <?php elseif ( 'duplicate_email' === $error || 'duplicate_phone' === $error ) : ?>
           <div class="crm-inline-notice crm-inline-notice--error" role="alert">
-            <?php echo esc_html__( 'A lead with this email already exists. No duplicate record was created.', 'peracrm' ); ?>
+            <?php echo 'duplicate_phone' === $error ? esc_html__( 'This phone number is already on file. No duplicate record was created.', 'peracrm' ) : esc_html__( 'A lead with this email already exists. No duplicate record was created.', 'peracrm' ); ?>
             <?php if ( $existing_client_url ) : ?>
               <a href="<?php echo esc_url( $existing_client_url ); ?>"><?php echo esc_html__( 'Open existing client', 'peracrm' ); ?></a>
             <?php endif; ?>
@@ -165,7 +165,7 @@ peracrm_frontend_render_shell_header( array( 'show_crm_nav_toggle' => false ) );
             <header class="crm-section__header">
               <div class="crm-section__heading-group">
                 <h3 id="crm-new-lead-identity-heading" class="crm-section__title"><?php esc_html_e( 'Basic identity', 'peracrm' ); ?></h3>
-                <p class="crm-section__description"><?php esc_html_e( 'Capture the lead name and add a primary email when available to support duplicate checks and follow-up routing.', 'peracrm' ); ?></p>
+                <p class="crm-section__description"><?php esc_html_e( 'Capture the lead name and add an email or mobile number when available to support duplicate checks and follow-up routing.', 'peracrm' ); ?></p>
               </div>
             </header>
             <div class="crm-section__body">

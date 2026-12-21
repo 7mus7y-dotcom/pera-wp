@@ -357,7 +357,7 @@ function peracrm_whatsapp_find_client_by_phone($phone_e164)
         }
     }
 
-    return 0;
+    return function_exists('peracrm_find_existing_client_id_by_phone') ? peracrm_find_existing_client_id_by_phone($phone_e164) : 0;
 }
 
 function peracrm_whatsapp_fallback_name($phone_e164)
