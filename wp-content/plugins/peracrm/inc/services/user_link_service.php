@@ -151,7 +151,7 @@ function peracrm_autolink_user_to_client($user)
         return 0;
     }
 
-    $is_staff = user_can($user, 'manage_options') || user_can($user, 'edit_crm_clients');
+    $is_staff = peracrm_membership_user_is_protected($user);
     if ($is_staff) {
         peracrm_userlink_debug_log('autolink_skipped_staff_user', [
             'user_id' => (int) $user->ID,

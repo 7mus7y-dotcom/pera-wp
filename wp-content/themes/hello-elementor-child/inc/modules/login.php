@@ -24,6 +24,9 @@ if ( ! function_exists( 'pera_get_logged_in_auth_redirect_url' ) ) {
     if ( current_user_can( 'pera_access_manage_dashboard' ) ) {
       return home_url( '/manage/' );
     }
+    if ( function_exists( 'pera_portal_user_has_team_role' ) && pera_portal_user_has_team_role( wp_get_current_user() ) ) {
+      return home_url( '/portal/' );
+    }
     return current_user_can( 'manage_options' ) ? admin_url() : home_url( '/client-portal/' );
   }
 }

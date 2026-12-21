@@ -92,12 +92,50 @@ function peracrm_membership_get_target_blog_id()
 
 function peracrm_membership_user_is_staff(WP_User $user)
 {
-    if (user_can($user, 'manage_options') || user_can($user, 'edit_crm_clients')) {
+    // Include restricted Portal roles, which intentionally lack CRM capabilities.
+    // Keep this check independent of whether the Portal plugin is loaded.
+    if ((is_multisite() && is_super_admin($user->ID))
+        || user_can($user, 'manage_options') || user_can($user, 'edit_crm_clients')
+        || user_can($user, 'pera_access_manage_dashboard')
+        || user_can($user, 'access_pera_portal')
+        || user_can($user, 'pera_receive_visitors')
+        || user_can($user, 'pera_register_referrals')
+        || user_can($user, 'pera_read_performance')) {
         return true;
     }
 
     $roles = array_map('strval', (array) $user->roles);
-    return in_array('administrator', $roles, true) || in_array('employee', $roles, true);
+    return (bool) array_intersect($roles, [
+        'administrator', 'employee', 'manager',
+        'pera_portal_employee', 'pera_portal_manager', 'pera_portal_admin',
+        'pera_portal_calls', 'pera_portal_reception', 'pera_portal_agent', 'pera_portal_investor',
+    ]);
+}
+
+function peracrm_membership_user_is_protected(WP_User $user, $target_blog_id = 0)
+{
+    if (peracrm_membership_user_is_staff($user)) {
+        return true;
+    }
+    if (!is_multisite()) {
+        return false;
+    }
+    $target_blog_id = (int) $target_blog_id ?: peracrm_membership_get_target_blog_id();
+    if ($target_blog_id <= 0) {
+        return false;
+    }
+    $switched = (int) get_current_blog_id() !== $target_blog_id;
+    if ($switched) {
+        switch_to_blog($target_blog_id);
+    }
+    try {
+        $target_user = new WP_User($user->ID);
+        return peracrm_membership_user_is_staff($target_user);
+    } finally {
+        if ($switched) {
+            restore_current_blog();
+        }
+    }
 }
 
 function peracrm_membership_ensure_lead_role_for_blog($target_blog_id, &$role_created = null)
@@ -220,7 +258,7 @@ function peracrm_membership_assign_lead_if_needed($user_id, $source)
         return;
     }
 
-    if (peracrm_membership_user_is_staff($user)) {
+    if (peracrm_membership_user_is_protected($user, $target_blog_id)) {
         peracrm_membership_debug_log('membership_skipped_staff_user', [
             'user_id' => $user_id,
             'current_blog_id' => $current_blog_id,
@@ -257,6 +295,9 @@ function peracrm_membership_assign_lead_if_needed($user_id, $source)
 
     try {
         $target_user = new WP_User($user_id);
+        if (peracrm_membership_user_is_staff($target_user)) {
+            return;
+        }
         $target_user_roles = array_map('strval', (array) $target_user->roles);
         $previous_role = (string) reset($target_user_roles);
         if ($previous_role === '') {
@@ -320,7 +361,7 @@ function peracrm_membership_ensure_lead_on_target_blog($user_id, $source = '')
         return $result;
     }
 
-    if (peracrm_membership_user_is_staff($user)) {
+    if (peracrm_membership_user_is_protected($user, $target_blog_id)) {
         $result['ok'] = true;
         $result['is_member'] = (bool) is_user_member_of_blog($user_id, $target_blog_id);
         return $result;
@@ -352,6 +393,11 @@ function peracrm_membership_ensure_lead_on_target_blog($user_id, $source = '')
 
     try {
         $target_user = new WP_User($user_id);
+        if (peracrm_membership_user_is_staff($target_user)) {
+            $result['ok'] = true;
+            $result['is_member'] = (bool) is_user_member_of_blog($user_id, $target_blog_id);
+            return $result;
+        }
         $target_roles = array_map('strval', (array) $target_user->roles);
         if (!in_array('lead', $target_roles, true)) {
             $target_user->set_role('lead');

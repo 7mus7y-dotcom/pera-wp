@@ -256,26 +256,11 @@ function peracrm_client_ensure_membership_for_user($user_id, $email)
         return;
     }
 
-    if (!$is_member) {
-        $added = add_user_to_blog($target_blog_id, $user_id, 'lead');
-        if (is_wp_error($added)) {
-            peracrm_client_ingest_debug_log('target blog membership failed during ingest', [
-                'email' => $email,
-                'user_id' => $user_id,
-                'target_blog_id' => $target_blog_id,
-                'membership_error' => $added->get_error_message(),
-            ]);
-            return;
-        }
-    }
-
-    peracrm_with_target_blog(static function () use ($user_id) {
-        $target_user = new WP_User($user_id);
-        $target_roles = array_map('strval', (array) $target_user->roles);
-        if (!in_array('lead', $target_roles, true)) {
-            $target_user->set_role('lead');
-        }
-    });
+    // Do not fall back to overwriting roles if membership protection is unavailable.
+    peracrm_client_ingest_debug_log('target blog membership service unavailable', [
+        'user_id' => $user_id,
+        'target_blog_id' => $target_blog_id,
+    ]);
 }
 
 function peracrm_client_ensure_published($client_id, array $context = [])
