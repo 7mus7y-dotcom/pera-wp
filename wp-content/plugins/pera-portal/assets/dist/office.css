@@ -44,7 +44,8 @@
 .po-workspace .po-mode[aria-pressed=true] svg:first-child,.po-workspace .po-mode[aria-pressed=false] svg:last-child {display:none}
 .po-body #pera-portal-hero,.po-body .pera-team-bar {display:none}
 .po-workspace .po-body .pera-portal-viewer-wrap,.po-workspace .po-body .pera-portal-viewer-wrap>.container {margin:0;width:100%;max-width:none;padding:0;background:none}
-.po-body [data-inline] .pd-dialog {position:static;width:100%;max-width:100%;max-height:none;box-shadow:var(--po-shadow);height:auto}
+/* Inline Sales Desk scrolls with the page. Only modal dialogs trap scrolling. */
+.po-body [data-inline] .pd-dialog {position:static;width:100%;max-width:100%;max-height:none;box-shadow:var(--po-shadow);height:auto;overflow:visible;overscroll-behavior:auto}
 @media(min-width:961px) {
     html[data-po-compact=yes] .po-frame {grid-template-columns:78px minmax(0,1fr)}
     html[data-po-compact=yes] .po-rail :is(.po-group span,.po-user,.po-brand span) {display:none}
@@ -56,8 +57,9 @@
 #po-panel {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--po-gap);font-size:14px}
 #po-panel h2 {font-size:21px;margin:0 0 14px;font-weight:700;letter-spacing:-.025em}
 #po-panel>h2 {margin:10px 0 0}
-#po-panel a,.po-login a {color:var(--po-link);font-weight:700;text-underline-offset:4px}
-#po-panel a:hover,.po-login a:hover {text-decoration:underline}
+#po-panel>.po-card>p {color:var(--po-ink)}
+#po-panel a:where(:not(.pera-btn)),.po-login a {color:var(--po-link);font-weight:700;text-underline-offset:4px}
+#po-panel a:where(:not(.pera-btn)):hover,.po-login a:hover {text-decoration:underline}
 
 .po-card>:last-child {margin-bottom:0}
 
