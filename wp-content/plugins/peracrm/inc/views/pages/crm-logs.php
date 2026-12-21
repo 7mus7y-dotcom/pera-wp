@@ -25,23 +25,6 @@ $table_exists = static function ( string $table_name ): bool {
 	return $table_name === $table;
 };
 
-$read_whatsapp_logs = static function () use ( $table_exists ): array {
-	if ( ! function_exists( 'pera_whatsapp_clicks_table_name' ) ) {
-		return array();
-	}
-
-	global $wpdb;
-	$table_name = (string) pera_whatsapp_clicks_table_name();
-	if ( ! $table_exists( $table_name ) ) {
-		return array();
-	}
-
-	return (array) $wpdb->get_results(
-		"SELECT created_at, page_type, post_title, message_text, ip_address FROM {$table_name} ORDER BY id DESC LIMIT 100",
-		ARRAY_A
-	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-};
-
 $read_email_logs = static function () use ( $table_exists ): array {
 	if ( ! function_exists( 'pera_enquiry_email_log_table_name' ) ) {
 		return array();
@@ -67,9 +50,9 @@ if ( function_exists( 'peracrm_frontend_render_partial' ) ) {
 	peracrm_frontend_render_partial(
 		'crm-header',
 		array(
-			'title'       => $is_whatsapp ? __( 'WhatsApp Logs', 'peracrm' ) : __( 'Email Logs', 'peracrm' ),
-			'description' => __( 'Operational communication logs', 'peracrm' ),
-			'meta'        => __( 'Recent operational events', 'peracrm' ),
+			'title'       => $is_whatsapp ? __( 'WhatsApp Click Logs', 'peracrm' ) : __( 'Email Logs', 'peracrm' ),
+			'description' => $is_whatsapp ? __( 'See where visitors clicked the WhatsApp button and which message was prefilled.', 'peracrm' ) : __( 'Operational communication logs', 'peracrm' ),
+			'meta'        => $is_whatsapp ? __( 'Website clicks', 'peracrm' ) : __( 'Recent operational events', 'peracrm' ),
 			'active_view' => $view,
 		)
 	);

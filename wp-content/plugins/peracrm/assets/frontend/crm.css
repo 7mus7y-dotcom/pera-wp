@@ -3846,12 +3846,7 @@ body.crm-route #site-header.peracrm-shell-header .crm-side-nav__toggle--header:f
   outline: 0;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--pera-ui-black) 14%, transparent);
 }
-.crm-page--logs .crm-log-table.peracrm-whatsapp-logs-table {
-  min-width: 1050px !important;
-  table-layout: auto !important;
-}
 .crm-page--logs .peracrm-whatsapp-logs.is-loading { opacity: 0.55; pointer-events: none; }
-.crm-page--logs .peracrm-whatsapp-log-message { min-width: 220px; }
 .crm-page--logs .crm-log-table.crm-table thead th {
   padding: var(--crm-log-table-head-cell-padding);
 }
@@ -9799,14 +9794,79 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-shell-date-pill .crm-p
   }
 }
 
-/* WhatsApp click logs: keep overflow inside the table, not the toolbar. */
-.crm-page--logs [data-peracrm-whatsapp-logs] { min-width: 0; max-width: 100%; }
-.crm-page--logs [data-peracrm-whatsapp-logs] .crm-log-table { min-width: 920px !important; table-layout: fixed !important; }
-.crm-page--logs .peracrm-whatsapp-logs-table th:nth-child(2) { width: 125px; }
-.crm-page--logs .peracrm-whatsapp-logs-table th:nth-child(3) { width: 95px; }
-.crm-page--logs .peracrm-whatsapp-logs-table th:nth-child(6) { width: 25%; }
-.crm-page--logs .peracrm-whatsapp-logs-table th:nth-child(8) { width: 120px; }
-.crm-page--logs .peracrm-whatsapp-log-message { min-width: 0; overflow-wrap: anywhere; }
+/* WhatsApp click logs */
+.crm-page--logs [data-peracrm-whatsapp-logs] {
+  min-width: 0;
+  max-width: 100%;
+  container: wa-logs / inline-size;
+}
+.crm-page--logs [data-peracrm-whatsapp-logs] .crm-log-table-wrap { scrollbar-gutter: auto; }
+.crm-page--logs [data-peracrm-whatsapp-logs] .crm-log-table { table-layout: fixed !important; }
+.crm-page--logs .peracrm-whatsapp-logs-table thead th:nth-child(2) { width: 130px; }
+.crm-page--logs .peracrm-whatsapp-logs-table thead th:nth-child(3) { width: 34%; }
+.crm-page--logs .peracrm-whatsapp-logs-table small {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-soft);
+  font-size: .79rem;
+}
+.crm-page--logs .peracrm-log-date { font-variant-numeric: tabular-nums; }
+.crm-page--logs .peracrm-log-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.crm-page--logs [aria-sort] .peracrm-log-sort,
+.crm-page--logs .peracrm-log-sort:hover,
+.crm-page--logs .peracrm-whatsapp-log-message summary {
+  color: var(--pera-ui-link);
+}
+.crm-page--logs .peracrm-whatsapp-log-message summary {
+  width: fit-content;
+  padding-block: 5px;
+  font-weight: 600;
+  font-size: .82rem;
+  cursor: pointer;
+}
+.crm-page--logs .peracrm-whatsapp-log-message details div { margin-block: 4px; }
+.crm-page--logs .peracrm-whatsapp-log-message:has(details[open] > div[dir]) > div { display: none; }
+.crm-page--logs .peracrm-whatsapp-logs-table :is(summary, button):focus-visible {
+  outline: 2px solid var(--pera-ui-link);
+  outline-offset: 2px;
+}
+@container wa-logs (max-width: 680px) {
+  .crm-page--logs .peracrm-whatsapp-logs-table,
+  .crm-page--logs .peracrm-whatsapp-logs-table :is(thead, tbody) { display: block; }
+  .crm-page--logs .peracrm-whatsapp-logs-table tr {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .crm-page--logs .peracrm-whatsapp-logs-table thead tr {
+    grid-template-columns: 32px 1fr 1fr 1.3fr;
+    padding-block: 4px;
+    background: var(--surface-soft);
+  }
+  .crm-page--logs [data-peracrm-whatsapp-logs] .peracrm-whatsapp-logs-table tr > :is(th, td) {
+    width: auto;
+    min-width: 0;
+    padding: 4px;
+    border: 0;
+    align-self: center;
+  }
+  .crm-page--logs .peracrm-log-sort { font-size: .77rem; gap: 3px; }
+  .crm-page--logs .peracrm-whatsapp-logs-table tbody td { grid-column: 2; }
+  .crm-page--logs .peracrm-whatsapp-logs-table .crm-table__empty td { grid-column: 1 / -1; }
+  .crm-page--logs .peracrm-log-date small { display: inline; margin-left: 6px; }
+}
 .crm-page--logs .peracrm-whatsapp-logs-table a { color: var(--pera-ui-link); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .crm-page--logs .peracrm-whatsapp-log-page-size select { padding: 8px 32px 8px 10px; }
 .crm-page--logs .peracrm-whatsapp-log-page-size select:focus { padding: 8px 32px 8px 10px; }
