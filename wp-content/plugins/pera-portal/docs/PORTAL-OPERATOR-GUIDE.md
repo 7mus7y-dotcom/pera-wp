@@ -1,6 +1,6 @@
 # Pera Portal — Operatör ve Eğitim Rehberi
 
-**Sürüm:** 1.1 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 21 Aralık 2026  
+**Sürüm:** 1.2 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 21 Aralık 2026  
 **Hedef kullanıcı:** Hilal ve gelecekteki Pera Property satış ofisi çalışanları  
 **Portal:** https://www.peraproperty.com/portal/  
 **Kapsam:** Günlük kullanım, proje envanteri, kat planları, CSV dosyaları, fiyatlandırma ve satış ofisi iş akışları.
@@ -25,6 +25,14 @@ Bu dokümanı okuyan yapay zekâ, Hilal'in uygulamalı Portal eğitmeni ve opera
 **Kaynak önceliği:** Mevcut onaylı mimari plan, fiyat listesi ve envanter çıktısı → gerçek Portal ekranı ve güncel yazılım sürümü → bu rehber ve mevcut proje dokümanları. Çelişki halinde dur ve açıklama iste. Önceden işlenmiş bir test dosyasını yeni üretim verisi olarak kullanma.
 
 ## 2. Giriş, yetki ve güvenlik
+
+**Pera staff (PR #1807, canlı durum teyit edilmedi)**
+
+- Pera Core etkinse çalışan giriş sayfası **/login/**, uygulama seçimi **/workspace/** adresindedir. Tek uygulama yetkisi varsa o uygulama açılır. Birden fazla uygulama varsa kullanıcı başlangıç tercihini kaydedebilir. Yetkili doğrudan bağlantılar önceliklidir.
+- Yönetici **Manage → Users & access → Staff accounts** ekranında şablon yükler ve kişiye özel uygulama, modül ve işlem izinlerini kaydeder. Şablonun daha sonra değiştirilmesi mevcut hesapları etkilemez. Hesap açma ve şifre belirleme bağlantısını gönderme ayrı işlemlerdir.
+- CRM erişimi tek başına Portal veya teklif yetkisi vermez. Portal için **Inventory → View** gerekir. Seçili binalara erişen çalışan stok görüntüleyebilir ve izni varsa teklif veya rezervasyon işlemi yapabilir. Ofis genelindeki müşteri, rapor, sunum ve yönetim ekranları tüm binaları gerektirir. Bu sınırlama kamuya açık bağlantıların görünürlüğünü değiştirmez.
+- **Pause access** uygulama yetkilerini durdurur. Tek site kurulumunda oturumları kapatır ve şifreyle girişi durdurur. Müşteri ve görevler başka bir çalışana otomatik devredilmez. **Sign out all devices** yalnızca oturumları sonlandırır. Mevcut Portal rolleri korunur.
+- Bağımsız kurulumda logo ve giriş sayfası değişebilir. Giriş veya yetki sorunu varsa ekran adını, zamanı ve adresi yöneticiyle paylaş. Şifre veya kişisel giriş bağlantısı gönderme.
 
 1. https://www.peraproperty.com/portal/ adresini aç.
 2. Kendi WordPress kullanıcı hesabın ile giriş yap. Şifreyi sohbet, ekran görüntüsü veya dosya üzerinden paylaşma.
@@ -249,7 +257,7 @@ Her özelliği yalnızca mevcut sürümde görünür ve rolün tarafından izinl
 2. Doğru Building / Blok seçimini yap (ör. A Block) ve **Open viewer** ile görüntüleyiciyi aç. Tek blok varsa otomatik seçilir. Yayınlanmış binası olmayan projeden görüntüleyici açılmaz.
 3. Atanmamış eski bloklar **Unassigned buildings** altında kalır; yetkiliysen Manage stock → Assign building ile ilişkilendir. Aynı isimli blokları proje ve kayıt bağlamına göre ayırt et.
 4. Inventory ve Payment plans ekranlarında önce Development, sonra Building seç. Görüntüleyicide proje gruplarına göre blok değiştirilebilir. **Back to developments** ile proje kartlarına dön. Son seçim tarayıcıda site ve kullanıcı bazında hatırlanır; başka cihazda aynı seçim garanti değildir.
-5. Bu gruplama proje bazlı ek erişim kısıtlaması değildir; mevcut Portal rol ve yayınlanmış stok izinleri değişmez. Yeni menü görünmüyorsa dağıtım durumunu Mustafa'ya sor, veri yapısını değiştirme.
+5. Proje seçimi kendi başına ek yetki vermez. **Pera staff** hesabında bina kısıtlaması varsa proje kartlarında ve görüntüleyicide yalnızca izin verilen bloklar listelenir. Eksik bir blok için yöneticiye başvur, bina atamalarını değiştirme.
 
 ### Müşteri, arama ve teklif
 - Mevcut müşteriyi önce telefon/e-posta ile ara; çift kayıt oluşturma. Çelişen sahiplik/kimlik durumunda yönetici incelemesi iste.
@@ -328,6 +336,7 @@ Bu sürüm mevcut Pera Portal GitHub dokümanları ve Arzu test dosyalarına gö
 - [RESERVATIONS.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/RESERVATIONS.md) — rezervasyon/hold.
 - [LEAD-INTAKE.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/LEAD-INTAKE.md) ve [LEAD-ROUTING.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/LEAD-ROUTING.md) — müşteri iş akışı.
 - [RELEASE.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/RELEASE.md) — sürüm özellikleri ve sınırlar; ileri modüllerin canlı kullanım onayı ayrıca doğrulanmalıdır.
+- [PR #1807](https://github.com/7mus7y-dotcom/pera-wp/pull/1807) — Pera staff uygulama izinleri ve davet akışı.
 - [PR #1806](https://github.com/7mus7y-dotcom/pera-wp/pull/1806) — proje öncelikli satış ofisi navigasyonu; canlı kullanım ve test durumu ayrıca teyit edilir.
 - [PR #1804](https://github.com/7mus7y-dotcom/pera-wp/pull/1804) — rol ve giriş hatası düzeltmesi; canlı durum ayrıca teyit edilir.
 - Arzu-Ground-Units.csv, Arzu-Ground-Portal-Test.svg ve Arzu-Ground-Pricing.csv — 21 Aralık 2026 test kaynakları.

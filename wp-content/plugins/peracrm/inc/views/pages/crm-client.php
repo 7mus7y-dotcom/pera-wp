@@ -708,6 +708,7 @@ peracrm_frontend_render_shell_header();
 
 
           <div class="crm-client-detail-layout__column crm-client-detail-layout__column--secondary">
+            <?php if ( !function_exists('apply_filters') || apply_filters('pera_staff_action',true,'crm.tasks.view') ) : ?>
             <article id="crm-client-next-actions" class="crm-panel-surface crm-section crm-client-reminders" data-crm-panel="reminders">
               <header class="crm-section__header">
                 <div class="crm-section__heading-group">
@@ -843,6 +844,7 @@ peracrm_frontend_render_shell_header();
                 </form>
               </div>
             </article>
+            <?php endif; ?>
 
             <article class="crm-panel-surface crm-section crm-client-related crm-client-related--enquiries" data-client-id="<?php echo esc_attr( (string) $client_id ); ?>"<?php peracrm_client_panel_attributes('enquiries', $hidden_panels); ?>>
               <header class="crm-section__header">
@@ -919,7 +921,7 @@ peracrm_frontend_render_shell_header();
               </section>
             </article>
 
-            <?php peracrm_frontend_render_partial('appointments-panel', ['client_id'=>$client_id,'hidden_panels'=>$hidden_panels]); ?>
+            <?php if (!function_exists('apply_filters') || apply_filters('pera_staff_action',true,'crm.appointments.view')) peracrm_frontend_render_partial('appointments-panel', ['client_id'=>$client_id,'hidden_panels'=>$hidden_panels]); ?>
 
           </div>
         </div>

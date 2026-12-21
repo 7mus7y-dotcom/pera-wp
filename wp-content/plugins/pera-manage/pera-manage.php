@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Pera Manage
- * Description: Private, read-only website administration hub linking to existing WordPress editors.
+ * Description: Website administration hub with optional staff access planning.
  * Version: 0.4.0
  */
 defined( 'ABSPATH' ) || exit;
@@ -66,6 +66,7 @@ final class Pera_Manage {
     }
 
     private static function request_section(): string {
+        if ( self::users_path() ) return 'users';
         if ( self::performance_path() ) return 'performance';
         $view = isset( $_GET['view'] ) && is_string( $_GET['view'] )
             ? sanitize_key( wp_unslash( $_GET['view'] ) ) : 'overview';
@@ -76,6 +77,11 @@ final class Pera_Manage {
     private static function canonical_path(): string {
         $home_path = (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH );
         return trailingslashit( $home_path ) . 'manage/';
+    }
+
+    private static function users_path(): bool {
+        $path = wp_parse_url( wp_unslash( (string) ( $_SERVER['REQUEST_URI'] ?? '' ) ), PHP_URL_PATH );
+        return is_string( $path ) && untrailingslashit( $path ) === self::canonical_path() . 'users';
     }
 
     private static function performance_path(): bool {
@@ -98,7 +104,8 @@ final class Pera_Manage {
     public static function route(): void {
         $path = wp_parse_url( wp_unslash( (string) ( $_SERVER['REQUEST_URI'] ?? '' ) ), PHP_URL_PATH );
         $guide = is_string( $path ) && untrailingslashit( $path ) === self::canonical_path() . 'website-design-system';
-        if ( ! $guide && ! self::matched_path() && ! self::performance_path() ) return;
+        $users = self::users_path();
+        if ( ! $guide && ! $users && ! self::matched_path() && ! self::performance_path() ) return;
 
         // A path gate is required before any private query is executed.
         if ( ! defined( 'DONOTCACHEPAGE' ) ) define( 'DONOTCACHEPAGE', true );
@@ -108,13 +115,25 @@ final class Pera_Manage {
         header( 'Vary: Cookie', false );
 
         if ( ! is_user_logged_in() ) {
-            wp_safe_redirect( wp_login_url( $guide ? home_url( '/manage/website-design-system/' ) : ( self::performance_path() ? self::url( 'performance' ) : self::url() ) ) );
+            wp_safe_redirect( wp_login_url( $users ? self::url( 'users' ) : ( $guide ? home_url( '/manage/website-design-system/' ) : ( self::performance_path() ? self::url( 'performance' ) : self::url() ) ) ) );
             exit;
         }
-        $admin_only = $guide || in_array( self::request_section(), array( 'performance', 'property-health', 'translations', 'tools' ), true );
+        $admin_only = $users || $guide || in_array( self::request_section(), array( 'performance', 'property-health', 'translations', 'tools' ), true );
         if ( ! self::allowed() || ( $admin_only && ! self::can_edit_in_admin() ) ) {
             status_header( 403 );
             wp_die( esc_html__( 'You do not have permission to access website management.', 'pera-manage' ), '', array( 'response' => 403 ) );
+        }
+
+        if ( $users ) {
+            if ( ! class_exists( 'Pera\\Core\\AccessPlans' ) ) {
+                wp_die( 'Pera Core is required for access planning.', '', array( 'response' => 503 ) );
+            }
+            if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+                if ( isset( $_POST['staff_action'] ) ) {
+                    \Pera\Core\Staff::submit( self::url( 'users' ) );
+                }
+                \Pera\Core\AccessPlans::submit( self::url( 'users' ) );
+            }
         }
 
         global $wp_query;
@@ -133,6 +152,7 @@ final class Pera_Manage {
     }
 
     private static function url( string $view = 'overview', array $args = array() ): string {
+        if ( 'users' === $view ) return add_query_arg( $args, home_url( '/manage/users/' ) );
         if ( 'performance' === $view ) return add_query_arg( $args, home_url( '/manage/performance/' ) );
         $args = array_merge( $view === 'overview' ? array() : array( 'view' => $view ), $args );
         return add_query_arg( $args, home_url( '/manage/' ) );
@@ -439,6 +459,7 @@ final class Pera_Manage {
         wp_enqueue_script( 'pera-manage-js', plugin_dir_url( __FILE__ ) . 'assets/manage.js', array(), (string) md5_file( __DIR__ . '/assets/manage.js' ), true );
 
         $sections = array(
+            'users' => 'Users & access',
             'overview' => 'Website overview',
             'properties' => 'Properties',
             'content' => 'Articles & pages',
@@ -458,9 +479,11 @@ final class Pera_Manage {
             $navigation['translations'] = 'Translations';
             $navigation['tools'] = 'Site tools';
             $navigation['performance'] = 'Site Performance';
+            if ( class_exists( 'Pera\\Core\\AccessPlans' ) ) $navigation['users'] = 'Users & access';
         }
         require __DIR__ . '/views/shell.php';
         switch ( $view ) {
+            case 'users': require __DIR__ . '/views/users.php'; break;
             case 'properties': self::properties(); break;
             case 'content': self::content(); break;
             case 'translations': self::translations(); break;
@@ -479,6 +502,7 @@ final class Pera_Manage {
         }
 ?>
 </main>
+<?php if ( function_exists( 'do_action' ) ) do_action( 'pera_manage_footer' ); ?>
 <?php wp_print_scripts( wp_script_is( 'pera-site-performance-chart', 'enqueued' ) ? array( 'pera-manage-js', 'pera-site-performance-chart' ) : array( 'pera-manage-js' ) ); ?>
 </body></html><?php
     }

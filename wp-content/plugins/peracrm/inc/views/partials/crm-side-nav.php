@@ -57,6 +57,12 @@ if ( $can_view_logs ) {
 if ( current_user_can( 'edit_posts' ) ) {
 	$advanced_items['website_management'] = array( 'label' => __( 'Website management', 'peracrm' ), 'url' => home_url( '/manage/' ) );
 }
+if (function_exists('apply_filters')) {
+    foreach (['tasks','appointments','pipeline','performance'] as $module) {
+        if (!apply_filters('pera_staff_action',true,'crm.'.$module.'.view')) unset($items[$module]);
+    }
+    if (!isset($items['tasks'],$items['pipeline'])) unset($items['overview']);
+}
 $advanced_active = isset( $advanced_items[ $active_view ] );
 $render_appearance = static function () {
     ?>

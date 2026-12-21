@@ -27,7 +27,7 @@ function pera_office_pages()
         $pages['settings'] = 'Project settings';
     }
     if (pera_office_staff_access()) $pages['staff'] = 'Staff accounts';
-    return $pages;
+    return function_exists('apply_filters') ? apply_filters('pera_portal_staff_pages', $pages) : $pages;
 }
 
 // Sales navigation uses the same parent metadata as Manage stock. This is
@@ -44,6 +44,11 @@ function pera_office_catalog()
     }
     foreach (get_posts(['post_type'=>'pera_building']+$query) as $post) {
         $id = (int)$post->ID;
+        // Shared by the office landing page and the viewer's building switcher.
+        if (function_exists('apply_filters') && !apply_filters('pera_portal_staff_building', true, $id)) {
+            $filtered = true;
+            continue;
+        }
         $parent = (int)get_post_meta($id,'_pera_development',true);
         // Keep legacy buildings reachable, including orphaned assignments.
         if (!isset($developments[$parent])) $parent = 0;
@@ -52,6 +57,9 @@ function pera_office_catalog()
         if (!$parent) $unassigned = true;
     }
     if (!empty($unassigned)) $developments[0] = ['id'=>0,'title'=>pera_suite_label('Unassigned buildings')];
+    if (!empty($filtered)) {
+        $developments = array_intersect_key($developments, array_flip(array_column($catalog['buildings'], 'development_id')));
+    }
     $catalog['developments'] = array_values($developments);
     return $catalog;
 }
@@ -186,6 +194,11 @@ function pera_office_logo()
 
 function pera_office_login($redirect)
 {
+    $staff_login = function_exists('apply_filters') ? apply_filters('pera_office_login_target', '', $redirect) : '';
+    if ($staff_login) {
+        wp_safe_redirect($staff_login);
+        exit;
+    }
     pera_office_start('Sign in');
     $brand=pera_office_brand();
     echo '<main class="po-login">';

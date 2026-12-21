@@ -517,7 +517,7 @@ function peracrm_get_staff_users()
 {
     $load_users = static function () {
         $users = get_users([
-            'role__in' => ['employee', 'manager', 'administrator'],
+            'role__in' => ['employee', 'manager', 'administrator', 'pera_core_staff'],
             'orderby' => 'display_name',
             'order' => 'ASC',
         ]);
@@ -560,6 +560,10 @@ function peracrm_get_staff_users()
 if (!function_exists('peracrm_can_view_operational_logs')) {
     function peracrm_can_view_operational_logs($user_id = 0)
     {
+        $actor = $user_id > 0 ? get_userdata($user_id) : wp_get_current_user();
+        if (in_array('pera_core_staff', (array)($actor->roles ?? []), true)) {
+            return user_can($actor,'pera_staff_view_logs');
+        }
         if ($user_id > 0) {
             return user_can($user_id, 'manage_options') || user_can($user_id, 'peracrm_manage_assignments');
         }
@@ -676,7 +680,8 @@ function peracrm_user_is_staff($user_id)
     }
 
     $roles = (array) $user->roles;
-    return in_array('employee', $roles, true)
+    return (in_array('pera_core_staff', $roles, true) && user_can($user, 'edit_crm_clients'))
+        || in_array('employee', $roles, true)
         || in_array('manager', $roles, true)
         || in_array('administrator', $roles, true);
 }
@@ -696,7 +701,8 @@ function peracrm_user_is_employee_advisor($user_id)
         return false;
     }
 
-    return in_array('employee', (array) $user->roles, true);
+    return in_array('employee', (array) $user->roles, true)
+        || (in_array('pera_core_staff', (array) $user->roles, true) && user_can($user, 'edit_crm_clients'));
 }
 
 function peracrm_get_target_blog_id()
