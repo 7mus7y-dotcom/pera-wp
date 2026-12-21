@@ -502,7 +502,7 @@ final class Pera_Manage {
         }
 ?>
 </main>
-<?php do_action( 'pera_manage_footer' ); ?>
+<?php if ( function_exists( 'do_action' ) ) do_action( 'pera_manage_footer' ); ?>
 <?php wp_print_scripts( wp_script_is( 'pera-site-performance-chart', 'enqueued' ) ? array( 'pera-manage-js', 'pera-site-performance-chart' ) : array( 'pera-manage-js' ) ); ?>
 </body></html><?php
     }
