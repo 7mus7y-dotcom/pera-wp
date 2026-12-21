@@ -82,11 +82,6 @@ $header_search_term = isset($_GET['crm_client_search'])
     </form>
     <?php endif; ?>
 
-    <div class="crm-appearance" role="group" aria-label="<?php esc_attr_e('Appearance', 'peracrm'); ?>">
-      <?php foreach (['system' => __('System', 'peracrm'), 'light' => __('Light', 'peracrm'), 'dark' => __('Dark', 'peracrm')] as $appearance_mode => $label) : ?>
-        <button type="button" class="pera-btn pera-btn--ghost" data-pera-mode="<?php echo esc_attr($appearance_mode); ?>"><?php echo esc_html($label); ?></button>
-      <?php endforeach; ?>
-    </div>
     <div class="crm-page-date-pill peracrm-shell-date-pill" data-crm-date-pill aria-label="<?php echo esc_attr__( 'Current date', 'peracrm' ); ?>">
       <strong class="crm-page-date-pill__value"><?php echo esc_html( wp_date( 'd/M/Y' ) ); ?></strong>
     </div>

@@ -97,6 +97,7 @@ require_once PERACRM_INC . '/admin/metaboxes/timeline.php';
 
 if (defined('WP_CLI') && WP_CLI) {
     require_once PERACRM_INC . '/cli/push_cli.php';
+    require_once PERACRM_INC . '/cli/client_merge.php';
     require_once PERACRM_INC . '/cli/campaign_cli.php';
 }
 

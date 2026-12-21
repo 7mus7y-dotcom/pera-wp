@@ -315,6 +315,13 @@ if (!function_exists('pera_crm_handle_new_lead')) {
             }
         }
 
+        $phone_matches = peracrm_phone_match_ids($phone);
+        if ($phone_matches) {
+            $url = pera_crm_build_duplicate_lead_redirect_url(count($phone_matches) === 1 ? $phone_matches[0] : 0);
+            wp_safe_redirect(add_query_arg('crm_error', 'duplicate_phone', $url));
+            exit;
+        }
+
         $lead_title = trim($first_name . ' ' . $last_name);
         if ($lead_title === '') {
             $lead_title = $email !== '' ? $email : __('Untitled client', 'peracrm');
