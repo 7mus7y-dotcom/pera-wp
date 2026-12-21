@@ -129,6 +129,9 @@ final class Pera_Manage {
                 wp_die( 'Pera Core is required for access planning.', '', array( 'response' => 503 ) );
             }
             if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+                if ( isset( $_POST['staff_action'] ) ) {
+                    \Pera\Core\Staff::submit( self::url( 'users' ) );
+                }
                 \Pera\Core\AccessPlans::submit( self::url( 'users' ) );
             }
         }

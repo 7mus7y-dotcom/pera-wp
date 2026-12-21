@@ -1,6 +1,6 @@
 # Pera Portal — Operatör ve Eğitim Rehberi
 
-**Sürüm:** 1.0 | **Tarih:** 21 Aralık 2026  
+**Sürüm:** 1.1 | **Tarih:** 21 Aralık 2026  
 **Hedef kullanıcı:** Hilal ve gelecekteki Pera Property satış ofisi çalışanları  
 **Portal:** https://www.peraproperty.com/portal/  
 **Kapsam:** Günlük kullanım, proje envanteri, kat planları, CSV dosyaları, fiyatlandırma ve satış ofisi iş akışları.
@@ -25,6 +25,10 @@ Bu dokümanı okuyan yapay zekâ, Hilal'in uygulamalı Portal eğitmeni ve opera
 **Kaynak önceliği:** Mevcut onaylı mimari plan, fiyat listesi ve envanter çıktısı → gerçek Portal ekranı ve güncel yazılım sürümü → bu rehber ve mevcut proje dokümanları. Çelişki halinde dur ve açıklama iste. Önceden işlenmiş bir test dosyasını yeni üretim verisi olarak kullanma.
 
 ## 2. Giriş, yetki ve güvenlik
+
+**Pera staff (PR #1807, canlı durum teyit edilmedi)**
+
+Bu yeni hesap türünde CRM, Portal ve teklif oluşturma yetkilerini yönetici ayrı ayrı belirler. CRM erişimi tek başına Portal veya teklif yetkisi vermez. İki uygulama açıksa normal girişte CRM açılır. Doğrudan yetkili bir Portal bağlantısından da giriş yapılabilir. Yönetici kurulum bağlantısını ayrıca gönderir. Erişim duraklatılırsa açık oturumlar kapanır. Yalnızca Pera Core üzerinden verilen uygulama yetkileri kaldırılır. Eski Portal rollerinin davranışı değişmez. Yönetim ekranındaki şablonlar diğer modül ve işlem izinlerini henüz uygulamaz.
 
 1. https://www.peraproperty.com/portal/ adresini aç.
 2. Kendi WordPress kullanıcı hesabın ile giriş yap. Şifreyi sohbet, ekran görüntüsü veya dosya üzerinden paylaşma.
@@ -318,6 +322,7 @@ Bu sürüm mevcut Pera Portal GitHub dokümanları ve Arzu test dosyalarına gö
 - [RESERVATIONS.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/RESERVATIONS.md) — rezervasyon/hold.
 - [LEAD-INTAKE.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/LEAD-INTAKE.md) ve [LEAD-ROUTING.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/LEAD-ROUTING.md) — müşteri iş akışı.
 - [RELEASE.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/RELEASE.md) — sürüm özellikleri ve sınırlar; ileri modüllerin canlı kullanım onayı ayrıca doğrulanmalıdır.
+- [PR #1807](https://github.com/7mus7y-dotcom/pera-wp/pull/1807) — Pera staff uygulama izinleri ve davet akışı.
 - [PR #1804](https://github.com/7mus7y-dotcom/pera-wp/pull/1804) — rol ve giriş hatası düzeltmesi; canlı durum ayrıca teyit edilir.
 - Arzu-Ground-Units.csv, Arzu-Ground-Portal-Test.svg ve Arzu-Ground-Pricing.csv — 21 Aralık 2026 test kaynakları.
 

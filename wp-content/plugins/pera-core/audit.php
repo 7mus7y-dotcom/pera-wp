@@ -21,7 +21,7 @@ function inspect_access(\WP_User $user): array
         if ($quote !== 'unavailable' && ($admin || !user_can($user, 'pera_call_centre'))) {
             if ($admin || user_can($user, 'pera_portal_create_quotes')) {
                 $quote = 'direct/admin';
-            } elseif ($mode === 'reuse_crm' && $crm) {
+            } elseif ($mode === 'reuse_crm' && $crm && !in_array('pera_core_staff', $user->roles, true)) {
                 $quote = 'via CRM';
             }
         }
@@ -71,7 +71,7 @@ function audit(array $args): void
             $row = inspect_access($user);
             if ($id !== null || $row['dashboard_cap'] === 'yes' || $row['crm'] === 'yes'
                 || $row['special_caps'] !== '' || !in_array($row['portal'], ['no', 'unavailable'], true)
-                || array_intersect(['administrator', 'employee', 'manager'], $user->roles)
+                || array_intersect(['administrator', 'employee', 'manager', 'pera_core_staff'], $user->roles)
                 || preg_grep('/^pera_portal_/', $user->roles)) {
                 $rows[] = $row;
             }

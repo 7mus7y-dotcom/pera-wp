@@ -106,7 +106,7 @@ function peracrm_membership_user_is_staff(WP_User $user)
 
     $roles = array_map('strval', (array) $user->roles);
     return (bool) array_intersect($roles, [
-        'administrator', 'employee', 'manager',
+        'administrator', 'employee', 'manager', 'pera_core_staff',
         'pera_portal_employee', 'pera_portal_manager', 'pera_portal_admin',
         'pera_portal_calls', 'pera_portal_reception', 'pera_portal_agent', 'pera_portal_investor',
     ]);

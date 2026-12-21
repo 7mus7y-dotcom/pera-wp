@@ -9,6 +9,17 @@ $saved = AccessPlans::saved();
 $plans = AccessPlans::presets() + $saved;
 $id = is_string($_GET['plan'] ?? null) ? sanitize_key(wp_unslash($_GET['plan'])) : '';
 if (!isset($plans[$id])) $id = 'advisor';
+$team = class_exists('Pera\Core\Staff') && !isset($_GET['plan']) && !isset($_GET['result']);
+?>
+<nav class="pera-row pm-filters" aria-label="Access management">
+    <a class="pera-btn <?php echo $team ? 'pera-btn--primary' : 'pera-btn--secondary'; ?>" href="<?php echo esc_url(self::url('users')); ?>">Staff accounts</a>
+    <a class="pera-btn <?php echo !$team ? 'pera-btn--primary' : 'pera-btn--secondary'; ?>" href="<?php echo esc_url(self::url('users', ['plan'=>$id])); ?>">Permission templates</a>
+</nav>
+<?php
+if ($team) {
+    require __DIR__ . '/staff.php';
+    return;
+}
 $rules = $plans[$id]['rules'];
 $labels = ['crm' => 'CRM', 'portal' => 'Portal', 'website' => 'Website'];
 $toggle = static function ($key, $label) use ($rules) {
@@ -16,7 +27,7 @@ $toggle = static function ($key, $label) use ($rules) {
         . checked(isset($rules[$key]), true, false) . '> ' . esc_html($label) . '</label>';
 };
 ?>
-<p>Plan staff permissions before inviting anyone. Templates are previews only. Saving one leaves every account and your administrator access unchanged.</p>
+<p>Plan staff permissions before inviting anyone. Only the CRM, Portal and quote creation choices can be copied to a new staff account after review. Saving one leaves every account and your administrator access unchanged.</p>
 <?php if (in_array($_GET['result'] ?? '', ['save','update','delete'], true)) : ?>
     <p class="pera-notice" role="status"><?php echo $_GET['result'] === 'delete' ? 'Template deleted.' : 'Template saved.'; ?></p>
 <?php endif; ?>
@@ -29,6 +40,7 @@ $toggle = static function ($key, $label) use ($rules) {
         </select>
     </label>
     <button class="pera-btn pera-btn--secondary">Load template</button>
+    <a class="pera-btn pera-btn--secondary" href="<?php echo esc_url(self::url('users', ['from'=>$id])); ?>">Review loaded template for new staff</a>
 </form>
 <form id="pm-access" method="post" action="<?php echo esc_url(self::url('users')); ?>">
     <?php wp_nonce_field('pera_core_plans'); ?>

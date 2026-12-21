@@ -4,6 +4,12 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// Explicit staff grants never inherit access through CRM, including when Core is inactive.
+function pera_portal_explicit_staff($user)
+{
+    return in_array('pera_core_staff', (array) ($user->roles ?? []), true);
+}
+
 if (!function_exists('pera_portal_user_can_access')) {
     function pera_portal_user_can_access($user_id = 0)
     {
@@ -38,6 +44,7 @@ if (!function_exists('pera_portal_user_can_access')) {
             return true;
         }
         if (user_can($user,'pera_receive_visitors') || user_can($user,'pera_register_referrals') || user_can($user,'pera_read_performance')) return false;
+        if (pera_portal_explicit_staff($user)) return false;
         // Existing Pera installations keep their CRM bridge unless explicitly isolated.
         if (defined('PERA_PORTAL_ACCESS_MODE') && PERA_PORTAL_ACCESS_MODE === 'dedicated_cap') return false;
         return function_exists('peracrm_user_can_access_crm') && peracrm_user_can_access_crm($user_id);
@@ -62,7 +69,7 @@ if (!function_exists('pera_portal_current_user_can_create_quotes')) {
 
         if (current_user_can('pera_call_centre') && !current_user_can('manage_options')) return false;
         return current_user_can('manage_options') || current_user_can('pera_portal_create_quotes') ||
-            (PERA_PORTAL_ACCESS_MODE === 'reuse_crm' && function_exists('peracrm_user_can_access_crm') && peracrm_user_can_access_crm(0));
+            (!pera_portal_explicit_staff(wp_get_current_user()) && PERA_PORTAL_ACCESS_MODE === 'reuse_crm' && function_exists('peracrm_user_can_access_crm') && peracrm_user_can_access_crm(0));
     }
 }
 
