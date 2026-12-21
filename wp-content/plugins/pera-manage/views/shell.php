@@ -3,7 +3,7 @@ defined( 'ABSPATH' ) || exit;
 $icons = array(
     'overview' => 'home', 'properties' => 'building', 'content' => 'notes',
     'property-health' => 'shield-check', 'translations' => 'map',
-    'tools' => 'filter-sliders', 'performance' => 'chart',
+    'users' => 'users', 'tools' => 'filter-sliders', 'performance' => 'chart',
 );
 $icon = static function ( string $name ) use ( $ui ): void {
     echo '<svg class="pera-icon" aria-hidden="true"><use href="' . esc_url( $ui . 'icons/symbols.svg#po-i-' . $name ) . '"></use></svg>';

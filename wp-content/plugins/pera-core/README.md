@@ -1,6 +1,6 @@
-# Pera Core 0.1 — access and portability audit
+# Pera Core 0.2 — access and portability audit
 
-Reviewed main at 16b0edd5 on 21 December 2026. This is a source review and a diagnostic plugin. Production roles, configuration overrides, network membership, redirects and active plugins require site verification. No activation migration, grants, login hooks, public routes or data writes are added by Core.
+Reviewed main at 16b0edd5 on 21 December 2026. This is a source review and a diagnostic plugin. Production roles, configuration overrides, network membership, redirects and active plugins require site verification. No activation migration, grants, login hooks, public routes or changes to user records are added by Core.
 
 ## Run the inventory
 
@@ -27,7 +27,7 @@ Paths below are relative to wp-content/plugins unless specified.
 
 ## Proposed decision model
 
-Permissions is an isolated preview. Applications can register their own module and action lists on a shared instance. The tests show a CRM and Portal employee without Website rights. There is no active registry wiring, persistent policy, role replacement or enforcement yet.
+Permissions is an isolated preview. Applications can register their own module and action lists on a shared instance. The tests show a CRM and Portal employee without Website rights. There is no active registry wiring, live policy, role replacement or enforcement yet.
 
 1. Register only installed applications. Template booleans supply defaults, individual booleans replace the same keys. Application, module and action must each resolve to true. Missing keys deny. A child cannot override a disabled parent.
 2. Keep record ownership, team and project membership, suspension and commercial limits as additional mandatory checks. Never use preview alone to authorise a request.
@@ -43,4 +43,16 @@ Run from repository root with PHP 8.2. Each mode uses a separate process. Integr
         php wp-content/plugins/pera-core/tests/access.php "$mode" || exit 1
     done
 
-To roll back this release deactivate pera-core. No stored policies need removal.
+To roll back deactivate pera-core. Existing saved previews remain dormant.
+
+## Staff access templates
+
+Activate Pera Core alongside Pera Manage. Administrators with manage_options and pera_access_manage_dashboard can open Manage → Users & access at /manage/users/. The link is absent when Core is inactive.
+
+Load Property advisor for CRM and Portal with Website disabled, Sales office consultant for Portal only, Marketing editor for Website only or Start empty. Change the checkboxes and save under a unique name. To duplicate a saved template load it, change the name and choose Save as new template. Updating replaces the selected snapshot. Deletion requires explicit confirmation. Reloading a template discards unsaved changes.
+
+Only selected actions with both parents enabled are saved. Actions are independent. A template with zero actions is rejected. The catalog describes proposed workflows even when the relevant application is inactive. These snapshots never affect real users. Project scoping, account assignment, invitations and runtime enforcement remain pending.
+
+The site option pera_core_access_plans_v1 is created on first save with autoload disabled. There is no network-wide write. Run the storage and validation fixtures with PHP 8.2 from the repository root.
+
+    php wp-content/plugins/pera-core/tests/plans.php
