@@ -22,6 +22,15 @@ function peracrm_whatsapp_sanitize_page_number($page_number)
     return max(1, absint($page_number));
 }
 
+function peracrm_whatsapp_log_order(array $state)
+{
+    $sort = $state['wa_sort'] ?? 'date';
+    return [
+        'wa_sort' => in_array($sort, ['date', 'page', 'message'], true) ? $sort : 'date',
+        'wa_order' => ($state['wa_order'] ?? '') === 'asc' ? 'asc' : 'desc',
+    ];
+}
+
 function peracrm_whatsapp_get_logs_view_state(array $source = null)
 {
     if ($source === null) {
@@ -31,7 +40,7 @@ function peracrm_whatsapp_get_logs_view_state(array $source = null)
     $page_size = isset($source['per_page']) ? peracrm_whatsapp_sanitize_page_size(wp_unslash($source['per_page'])) : 20;
     $paged = isset($source['paged']) ? peracrm_whatsapp_sanitize_page_number(wp_unslash($source['paged'])) : 1;
 
-    return [
+    return peracrm_whatsapp_log_order($source) + [
         'per_page' => $page_size,
         'paged' => $paged,
     ];
@@ -189,10 +198,18 @@ function peracrm_whatsapp_click_logs_list(array $state)
     $paged = min($requested_page, $total_pages);
     $offset = ($paged - 1) * $per_page;
 
+    // Only fixed expressions enter SQL. The ID makes equal timestamps deterministic.
+    $order = peracrm_whatsapp_log_order($state);
+    $column = [
+        'date' => 'created_at',
+        'page' => "COALESCE(NULLIF(post_title, ''), page_url)",
+        'message' => 'message_text',
+    ][$order['wa_sort']];
+    $direction = $order['wa_order'] === 'asc' ? 'ASC' : 'DESC';
     $sql = $wpdb->prepare(
         "SELECT id, created_at, page_type, page_url, post_id, post_title, message_text, referrer, user_agent, ip_address
         FROM {$table_name}
-        ORDER BY id DESC
+        ORDER BY {$column} {$direction}, id {$direction}
         LIMIT %d OFFSET %d",
         $per_page,
         $offset
@@ -308,19 +325,9 @@ function peracrm_whatsapp_frontend_link_label($url, $recorded_title = '')
     return wp_html_excerpt($host . ($path !== '' ? '/' . $path : ''), 48, '…');
 }
 
-function peracrm_whatsapp_click_log_message_label($message_text, $length = 24)
+function peracrm_whatsapp_render_logs_table(array $state, $context = 'admin', ?array $result = null)
 {
-    $message_text = trim((string) $message_text);
-    if ($message_text === '') {
-        return '—';
-    }
-
-    return esc_html(wp_trim_words($message_text, $length, '…'));
-}
-
-function peracrm_whatsapp_render_logs_table(array $state, $context = 'admin')
-{
-    $result = peracrm_whatsapp_logs_get_fetch_result($state, $context);
+    $result ??= peracrm_whatsapp_logs_get_fetch_result($state, $context);
     $rows = isset($result['rows']) && is_array($result['rows']) ? $result['rows'] : [];
     $pagination = isset($result['pagination']) && is_array($result['pagination']) ? $result['pagination'] : [];
     $current_page = isset($pagination['paged']) ? (int) $pagination['paged'] : 1;
@@ -363,65 +370,76 @@ function peracrm_whatsapp_render_logs_table(array $state, $context = 'admin')
     echo '<table class="' . esc_attr($table_class) . '">';
     echo '<thead><tr>';
     echo '<td class="check-column"><input type="checkbox" data-peracrm-select-all aria-label="' . esc_attr__('Select all visible WhatsApp click logs', 'peracrm') . '" /></td>';
-    echo '<th scope="col">' . esc_html__('Created', 'peracrm') . '</th>';
-    echo '<th scope="col">' . esc_html__('Page type', 'peracrm') . '</th>';
-    echo '<th scope="col">' . esc_html__('Page', 'peracrm') . '</th>';
-    echo '<th scope="col">' . esc_html__('Post', 'peracrm') . '</th>';
-    echo '<th scope="col">' . esc_html__('Message', 'peracrm') . '</th>';
-    echo '<th scope="col">' . esc_html__('Referrer', 'peracrm') . '</th>';
-    echo '<th scope="col">' . esc_html__('IP', 'peracrm') . '</th>';
+    $order = peracrm_whatsapp_log_order($state);
+    foreach (['date' => __('Date', 'peracrm'), 'page' => __('Page', 'peracrm'), 'message' => __('Message', 'peracrm')] as $key => $label) {
+        $active = $key === $order['wa_sort'];
+        $ascending = $order['wa_order'] === 'asc';
+        $aria = $active ? ' aria-sort="' . ($ascending ? 'ascending' : 'descending') . '"' : '';
+        $arrow = $active ? ($ascending ? '↑' : '↓') : '↕';
+        echo '<th scope="col"' . $aria . '><button type="button" class="peracrm-log-sort" data-wa-sort="' . esc_attr($key) . '">'
+            . esc_html($label) . ' <span aria-hidden="true">' . $arrow . '</span></button></th>';
+    }
     echo '</tr></thead>';
     echo '<tbody>';
 
     if (empty($rows)) {
-        echo '<tr class="crm-table__empty"><td colspan="8">' . esc_html__('No WhatsApp click logs found.', 'peracrm') . '</td></tr>';
+        echo '<tr class="crm-table__empty"><td colspan="4">' . esc_html__('No WhatsApp click logs found.', 'peracrm') . '</td></tr>';
     } else {
         foreach ($rows as $row) {
             $log_id = isset($row['id']) ? (int) $row['id'] : 0;
             $post_id = isset($row['post_id']) ? (int) $row['post_id'] : 0;
-            $post_title = trim((string) ($row['post_title'] ?? ''));
-            if ($post_title === '' && $post_id > 0) {
-                $post_title = get_the_title($post_id);
+            $page_url = trim((string) ($row['page_url'] ?? ''));
+            $title = trim((string) ($row['post_title'] ?? ''));
+            if ($page_url === '' && $post_id > 0) {
+                $page_url = (string) get_permalink($post_id);
             }
-            if ($post_title === '') {
-                $post_title = '—';
+            if ($page_url !== '') {
+                $title = peracrm_whatsapp_frontend_link_label($page_url, $title);
             }
-
-            $post_url = $post_id > 0 ? get_permalink($post_id) : '';
-            if (!is_string($post_url)) {
-                $post_url = '';
-            }
-
-            $page_url = (string) ($row['page_url'] ?? '');
-            $referrer = (string) ($row['referrer'] ?? '');
+            $referrer = trim((string) ($row['referrer'] ?? ''));
+            $ip = trim((string) ($row['ip_address'] ?? ''));
+            $date = (string) ($row['created_at'] ?? '');
+            $message = trim((string) ($row['message_text'] ?? ''));
+            $compact = preg_replace_callback('~https?://[^\\s<>]+~i', static function ($match) {
+                return wp_html_excerpt($match[0], 36, '…');
+            }, $message);
+            $preview = wp_html_excerpt($compact, 140, '…');
+            $long = $message !== $preview;
 
             echo '<tr data-log-id="' . esc_attr((string) $log_id) . '">';
-            echo '<th scope="row" class="check-column"><input type="checkbox" value="' . esc_attr((string) $log_id) . '" data-peracrm-log-checkbox /></th>';
-            echo '<td>' . esc_html((string) ($row['created_at'] ?? '')) . '</td>';
-            echo '<td>' . esc_html(peracrm_whatsapp_click_log_page_type_label((string) ($row['page_type'] ?? ''))) . '</td>';
-            echo '<td>';
-            if ($page_url !== '') {
-                echo '<a href="' . esc_url($page_url) . '" target="_blank" rel="noopener">' . esc_html($context === 'frontend' ? peracrm_whatsapp_frontend_link_label($page_url, $row['post_title'] ?? '') : peracrm_whatsapp_click_log_url_label($page_url)) . '</a>';
+            echo '<th scope="row" class="check-column"><input type="checkbox" value="' . esc_attr((string) $log_id) . '" aria-label="'
+                . esc_attr(sprintf(__('Select click %d', 'peracrm'), $log_id)) . '" data-peracrm-log-checkbox /></th>';
+            echo '<td class="peracrm-log-date">';
+            if (preg_match('/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/', $date)) {
+                echo '<time datetime="' . esc_attr(str_replace(' ', 'T', $date)) . '">' . esc_html(mysql2date('j M Y', $date))
+                    . ' <small>' . esc_html(substr($date, 11)) . '</small></time>';
             } else {
-                echo '—';
+                echo esc_html($date ?: '—');
+            }
+            echo '</td><td class="peracrm-log-page">';
+            if ($page_url !== '' && esc_url($page_url) !== '') {
+                echo '<a href="' . esc_url($page_url) . '" target="_blank" rel="noopener">' . esc_html($title ?: '—') . '</a>';
+            } else {
+                echo esc_html($title ?: '—');
+            }
+            echo '<small>' . esc_html(peracrm_whatsapp_click_log_page_type_label((string) ($row['page_type'] ?? ''))) . '</small></td>';
+            echo '<td class="peracrm-whatsapp-log-message">';
+            echo '<div dir="auto">' . esc_html($preview !== '' ? $preview : '—') . '</div>';
+            if ($long || $referrer !== '' || $ip !== '') {
+                echo '<details><summary>' . esc_html__('Details', 'peracrm') . '</summary>';
+                if ($long) {
+                    echo '<div dir="auto">' . esc_html($message) . '</div>';
+                }
+                if ($referrer !== '') {
+                    echo '<div>' . esc_html__('Referrer', 'peracrm') . ' <a href="' . esc_url($referrer) . '" target="_blank" rel="noopener noreferrer">'
+                        . esc_html(peracrm_whatsapp_frontend_link_label($referrer)) . '</a></div>';
+                }
+                if ($ip !== '') {
+                    echo '<div>' . esc_html__('IP', 'peracrm') . ' <code>' . esc_html($ip) . '</code></div>';
+                }
+                echo '</details>';
             }
             echo '</td>';
-            echo '<td>';
-            if ($post_id > 0 && $post_url !== '') {
-                echo '<a href="' . esc_url($post_url) . '" target="_blank" rel="noopener">' . esc_html($post_title) . '</a>';
-            } else {
-                echo esc_html($post_title);
-            }
-            echo '</td>';
-            echo '<td><div class="peracrm-whatsapp-log-message">' . peracrm_whatsapp_click_log_message_label((string) ($row['message_text'] ?? '')) . '</div></td>';
-            echo '<td>';
-            if ($referrer !== '') {
-                echo '<a href="' . esc_url($referrer) . '" target="_blank" rel="noopener">' . esc_html($context === 'frontend' ? peracrm_whatsapp_frontend_link_label($referrer) : peracrm_whatsapp_click_log_url_label($referrer)) . '</a>';
-            } else {
-                echo '—';
-            }
-            echo '</td>';
-            echo '<td><code>' . esc_html((string) ($row['ip_address'] ?? '')) . '</code></td>';
             echo '</tr>';
         }
     }
@@ -455,11 +473,11 @@ function peracrm_whatsapp_render_logs_table(array $state, $context = 'admin')
 function peracrm_whatsapp_render_logs_panel(array $state, $context = 'admin')
 {
     $context = $context === 'frontend' ? 'frontend' : 'admin';
-    $wrapper_class = $context === 'frontend' ? 'peracrm-whatsapp-logs' : 'peracrm-whatsapp-logs';
+    $order = peracrm_whatsapp_log_order($state);
 
     ob_start();
     echo '<div data-peracrm-whatsapp-feedback></div>';
-    echo '<div class="' . esc_attr($wrapper_class) . '" data-peracrm-whatsapp-logs data-peracrm-context="' . esc_attr($context) . '" data-per-page="' . esc_attr((string) $state['per_page']) . '" data-paged="' . esc_attr((string) $state['paged']) . '">';
+    echo '<div class="peracrm-whatsapp-logs" data-wa-sort-key="' . esc_attr($order['wa_sort']) . '" data-wa-order="' . esc_attr($order['wa_order']) . '" data-peracrm-whatsapp-logs data-peracrm-context="' . esc_attr($context) . '" data-per-page="' . esc_attr((string) $state['per_page']) . '" data-paged="' . esc_attr((string) $state['paged']) . '">';
     echo peracrm_whatsapp_render_logs_table($state, $context);
     echo '</div>';
 
@@ -485,6 +503,8 @@ function peracrm_whatsapp_admin_inline_script()
 
   function bindContainer(container) {
     var state = {
+      wa_sort: container.dataset.waSortKey,
+      wa_order: container.dataset.waOrder,
       per_page: parseInt(container.getAttribute('data-per-page'), 10) || 20,
       paged: parseInt(container.getAttribute('data-paged'), 10) || 1
     };
@@ -530,6 +550,8 @@ function peracrm_whatsapp_admin_inline_script()
         return;
       }
       var url = new URL(window.location.href);
+      url.searchParams.set('wa_sort', state.wa_sort);
+      url.searchParams.set('wa_order', state.wa_order);
       url.searchParams.set('per_page', String(state.per_page));
       url.searchParams.set('paged', String(state.paged));
       window.history.replaceState({}, '', url.toString());
@@ -542,13 +564,17 @@ function peracrm_whatsapp_admin_inline_script()
       formData.append('nonce', config.nonce);
       formData.append('per_page', String(state.per_page));
       formData.append('paged', String(state.paged));
+      formData.append('wa_sort', state.wa_sort);
+      formData.append('wa_order', state.wa_order);
       if (extraData) {
         Object.keys(extraData).forEach(function (key) {
           formData.append(key, extraData[key]);
         });
       }
 
+      var restoreSortFocus = document.activeElement && document.activeElement.closest('[data-wa-sort]');
       container.classList.add('is-loading');
+      container.setAttribute('aria-busy', 'true');
       window.fetch(config.ajaxUrl, {
         method: 'POST',
         credentials: 'same-origin',
@@ -566,12 +592,22 @@ function peracrm_whatsapp_admin_inline_script()
         }
         container.setAttribute('data-per-page', String(state.per_page));
         container.setAttribute('data-paged', String(state.paged));
+        container.dataset.waSortKey = state.wa_sort;
+        container.dataset.waOrder = state.wa_order;
+        var activeSort = container.querySelector('[aria-sort] button');
+        if (restoreSortFocus && activeSort) activeSort.focus();
         updateUrl();
         syncSelectionUi();
         renderNotice(noticeMessage || '', noticeType || 'success');
       }).catch(function (error) {
+        state.wa_sort = container.dataset.waSortKey;
+        state.wa_order = container.dataset.waOrder;
+        state.paged = parseInt(container.dataset.paged, 10) || 1;
+        state.per_page = allowedPageSize(parseInt(container.dataset.perPage, 10));
+        container.querySelector('[data-peracrm-page-size]').value = state.per_page;
         renderNotice(error.message || (config.strings && config.strings.loadError) || 'Unable to load WhatsApp logs.', 'error');
       }).finally(function () {
+        container.removeAttribute('aria-busy');
         container.classList.remove('is-loading');
       });
     }
@@ -599,6 +635,19 @@ function peracrm_whatsapp_admin_inline_script()
     });
 
     container.addEventListener('click', function (event) {
+      if (container.classList.contains('is-loading')) {
+        event.preventDefault();
+        return;
+      }
+      var sort = event.target.closest('[data-wa-sort]');
+      if (sort) {
+        var key = sort.dataset.waSort;
+        state.wa_order = key === state.wa_sort ? (state.wa_order === 'asc' ? 'desc' : 'asc') : (key === 'date' ? 'desc' : 'asc');
+        state.wa_sort = key;
+        state.paged = 1;
+        loadTable();
+        return;
+      }
       var paginationLink = event.target.closest('[data-peracrm-page]');
       if (paginationLink) {
         event.preventDefault();
@@ -627,6 +676,8 @@ function peracrm_whatsapp_admin_inline_script()
       formData.append('nonce', config.nonce);
       formData.append('per_page', String(state.per_page));
       formData.append('paged', String(state.paged));
+      formData.append('wa_sort', state.wa_sort);
+      formData.append('wa_order', state.wa_order);
       ids.forEach(function (id) {
         formData.append('ids[]', String(id));
       });
@@ -695,10 +746,11 @@ function peracrm_ajax_whatsapp_logs_table()
     }
 
     $state = peracrm_whatsapp_get_logs_view_state($_POST);
-    $logs = peracrm_whatsapp_logs_get_fetch_result($state);
+    $context = ($_POST['context'] ?? '') === 'frontend' ? 'frontend' : 'admin';
+    $logs = peracrm_whatsapp_logs_get_fetch_result($state, $context);
 
     wp_send_json_success([
-        'html' => peracrm_whatsapp_render_logs_table($state, isset($_POST['context']) && $_POST['context'] === 'frontend' ? 'frontend' : 'admin'),
+        'html' => peracrm_whatsapp_render_logs_table($state, $context, $logs),
         'pagination' => isset($logs['pagination']) ? $logs['pagination'] : ['per_page' => $state['per_page'], 'paged' => $state['paged']],
     ]);
 }
