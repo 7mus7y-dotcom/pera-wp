@@ -670,6 +670,7 @@ if ( ! function_exists( 'pera_seo_all_zh_citizenship_faq_items' ) ) {
 }
 
 add_filter( 'pre_get_document_title', function ( $title ) {
+  if ( ! empty( $GLOBALS['pera_office_standalone'] ) ) return $title;
   $context = pera_seo_all_get_context_key();
 
   if ( $context === 'blog_post' ) {
@@ -956,6 +957,8 @@ add_filter( 'wp_robots', function ( array $robots ): array {
 ======================================================= */
 
 add_action( 'wp_head', function () {
+  // Portal owns its standalone office metadata.
+  if ( ! empty( $GLOBALS['pera_office_standalone'] ) ) return;
 
   if ( is_admin() ) return;
 
@@ -1947,6 +1950,8 @@ add_action( 'wp_head', function () {
  * Field key: seo_faq_schema_json (raw JSON only, without <script> tags).
  */
 add_action( 'wp_head', function () {
+  // Portal owns its standalone office metadata.
+  if ( ! empty( $GLOBALS['pera_office_standalone'] ) ) return;
   if ( is_admin() ) {
     return;
   }
@@ -2010,6 +2015,8 @@ add_action( 'wp_head', function () {
 }, 13 );
 
 add_action( 'wp_head', function () {
+  // Portal owns its standalone office metadata.
+  if ( ! empty( $GLOBALS['pera_office_standalone'] ) ) return;
   if ( is_admin() ) {
     return;
   }
