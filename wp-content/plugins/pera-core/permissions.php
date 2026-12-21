@@ -4,7 +4,7 @@ namespace Pera\Core;
 defined('ABSPATH') || exit;
 
 /**
- * Offline preview only. Each application supplies its own module => actions map.
+ * Template evaluation. Each application supplies its own module => actions map.
  * Never consult WordPress roles or grant privileges as a side effect of registration.
  */
 final class Permissions

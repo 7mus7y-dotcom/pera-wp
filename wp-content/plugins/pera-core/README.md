@@ -1,4 +1,4 @@
-# Pera Core 0.3 — access and portability audit
+# Pera Core 0.4 — access and portability audit
 
 Reviewed main at 16b0edd5 on 21 December 2026. This is a source review and a diagnostic plugin. Production roles, configuration overrides, network membership, redirects and active plugins require site verification. Core registers a dedicated read-only base role. Application grants and login routing apply only to dedicated staff accounts. Existing accounts are never automatically enrolled.
 
@@ -11,7 +11,7 @@ On a staging copy with the normal plugins loaded, activate pera-core and run the
 
 The first scans site users in batches and lists staff candidates. The second checks a single numeric site user ID, including clients or leads. No names, contact details or tokens are printed. Dashboard capability alone says nothing about permission to edit posts or listings. Special-purpose Portal roles can have separate screens without general entry. An unavailable helper means that integration could not be evaluated. Direct/admin includes capability grants supplied by other plugins. Quote preview follows the current PHP logic without impersonation. User-specific filters or multisite context can change results, so confirm with staging accounts. This is a site-level snapshot, not proof of record access.
 
-## Findings and migration order
+## Original findings and migration considerations
 
 Paths below are relative to wp-content/plugins unless specified.
 
@@ -25,51 +25,39 @@ Paths below are relative to wp-content/plugins unless specified.
 | UI | peracrm/inc/frontend/routing.php resolves templates and integrates with a theme menu. inc/frontend/assets.php supports shared and bundled UI. The plugin-integrity workflow checks pera-ui bundles and Portal restoration. | Keep pera-ui and its fallbacks. Avoid a theme dependency or a second design system in Core. |
 | Data | CRM schema and campaign upgrades use target-blog context. Portal architecture uses post metadata linking units, floors and buildings. includes/reservations/store.php uses a prefixed reservations table. | Before moving data, inventory all tables, posts, owners, attachments, options, schedules and foreign IDs. Test restore with remapped IDs and reconcile counts and assignments. |
 
-## Proposed decision model
+## Deployment and verification
 
-Permissions is an isolated preview. Applications can register their own module and action lists on a shared instance. The tests show a CRM and Portal employee without Website rights. The full catalog is a preview. Only the controls explicitly listed below affect live access.
+Publish matching versions of peracrm, pera-portal and pera-manage before activating pera-core. Core owns /login/ and /workspace/. Reserve these routes and bypass full-page caching on them, /manage/, /portal/ and /crm/. Retain the usual public client sign-in. For single-plugin installations update the relevant companion plugin before provisioning any dedicated staff accounts.
 
-1. Register only installed applications. Template booleans supply defaults, individual booleans replace the same keys. Application, module and action must each resolve to true. Missing keys deny. A child cannot override a disabled parent.
-2. Keep record ownership, team and project membership, suspension and commercial limits as additional mandatory checks. Never use preview alone to authorise a request.
-3. Compare intended grants with existing behaviour in staging. Include direct URLs, REST, AJAX, exports, uploads and administrative actions. Test two projects and users with different assignments. Protect the last administrator and keep a recovery path.
-4. Ship read-only comparison in Manage before enabling writes. Migrate per application with a saved baseline, explicit exceptions and rollback. Existing plugins must still boot alone. Once a site opts into restricted policies, losing Core must fail closed for protected actions.
-5. Repeat clean WordPress tests with CRM only, Portal only, both and neither, with a stock theme and Core on and off. Existing Portal CI covers a standalone install and relocation. Independent installations need separate identity provisioning or SSO. Removing WordPress also requires replacing user, storage, routing and job services.
+1. Activate Core on staging. Existing administrators and customer accounts do not need migration. Confirm that Manage → Users & access is available only to a dashboard administrator.
+2. Create a disposable single-site staff user with a unique work email. On multisite assign the dedicated site role in WordPress first. Only accounts with the single Pera staff role can be managed. Never add direct capabilities or mix roles. Super administrators and the current operator are excluded.
+3. Load a template and adjust application, module and action checkboxes. Selected actions with both parents enabled are copied into the account. Saving a template never mutates existing accounts. Save each account separately. Reload after a stale-form warning.
+4. Account creation activates the selected grants. Send setup link separately for WordPress password setup. Verify delivery in a controlled mailbox. Email acceptance does not confirm delivery. Network-wide password reset and force logout require network administrator authority.
+5. Use /login/ and exercise password recovery, existing authentication extensions, direct links and /workspace/. One available application opens automatically. With more than one, staff can choose a preferred start page. Application links still require access to their destination.
+6. Test direct requests with a second non-admin account, a second building and an unassigned client. Verify legacy accounts, the client portal, mobile navigation, staff logins and role protection after signing out and back in. Test each plugin independently with a stock theme before moving sites.
 
-## Tests
+## Live controls and boundaries
 
-Run from repository root with PHP 8.2. Each mode uses a separate process. Integration fixtures load the repository's actual CRM and Portal access helpers with simulated WordPress users.
+| Area | Behaviour |
+| --- | --- |
+| CRM | Clients → View is required. Staff receive the CRM employee baseline, constrained by page, admin-post, AJAX and REST checks. Existing record ownership rules apply. Client editing covers profiles, notes and portfolios. Pipeline editing includes status and deal changes. Bulk reassign, add task and CSV export require their own grants. Logs and reassignment may expose sensitive business information. |
+| Portal | Inventory → View is required. The employee workflow does not receive manager approval rights. Sales desk includes the client list, schedules, pipeline and communications. Reports need desk view. Payment plan editing also needs inventory editing. Revocation is office-wide. Public guest links remain public. |
+| Buildings | All includes future additions. Selected buildings restrict managed inventory views, comparisons, quotes and reservations. Office-wide desk, reports, presentation, stock editing, plan editing and quote revocation cannot be combined with this scope. There is no project-level partition of the CRM database. |
+| Website | The dedicated /manage/ editor handles the staff member’s own articles, property titles and body copy, and JPEG, PNG or WebP images. It does not expose the full ACF listing form. Editing published copy requires publish permission. The dashboard for existing roles is unchanged. |
+| Security | The last 30 access changes, last recorded sign-in and session counts are available in Manage. Pause withdraws dynamic grants, blocks ordinary single-site password sign-in and ends WordPress sessions. Network session revocation requires a network administrator. Pause preserves records and does not transfer assignments, disable a shared network identity or revoke independent external credentials. WordPress handles passwords, native error screens, recovery and any configured second factor. |
+
+Template names and rules use the non-autoloaded site option pera_core_access_plans_v1. Staff grants and history use protected site-specific user metadata. The bundled palette and logo derive from Pera UI. Use the pera_staff_logo_url filter to supply alternative logo artwork. The CRM and Portal integrations remain optional. Cross-installation SSO and conversion away from WordPress are separate migration projects.
+
+## Tests and rollback
+
+Run from the repository root on PHP 8.2. Each CLI fixture runs in its own process.
 
     for mode in alone reuse_crm dedicated_cap; do
         php wp-content/plugins/pera-core/tests/access.php "$mode" || exit 1
     done
-
-To roll back pause managed accounts first, then deactivate Core. Dynamic grants disappear. Keep the updated CRM membership guard and Portal bridge exclusions while staff accounts exist. The role, users, grant records and templates remain stored.
-
-## Staff access templates
-
-Activate Pera Core alongside Pera Manage. Administrators with manage_options and pera_access_manage_dashboard can open Manage → Users & access at /manage/users/. The link is absent when Core is inactive.
-
-Load Property advisor for CRM and Portal with Website disabled, Sales office consultant for Portal only, Marketing editor for Website only or Start empty. Change the checkboxes and save under a unique name. To duplicate a saved template load it, change the name and choose Save as new template. Updating replaces the selected snapshot. Deletion requires explicit confirmation. Reloading a template discards unsaved changes.
-
-Only selected actions with both parents enabled are saved. Actions are independent. A template with zero actions is rejected. The catalog describes proposed workflows even when the relevant application is inactive. These snapshots never affect real users. See below for the three live controls. All finer template actions and project scopes remain preview-only.
-
-The site option pera_core_access_plans_v1 is created on first save with autoload disabled. There is no network-wide write. Run the storage and validation fixtures with PHP 8.2 from the repository root.
-
     php wp-content/plugins/pera-core/tests/plans.php
-
-## Managed accounts
-
-Deploy the matching versions of peracrm, pera-portal, pera-manage and pera-core together on the Pera site. On independent installations update each installed integration before onboarding. An older Portal can inherit CRM access, so never install an earlier Portal alongside managed staff. Test on staging with a controlled mailbox first.
-
-1. In Manage → Users & access → Staff accounts choose a starting template and load its choices. Only CRM employee access, Portal employee access and Portal quote creation are copied. Choosing an app authorises its standard employee workflows, including workflows absent from the template. Review these grants and adjust them before confirming. No Website or project-specific grants are provided.
-2. On single-site WordPress use a new work email. Creation activates the selected grants immediately with a random password. It does not call the invitation mailer. Never reuse a public account. On multisite provision the dedicated Pera staff role in WordPress first.
-3. Expand the account and confirm Send setup link to use the standard WordPress password reset email. A successful request does not confirm delivery. Only a network administrator can reset a shared account from here.
-4. Default login prefers CRM then Portal. Requested absolute links under a granted application are preserved. Test assigned versus unassigned clients, Portal inventory and quote creation with a non-admin account before rollout.
-5. Update access to adjust the three grants independently of the original template. Pause removes Core grants and ends WordPress sessions except when a multisite site admin lacks network authority. This does not disable the underlying WordPress login, revoke external credentials or transfer records. Never mix the dedicated role with other roles or direct capabilities. Pause before changing roles.
-
-Core stores grants in protected site-specific user metadata. With Core inactive no dynamic capabilities are added. The companion Portal deliberately excludes the dedicated role from its CRM fallback. CRM protects it from public lead conversion and filters advisor eligibility by CRM access. Existing Portal and CRM roles retain their existing behaviour.
-
-Run the isolated onboarding tests from the repository root. WordPress storage, mail and session APIs are simulated.
-
+    php wp-content/plugins/pera-core/tests/policy.php
     php wp-content/plugins/pera-core/tests/staff.php reuse_crm
     php wp-content/plugins/pera-core/tests/staff.php dedicated_cap
+
+To roll back, pause dedicated accounts first and deactivate Core. Dynamic grants disappear. Keep the updated CRM membership and Portal access guards while dedicated accounts exist. Data, role, users, history and templates remain stored. Verify legacy sign-in and role access before restoring traffic.

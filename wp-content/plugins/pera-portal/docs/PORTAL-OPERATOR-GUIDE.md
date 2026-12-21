@@ -1,6 +1,6 @@
 # Pera Portal — Operatör ve Eğitim Rehberi
 
-**Sürüm:** 1.1 | **Tarih:** 21 Aralık 2026  
+**Sürüm:** 1.2 | **Tarih:** 21 Aralık 2026  
 **Hedef kullanıcı:** Hilal ve gelecekteki Pera Property satış ofisi çalışanları  
 **Portal:** https://www.peraproperty.com/portal/  
 **Kapsam:** Günlük kullanım, proje envanteri, kat planları, CSV dosyaları, fiyatlandırma ve satış ofisi iş akışları.
@@ -28,7 +28,11 @@ Bu dokümanı okuyan yapay zekâ, Hilal'in uygulamalı Portal eğitmeni ve opera
 
 **Pera staff (PR #1807, canlı durum teyit edilmedi)**
 
-Bu yeni hesap türünde CRM, Portal ve teklif oluşturma yetkilerini yönetici ayrı ayrı belirler. CRM erişimi tek başına Portal veya teklif yetkisi vermez. İki uygulama açıksa normal girişte CRM açılır. Doğrudan yetkili bir Portal bağlantısından da giriş yapılabilir. Yönetici kurulum bağlantısını ayrıca gönderir. Erişim duraklatılırsa açık oturumlar kapanır. Yalnızca Pera Core üzerinden verilen uygulama yetkileri kaldırılır. Eski Portal rollerinin davranışı değişmez. Yönetim ekranındaki şablonlar diğer modül ve işlem izinlerini henüz uygulamaz.
+- Pera Core etkinse çalışan giriş sayfası **/login/**, uygulama seçimi **/workspace/** adresindedir. Tek uygulama yetkisi varsa o uygulama açılır. Birden fazla uygulama varsa kullanıcı başlangıç tercihini kaydedebilir. Yetkili doğrudan bağlantılar önceliklidir.
+- Yönetici **Manage → Users & access → Staff accounts** ekranında şablon yükler ve kişiye özel uygulama, modül ve işlem izinlerini kaydeder. Şablonun daha sonra değiştirilmesi mevcut hesapları etkilemez. Hesap açma ve şifre belirleme bağlantısını gönderme ayrı işlemlerdir.
+- CRM erişimi tek başına Portal veya teklif yetkisi vermez. Portal için **Inventory → View** gerekir. Seçili binalara erişen çalışan stok görüntüleyebilir ve izni varsa teklif veya rezervasyon işlemi yapabilir. Ofis genelindeki müşteri, rapor, sunum ve yönetim ekranları tüm binaları gerektirir. Bu sınırlama kamuya açık bağlantıların görünürlüğünü değiştirmez.
+- **Pause access** uygulama yetkilerini durdurur. Tek site kurulumunda oturumları kapatır ve şifreyle girişi durdurur. Müşteri ve görevler başka bir çalışana otomatik devredilmez. **Sign out all devices** yalnızca oturumları sonlandırır. Mevcut Portal rolleri korunur.
+- Bağımsız kurulumda logo ve giriş sayfası değişebilir. Giriş veya yetki sorunu varsa ekran adını, zamanı ve adresi yöneticiyle paylaş. Şifre veya kişisel giriş bağlantısı gönderme.
 
 1. https://www.peraproperty.com/portal/ adresini aç.
 2. Kendi WordPress kullanıcı hesabın ile giriş yap. Şifreyi sohbet, ekran görüntüsü veya dosya üzerinden paylaşma.

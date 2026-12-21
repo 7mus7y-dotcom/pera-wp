@@ -10,17 +10,32 @@ $messages = [
     'create'=>'Staff account created. Review access below before sending the setup link.',
     'invite'=>'WordPress accepted the setup email for sending. Delivery is unconfirmed.',
     'update'=>'Application access updated.',
+    'logout'=>'All sessions ended.',
     'pause'=>is_multisite() && !is_super_admin() ? 'Site application grants paused.' : 'Managed application access paused. Existing sessions ended.',
 ];
 $result = is_string($_GET['staff_result'] ?? null) ? $_GET['staff_result'] : '';
 $from = is_string($_GET['from'] ?? null) ? sanitize_key(wp_unslash($_GET['from'])) : '';
 $seed = $plans[$from] ?? null;
 $staff = get_users(['role'=>Staff::ROLE, 'orderby'=>'display_name', 'order'=>'ASC']);
-$fields = static function (array $r) {
-    foreach (['crm'=>'CRM employee', 'portal'=>'Portal employee', 'quotes'=>'Create Portal quotes'] as $key=>$label) {
-        echo '<label><input type="checkbox" name="' . esc_attr($key) . '" value="yes" '
-            . checked(!empty($r[$key]), true, false) . '> ' . esc_html($label) . '</label>';
-    }
+$buildings = post_type_exists('pera_building') ? get_posts(['post_type'=>'pera_building', 'numberposts'=>-1, 'post_status'=>'publish','orderby'=>'title','order'=>'ASC']) : [];
+$fields = static function (array $r) use ($buildings) {
+    $rules = $r['rules'] ?? [];
+    require __DIR__.'/access-fields.php';
+    $scope = $r['buildings'] ?? 'all';
+    ?>
+    <fieldset data-scope>
+        <legend>Portal building access</legend>
+        <label><input type="radio" name="scope" value="all" <?php checked($scope, 'all'); ?>> All buildings, including future additions</label>
+        <label><input type="radio" name="scope" value="selected" <?php checked(is_array($scope)); ?>> Selected buildings only</label>
+        <p>Selected buildings support inventory viewing, creating quotes and handling reservations. Sales desk data, reports, presentations and office-wide changes require all buildings.</p>
+        <div class="pera-grid">
+            <?php foreach ($buildings as $building) : ?>
+                <label><input type="checkbox" name="buildings[]" value="<?php echo (int)$building->ID; ?>" <?php checked(is_array($scope) && in_array((int)$building->ID,$scope,true)); ?>> <?php echo esc_html($building->post_title); ?></label>
+            <?php endforeach; ?>
+        </div>
+    </fieldset>
+    <input type="hidden" name="complete" value="1">
+    <?php
 };
 $hidden = static function ($user, $record) {
     wp_nonce_field('pera_staff');
@@ -33,21 +48,38 @@ $hidden = static function ($user, $record) {
 <?php endif; ?>
 <h2 class="pera-heading">Staff accounts</h2>
 <p>Only dedicated Pera staff accounts appear here. Administrators, existing roles, clients and leads stay separate.</p>
-<p>CRM and Portal include the standard employee workflows. Quote creation requires Portal access. Website management is excluded. Other template settings, including project limits, are previews only.</p>
+<p>Review the permission counts for each application. Website access uses the staff editor. CRM entries remain subject to record ownership.</p>
 <?php if (!$staff) : ?><p>No Pera staff accounts yet.</p><?php endif; ?>
 <?php foreach ($staff as $person) :
     if (!Staff::editable($person)) continue;
     $record = Staff::record($person->ID);
     $active = !empty($record['active']);
     $access = [];
-    if ($active && !empty($record['crm'])) $access[] = 'CRM';
-    if ($active && !empty($record['portal'])) $access[] = 'Portal';
-    if ($active && !empty($record['quotes'])) $access[] = 'Create quotes';
+    if ($active && !empty($record['rules']['crm'])) $access[] = 'CRM';
+    if ($active && !empty($record['rules']['portal'])) $access[] = 'Portal';
+    if ($active && !empty($record['rules']['website'])) $access[] = 'Website';
     ?>
     <details class="pera-card">
         <summary><?php echo esc_html($person->display_name . ' · ' . ($active ? implode(' + ', $access) : 'Paused')); ?></summary>
         <p><?php echo esc_html($person->user_email); ?> · <?php echo !empty($record['invited']) ? 'Last setup request ' . esc_html(wp_date('j M Y H:i', $record['invited'])) : 'No setup link sent from Manage'; ?></p>
-        <form class="pera-row pm-filters" method="post">
+        <?php $last = get_user_meta($person->ID,'_pera_login_'.get_current_blog_id(),true); ?>
+        <p>Last sign-in · <?php echo $last ? esc_html(wp_date('j M Y H:i',(int)$last)) : 'None recorded'; ?></p>
+        <?php if (!is_multisite() || is_super_admin()) : ?>
+            <form method="post" class="pera-row pm-filters">
+                <?php $hidden($person,$record); ?>
+                <span>Sessions · <?php echo count(WP_Session_Tokens::get_instance($person->ID)->get_all()); ?></span>
+                <button class="pera-btn pera-btn--secondary" name="staff_action" value="logout">Sign out all devices</button>
+            </form>
+        <?php endif; ?>
+        <details><summary>Recent access changes</summary>
+            <?php foreach (array_reverse($record['history'] ?? []) as $event) : ?>
+                <p><?php echo esc_html(wp_date('j M Y H:i',$event['time']).' · '.$event['action'].' · Admin #'.$event['actor']);
+                if ($event['added']) echo esc_html(' · Granted '.implode(', ',$event['added']));
+                if ($event['removed']) echo esc_html(' · Removed '.implode(', ',$event['removed']));
+                if (!empty($event['scope'])) echo esc_html(' · Buildings '.implode(', ',(array)$event['scope'])); ?></p>
+            <?php endforeach; ?>
+        </details>
+        <form class="pera-stack" method="post" data-policy>
             <?php $hidden($person, $record); $fields($record); ?>
             <label><input type="checkbox" name="confirm" value="yes" required> Confirm employee permissions</label>
             <button class="pera-btn pera-btn--primary" name="staff_action" value="update"><?php echo $active ? 'Update access' : 'Resume access'; ?></button>
@@ -62,7 +94,7 @@ $hidden = static function ($user, $record) {
             <?php endif; ?>
             <form method="post">
                 <?php $hidden($person, $record); ?>
-                <p>Pausing removes these application grants. <?php if (!is_multisite() || is_super_admin()) echo 'All WordPress sessions for this user will end.'; ?> The WordPress account remains available.</p>
+                <p>Pausing removes these application grants. <?php if (!is_multisite() || is_super_admin()) echo 'All WordPress sessions for this user will end.'; ?> The account and records are retained. Single-site WordPress password sign-in is paused.</p>
                 <button class="pera-btn pera-btn--secondary" name="staff_action" value="pause">Pause access</button>
             </form>
         <?php endif; ?>
@@ -83,14 +115,14 @@ $hidden = static function ($user, $record) {
         </label>
         <button class="pera-btn pera-btn--secondary">Load choices</button>
     </form>
-    <form method="post" class="pera-stack">
+    <form method="post" class="pera-stack" data-policy>
         <?php wp_nonce_field('pera_staff'); ?>
         <div class="pera-grid">
             <label class="pera-field">Full name<input class="pera-input" name="person" required autocomplete="off"></label>
             <label class="pera-field">Work email<input class="pera-input" name="email" type="email" required autocomplete="off"></label>
         </div>
         <?php if ($seed) : ?><p>Review the choices copied from <?php echo esc_html($seed['name']); ?>. Later template edits will leave this account unchanged.</p><?php endif; ?>
-        <div class="pera-row"><?php $fields(['crm'=>isset($seed['rules']['crm']), 'portal'=>isset($seed['rules']['portal']), 'quotes'=>isset($seed['rules']['portal.quotes.create'])]); ?></div>
+        <?php $fields($seed ?? []); ?>
         <label><input type="checkbox" name="confirm" value="yes" required> I approve the selected application access now. I will send the setup link separately.</label>
         <div><button class="pera-btn pera-btn--primary" name="staff_action" value="create">Create staff account</button></div>
     </form>

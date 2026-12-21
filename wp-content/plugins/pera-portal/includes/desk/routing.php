@@ -44,7 +44,9 @@ function pera_routing_settings()
 
 function pera_routing_eligible($id)
 {
-    return $id>0 && is_user_member_of_blog($id) && pera_portal_user_can_access($id);
+    if ($id<=0 || !is_user_member_of_blog($id) || !pera_portal_user_can_access($id)) return false;
+    $candidate = get_userdata($id);
+    return !in_array('pera_core_staff', (array)($candidate->roles ?? []), true) || user_can($candidate,'pera_staff_sales_desk');
 }
 
 function pera_routing_validate($input)

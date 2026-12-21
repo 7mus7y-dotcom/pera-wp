@@ -32,6 +32,9 @@ function pera_portal_booking_read(WP_REST_Request $request)
     $building = absint($request->get_param('building_id'));
     $live = pera_portal_booking_live($building);
     if ($live === null) return pera_portal_booking_error('Reservation storage unavailable.',503);
+    if (function_exists('apply_filters')) {
+        $live = array_filter($live, static fn($row)=>apply_filters('pera_portal_staff_building',true,$row['building_id']));
+    }
     $history = [];
     $status = null;
     if ($id && get_post_type($id) === 'pera_unit' && get_post_status($id) === 'publish') {

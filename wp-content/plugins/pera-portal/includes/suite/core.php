@@ -138,7 +138,7 @@ function pera_suite_update($row,$state,$payload)
 function pera_suite_advisors()
 {
     $users=[];
-    foreach (get_users(['fields'=>['ID','display_name'],'capability__in'=>['access_pera_portal','manage_options']]) as $u) {
+    foreach (get_users(['fields'=>['ID','display_name'],'capability__in'=>['access_pera_portal','manage_options','pera_core_staff']]) as $u) {
         if (pera_routing_eligible((int)$u->ID)) $users[]=[(int)$u->ID,$u->display_name];
     }
     return $users;

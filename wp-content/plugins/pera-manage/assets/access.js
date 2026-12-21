@@ -1,6 +1,5 @@
 (() => {
-    const form = document.getElementById('pm-access');
-    if (!form) return;
+    for (const form of document.querySelectorAll('#pm-access,form[data-policy]')) {
     function preview() {
         let total = 0;
         for (const section of form.querySelectorAll('[data-app]')) {
@@ -20,11 +19,19 @@
                 enabled ? count + (count === 1 ? ' action' : ' actions') : 'No access';
             total += count;
         }
-        for (const button of form.querySelectorAll('button[name="operation"]:not([value="delete"])')) {
+        const scope = form.querySelector('[data-scope]');
+        if (scope) {
+            scope.hidden = !form.querySelector('input[value="portal"]').checked;
+            for (const box of scope.querySelectorAll('[name="buildings[]"]')) {
+                box.disabled = !scope.querySelector('[value="selected"]').checked;
+            }
+        }
+        for (const button of form.querySelectorAll('button[name="operation"]:not([value="delete"]), button[name="staff_action"]')) {
             button.disabled = total === 0;
         }
     }
     form.addEventListener('change', preview);
     window.addEventListener('pageshow', preview);
     preview();
+    }
 })();

@@ -13,16 +13,19 @@ final class AccessPlans
         $p = new Permissions();
         $p->register('crm', [
             'clients' => ['view', 'create', 'edit', 'reassign', 'export'],
-            'tasks' => ['view', 'create', 'edit', 'delete'],
+            'tasks' => ['view', 'create', 'edit'],
             'appointments' => ['view', 'create', 'edit'],
             'pipeline' => ['view', 'edit'],
             'performance' => ['view'],
+            'logs' => ['view'],
         ]);
         $p->register('portal', [
             'inventory' => ['view', 'edit'],
-            'quotes' => ['view', 'create', 'manage', 'revoke'],
+            'desk' => ['view','edit'],
+            'presentation' => ['view','edit'],
+            'quotes' => ['create', 'revoke'],
             'reservations' => ['view', 'create', 'cancel'],
-            'payment_plans' => ['view', 'edit'],
+            'payment_plans' => ['edit'],
             'reports' => ['view'],
         ]);
         $p->register('website', [
@@ -62,17 +65,30 @@ final class AccessPlans
             'advisor' => ['Property advisor', [
                 'crm.clients' => ['view','create','edit'], 'crm.tasks' => ['view','create','edit'],
                 'crm.appointments' => ['view','create','edit'], 'crm.pipeline' => ['view','edit'],
-                'portal.inventory' => ['view'], 'portal.quotes' => ['view','create'],
+                'portal.inventory' => ['view'], 'portal.quotes' => ['create'],
                 'portal.reservations' => ['view'],
             ]],
             'office' => ['Sales office consultant', [
-                'portal.inventory' => ['view'], 'portal.quotes' => ['view','create'],
-                'portal.reservations' => ['view','create'], 'portal.payment_plans' => ['view'],
+                'portal.inventory' => ['view'], 'portal.quotes' => ['create'],
+                'portal.reservations' => ['view','create'], 'portal.desk' => ['view','edit'],
             ]],
             'marketing' => ['Marketing editor', [
                 'website.properties' => ['view','edit'], 'website.articles' => ['view','edit','publish'],
                 'website.media' => ['view','upload'],
             ]],
+            'manager' => ['Sales manager', [
+                'crm.clients'=>['view','create','edit','reassign','export'], 'crm.performance'=>['view'],
+                'crm.tasks'=>['view','create','edit'], 'crm.appointments'=>['view','create','edit'],
+                'crm.pipeline'=>['view','edit'], 'portal.inventory'=>['view'], 'portal.desk'=>['view','edit'],
+                'portal.reservations'=>['view','create','cancel'], 'portal.quotes'=>['create','revoke'],
+                'portal.reports'=>['view'],
+            ]],
+            'reception' => ['Sales desk', ['portal.inventory'=>['view'],'portal.desk'=>['view','edit']]],
+            'call_centre' => ['Call centre', [
+                'crm.clients'=>['view','create','edit'], 'crm.tasks'=>['view','create','edit'],
+                'crm.appointments'=>['view','create'],
+            ]],
+            'reporting' => ['Reporting', ['crm.clients'=>['view'],'crm.performance'=>['view']]],
             'blank' => ['Start empty', []],
         ];
         $plans = [];

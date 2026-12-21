@@ -27,7 +27,7 @@ function pera_office_pages()
         $pages['settings'] = 'Project settings';
     }
     if (pera_office_staff_access()) $pages['staff'] = 'Staff accounts';
-    return $pages;
+    return function_exists('apply_filters') ? apply_filters('pera_portal_staff_pages', $pages) : $pages;
 }
 
 function pera_office_brand()
@@ -160,6 +160,11 @@ function pera_office_logo()
 
 function pera_office_login($redirect)
 {
+    $staff_login = function_exists('apply_filters') ? apply_filters('pera_office_login_target', '', $redirect) : '';
+    if ($staff_login) {
+        wp_safe_redirect($staff_login);
+        exit;
+    }
     pera_office_start('Sign in');
     $brand=pera_office_brand();
     echo '<main class="po-login">';

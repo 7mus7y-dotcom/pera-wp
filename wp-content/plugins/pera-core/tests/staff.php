@@ -27,7 +27,7 @@ function wp_get_current_user(){return $GLOBALS['person'];}
 function get_userdata($id){return $id===2 ? wp_get_current_user() : false;}
 function user_can($user,$cap){return !empty(Staff::caps([],[],[],$user)[$cap]);}
 function current_user_can($cap){return $GLOBALS['admin'] || user_can(wp_get_current_user(),$cap);}
-function get_user_meta($id,$key,$single){return $GLOBALS['record'] ?? '';}
+function get_user_meta($id,$key,$single){return str_starts_with($key,'_pera_home_') ? ($GLOBALS['home']??'') : ($GLOBALS['record'] ?? '');}
 function add_user_meta($id,$key,$next,$unique){$GLOBALS['record']=$next;return true;}
 function update_user_meta($id,$key,$next,$old){
     if ($old!==$GLOBALS['record']) return false;
@@ -64,7 +64,7 @@ function submit_staff($status){
 $person=new WP_User(2);
 $emails=0;
 $admin=false;
-$_POST=['staff_action'=>'create','email'=>'used@example.test','person'=>'Test','crm'=>'yes','confirm'=>'yes'];
+$_POST=['staff_action'=>'create','email'=>'used@example.test','person'=>'Test','complete'=>1,'keys'=>['crm','crm.clients','crm.clients.view'],'confirm'=>'yes'];
 submit_staff(403);
 $admin=true;
 submit_staff(403);
@@ -78,7 +78,7 @@ check_staff(peracrm_user_can_access_crm() && peracrm_user_is_staff(2));
 check_staff(!pera_portal_current_user_can_access() && !current_user_can('pera_access_manage_dashboard'));
 check_staff(Staff::redirect('', '', $person)===home_url('/crm/'));
 $admin=true;
-$_POST=['staff_action'=>'update','staff_id'=>2,'nonce'=>1,'confirm'=>'yes','crm'=>'yes','portal'=>'yes'];
+$_POST=['staff_action'=>'update','staff_id'=>2,'nonce'=>1,'confirm'=>'yes','complete'=>1,'keys'=>['crm','crm.clients','crm.clients.view','portal','portal.inventory','portal.inventory.view'],'scope'=>'all'];
 foreach (['administrator','lead','client','employee'] as $role) {
     $person->roles=[$role];
     submit_staff(403);
@@ -91,8 +91,10 @@ $admin=false;
 check_staff(pera_portal_current_user_can_access() && !pera_portal_current_user_can_create_quotes());
 check_staff(Staff::redirect('', home_url('/portal/?test=1'), $person)===home_url('/portal/?test=1'));
 $admin=true;
-unset($_POST['crm']);
-$_POST['quotes']='yes';
+check_staff(Staff::redirect('', '', $person)===home_url('/workspace/'));
+$home='portal';
+check_staff(Staff::redirect('', '', $person)===home_url('/portal/'));
+$_POST['keys']=['portal','portal.inventory','portal.inventory.view','portal.quotes','portal.quotes.create'];
 $_POST['revision']=AccessPlans::revision($record);
 submit_staff(303);
 $admin=false;

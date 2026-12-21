@@ -560,6 +560,10 @@ function peracrm_get_staff_users()
 if (!function_exists('peracrm_can_view_operational_logs')) {
     function peracrm_can_view_operational_logs($user_id = 0)
     {
+        $actor = $user_id > 0 ? get_userdata($user_id) : wp_get_current_user();
+        if (in_array('pera_core_staff', (array)($actor->roles ?? []), true)) {
+            return user_can($actor,'pera_staff_view_logs');
+        }
         if ($user_id > 0) {
             return user_can($user_id, 'manage_options') || user_can($user_id, 'peracrm_manage_assignments');
         }

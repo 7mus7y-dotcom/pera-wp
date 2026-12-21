@@ -545,6 +545,20 @@ if ( ! function_exists( 'pera_crm_client_view_load_data' ) ) {
 				$requested_filter = $timeline_filter_override ?? ( isset( $_GET['peracrm_timeline'] ) ? wp_unslash( (string) $_GET['peracrm_timeline'] ) : 'all' );
 				$timeline_filter = peracrm_timeline_sanitize_type( $requested_filter ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 				$timeline = pera_crm_client_view_timeline_items( $client_id, $timeline_filter, 50 );
+                if (function_exists('apply_filters')) {
+                    $tasks_allowed = apply_filters('pera_staff_action',true,'crm.tasks.view');
+                    $appointments_allowed = apply_filters('pera_staff_action',true,'crm.appointments.view');
+                    if (!$tasks_allowed) {
+                        $reminders = [];
+                        $open_reminders = $overdue = 0;
+                    }
+                    if (!$tasks_allowed || !$appointments_allowed) {
+                        $timeline = array_values(array_filter($timeline,static function ($row) use ($tasks_allowed,$appointments_allowed) {
+                            $type = $row['type'] ?? '';
+                            return ($tasks_allowed || $type !== 'reminder') && ($appointments_allowed || $type !== 'appointment');
+                        }));
+                    }
+                }
 
 				$last_activity_ts = isset( $health['last_activity_ts'] ) ? (int) $health['last_activity_ts'] : 0;
 				$last_activity    = $last_activity_ts > 0 ? human_time_diff( $last_activity_ts, current_time( 'timestamp' ) ) . ' ' . __( 'ago', 'peracrm' ) : '—';

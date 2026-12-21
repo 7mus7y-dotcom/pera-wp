@@ -101,6 +101,7 @@ function pera_desk_read($request)
     $agenda = $wpdb->get_results("SELECT a.id,a.kind,a.note,a.due_at,a.client,c.name,c.advisor
         FROM $activity a INNER JOIN $clients c ON c.id=a.client
         WHERE $scope AND a.done_at=0 AND a.due_at>0 ORDER BY a.due_at ASC LIMIT 100", ARRAY_A);
+    if (function_exists('apply_filters') && !apply_filters('pera_staff_action',true,'portal.reports.view')) $reports = [];
     $owners = [];
     foreach ($reports as $row) $owners[$row['advisor']] = pera_desk_label($row['advisor']);
     $dueCount=(int)$wpdb->get_var("SELECT COUNT(*) FROM $activity a JOIN $clients c ON a.client=c.id WHERE $scope AND a.due_at>0 AND a.done_at=0 AND a.due_at<=".time());
