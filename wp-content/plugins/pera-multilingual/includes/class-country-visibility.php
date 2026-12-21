@@ -113,9 +113,34 @@ final class Pera_ML_Country_Visibility {
 		if ( ! $query->is_posts_page && ! $query->is_singular( self::TYPES ) ) return $preempt;
 		$id = $query->get_queried_object_id();
 		if ( ! $this->visible( $id ) ) {
+			// Keep non-page requests empty. REST has its own not-found response.
+			if ( $query->is_feed() || $query->is_embed() || $query->is_trackback() || wp_is_json_request() ) {
+				nocache_headers();
+				status_header( 404 );
+				exit;
+			}
+
+			// set_404() changes flags but retains the resolved post and loop.
+			// Clear them before set_404 hooks, globals and the theme can read them.
+			$query->posts = array();
+			$query->post = null;
+			$query->post_count = 0;
+			$query->found_posts = 0;
+			$query->max_num_pages = 0;
+			$query->queried_object = null;
+			$query->queried_object_id = 0;
+			$query->is_posts_page = false;
+			$query->query = array( 'error' => '404' );
+			$query->query_vars = $query->fill_query_vars( $query->query );
+			$GLOBALS['post'] = null;
+			// Do not let WordPress redirect a denied slug to a guessed permalink.
+			remove_action( 'template_redirect', 'redirect_canonical' );
+			remove_action( 'template_redirect', 'wp_old_slug_redirect' );
+			$query->set_404();
 			nocache_headers();
 			status_header( 404 );
-			exit;
+			// Preempt core status handling, then let the normal 404 template load.
+			return true;
 		}
 		if ( '1' === get_post_meta( $id, '_pera_nosnippet', true ) && ! headers_sent() ) {
 			header( 'X-Robots-Tag: nosnippet', false );

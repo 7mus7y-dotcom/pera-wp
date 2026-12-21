@@ -30,13 +30,24 @@ class VisibilityUser {
 }
 class VisibilityQuery {
 	public $vars = array();
+	public $query, $query_vars, $post, $posts, $post_count, $found_posts, $max_num_pages, $queried_object, $queried_object_id;
+	public $main = false;
+	public $not_found = false;
+	public function is_feed() { return false; }
+	public function is_embed() { return false; }
+	public function is_trackback() { return false; }
+	public function fill_query_vars( $vars ) { return $vars; }
+	public function set_404() {
+		$this->not_found = true;
+		$this->single = false;
+	}
 	public $single = false;
 	public $is_posts_page = false;
 	public $id = 11;
 	public $type = 'post';
 	public function get( $key ) { return $this->vars[ $key ] ?? ''; }
 	public function set( $key, $value ) { $this->vars[ $key ] = $value; }
-	public function is_main_query() { return $this->single; }
+	public function is_main_query() { return $this->main || $this->single; }
 	public function is_singular( $types = array() ) { return $this->single && ( ! $types || in_array( $this->type, $types, true ) ); }
 	public function get_queried_object_id() { return $this->id; }
 }
@@ -60,8 +71,30 @@ function delete_post_meta( $id, $key ) { unset( $GLOBALS['meta'][ $id ][ $key ] 
 function get_post_meta( $id, $key ) { return $GLOBALS['meta'][ $id ][ $key ] ?? ''; }
 function get_post_type_object( $type ) { return (object) array( 'rest_base' => array( 'post' => 'posts', 'property' => 'listings', 'page' => 'pages' )[ $type ], 'rest_namespace' => 'wp/v2' ); }
 function absint( $n ) { return abs( (int) $n ); }
-function nocache_headers() {}
-function status_header( $status ) { throw new RuntimeException( 'status', $status ); }
+function wp_is_json_request() { return false; }
+function nocache_headers() { $GLOBALS['no_cache'] = true; }
+function status_header( $status ) { $GLOBALS['http_status'] = $status; }
+function remove_action( $hook, $callback ) { $GLOBALS['removed'][ $hook ][] = $callback; }
+function check_denial( $policy, $original ) {
+	$query = clone $original;
+	$query->post = $query->queried_object = (object) array( 'ID' => $query->id );
+	$query->posts = array( $query->post );
+	$query->post_count = $query->found_posts = $query->max_num_pages = 1;
+	$query->query = $query->query_vars = array( 'p' => $query->id, 'name' => 'restricted' );
+	$query->queried_object_id = $query->id;
+	$saved = $GLOBALS['post'] ?? null;
+	$GLOBALS['post'] = $query->post;
+	$GLOBALS['no_cache'] = false;
+	$GLOBALS['http_status'] = 0;
+	$GLOBALS['removed'] = array();
+	check_visibility( true === $policy->protect_single( false, $query ) && $query->not_found && ! $query->is_posts_page, 'Theme 404' );
+	check_visibility( 404 === $GLOBALS['http_status'] && $GLOBALS['no_cache'], 'Uncached HTTP 404' );
+	check_visibility( ! $GLOBALS['post'] && ! $query->post && ! $query->posts && ! $query->queried_object && ! $query->queried_object_id, 'No restricted post in template' );
+	check_visibility( ! $query->post_count && ! $query->found_posts && ! $query->max_num_pages, 'Empty 404 loop' );
+	check_visibility( array( 'error' => '404' ) === $query->query_vars && $query->query === $query->query_vars, 'Clear direct query identifiers' );
+	check_visibility( array( 'redirect_canonical', 'wp_old_slug_redirect' ) === $GLOBALS['removed']['template_redirect'], 'Disable permalink guesses' );
+	$GLOBALS['post'] = $saved;
+}
 function check_visibility( $result, $message ) {
 	if ( ! $result ) throw new RuntimeException( $message );
 	++$GLOBALS['checks'];
@@ -129,13 +162,27 @@ foreach ( array( '/wp/v2/pages/44', '/wp/v2/posts/11', '/wp/v2/listings/22', '/w
 $request->route = '/wp/v2/posts/33';
 $request['id'] = 11;
 check_visibility( 404 === $tr->rest( null, null, $request )->status, 'ID override' );
-$query->single = true;
-try {
-	$tr->protect_single( false, $query );
-	throw new RuntimeException( 'Direct access leaked' );
-} catch ( RuntimeException $error ) {
-	check_visibility( 404 === $error->getCode(), 'Direct 404' );
+$query = new VisibilityQuery();
+foreach ( array( 'post', 'property' ) as $type ) {
+	$query->type = $type;
+	$query->set( 'post_type', $type );
+	foreach ( array( true, false ) as $main ) {
+		$query->main = $main;
+		$where = ' AND wp_posts.post_status = "publish"';
+		check_visibility( $where . ' AND wp_posts.ID NOT IN (11,22,44)' === $tr->where( $where, $query ), 'Country exclusion for main and secondary ' . $type . ' archives' );
+		check_visibility( $where === policy_for( 'GB' )->where( $where, $query ), 'Permitted archive unchanged' );
+	}
 }
+$query->vars = array( 'suppress_filters' => true, 'post__in' => array( 11, 22, 55 ) );
+$tr->filter_query( $query );
+check_visibility( array( 55 ) === $query->get( 'post__in' ), 'Keep only the permitted featured item' );
+$query = new VisibilityQuery();
+$query->single = true;
+check_denial( $tr, $query );
+$query->type = 'property';
+$query->id = 22;
+check_denial( $tr, $query );
+check_visibility( false === policy_for( 'GB' )->protect_single( false, $query ) && ! $query->not_found, 'Permitted property remains accessible' );
 $user->roles = array( 'employee' );
 check_visibility( null === $tr->rest( null, null, $request ) && false === $tr->protect_single( false, $query ), 'Employee preview' );
 $user->roles = array();
@@ -151,12 +198,7 @@ $allowed_region = policy_for( 'GB' );
 foreach ( array( false, true ) as $index ) {
 	$query->single = ! $index;
 	$query->is_posts_page = $index;
-	try {
-		$tr->protect_single( false, $query );
-		throw new RuntimeException( 'Restricted page leaked' );
-	} catch ( RuntimeException $error ) {
-		check_visibility( 404 === $error->getCode(), 'Page or posts index 404' );
-	}
+	check_denial( $tr, $query );
 	check_visibility( false === $allowed_region->protect_single( false, $query ), 'Public in permitted region' );
 	foreach ( array( 'employee', 'administrator' ) as $role ) {
 		$user->roles = array( $role );
