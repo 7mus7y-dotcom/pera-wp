@@ -117,15 +117,32 @@ function pera_office_start($title)
     $controls = $shared ? 'office-controls.js' : 'appearance.js';
     wp_enqueue_script('pera-appearance',pera_portal_get_dist_asset_url($controls),$shared ? ['pera-ui-v1'] : [],pera_portal_get_asset_version($controls),false);
     wp_enqueue_style('pera-office',pera_portal_get_dist_asset_url('office.css'),['pera-identity'],pera_portal_get_asset_version('office.css'));
-    add_filter('pre_get_document_title',static function () use ($brand,$title) {
-        return esc_html($title.' · '.$brand['name']);
-    });
+    // Private office metadata must not inherit the public property archive title.
+    $social_title = $brand['name'].' – Digital Sales Office';
+    $document_title = is_user_logged_in() ? $title.' · '.$brand['name'] : $social_title;
+    add_filter('pre_get_document_title',static function () use ($document_title) {
+        return $document_title;
+    },1000);
+    add_action('wp_head',static function () use ($brand,$social_title) {
+        echo '<meta property="og:title" content="'.esc_attr($social_title).'">'."\n";
+        echo '<meta property="og:site_name" content="'.esc_attr($brand['name']).'">'."\n";
+        echo '<meta property="og:type" content="website">'."\n";
+        echo '<meta property="og:url" content="'.esc_url(home_url('/portal/')).'">'."\n";
+        echo '<meta name="twitter:card" content="summary">'."\n";
+        echo '<meta name="twitter:title" content="'.esc_attr($social_title).'">'."\n";
+    },3);
+    add_filter('wp_robots',static function ($robots) {
+        unset($robots['index'],$robots['follow']);
+        $robots['noindex'] = true;
+        $robots['nofollow'] = true;
+        return $robots;
+    },1000);
     ?>
     <!doctype html>
     <html <?php language_attributes(); ?> data-pera-preference-key="po:mode" data-pera-default="<?php echo esc_attr($brand['appearance']); ?>"><head>
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <?php if (!current_theme_supports('title-tag')) : ?><title><?php echo esc_html($title.' · '.$brand['name']); ?></title><?php endif; ?>
+    <?php if (!current_theme_supports('title-tag')) : ?><title><?php echo esc_html($social_title); ?></title><?php endif; ?>
     <?php wp_head(); ?></head>
     <body data-pera-ui <?php body_class('po-workspace'); ?> style="<?php echo esc_attr(pera_office_tokens($brand)); ?>">
     <?php wp_body_open();
