@@ -1,6 +1,6 @@
 # Pera Portal — Operatör ve Eğitim Rehberi
 
-**Sürüm:** 1.2 | **Tarih:** 21 Aralık 2026  
+**Sürüm:** 1.2 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 21 Aralık 2026  
 **Hedef kullanıcı:** Hilal ve gelecekteki Pera Property satış ofisi çalışanları  
 **Portal:** https://www.peraproperty.com/portal/  
 **Kapsam:** Günlük kullanım, proje envanteri, kat planları, CSV dosyaları, fiyatlandırma ve satış ofisi iş akışları.
@@ -163,7 +163,7 @@ Kat planında her daire, tıklanabilir tek bir SVG öğesiyle temsil edilir. Mim
 7. Editable Inkscape master dosyasını ayrı sakla; Portal için sade, kendi kendine yeterli SVG dışa aktar.
 8. Portal güvenlik amacıyla SVG'yi yeniden oluşturur. Harici referanslar, raster görseller, stylesheet ve script'ler kaldırılır. İçte gömülü PNG/JPG'ye dayanan bir çizim yüklemeden sonra kaybolabilir. Yükleme için vektör elemanları ve doğrudan fill/stroke değerleri kullan.
 9. SVG kodlarını CSV kodlarıyla çapraz kontrol et: yinelenen ID, yanlış büyük/küçük harf, boşluk, eksik daire veya fazla ID olmamalı.
-10. Doğru katın çizim yükleme alanına SVG'yi yükle. **View drawing / Planı aç** ile sonucu gör. Ardından Buildings/Inventory üzerinden görüntüleyiciyi aç ve her daireyi tıkla.
+10. Doğru katın çizim yükleme alanına SVG'yi yükle. **View drawing / Planı aç** ile sonucu gör. Ardından Developments (önceki adı Buildings) / Inventory üzerinden görüntüleyiciyi aç ve her daireyi tıkla.
 11. Daire sonradan eklenirse güncellenen SVG'yi yeniden yükle ve tüm seçimleri test et. Yeni ofis çizimi eski kat SVG ekine göre önceliklidir.
 
 Minimal format örneği (tasarım ölçüsü değildir):
@@ -240,7 +240,7 @@ Her özelliği yalnızca mevcut sürümde görünür ve rolün tarafından izinl
 | Clients, Pipeline | Müşteri kayıtları, talepler, aşamalar, eşleşen daireler |
 | Schedule / Calendar | Randevu ve görevler |
 | Response queue | İlk cevap bekleyen talepler; gönderilen gerçek arama/WhatsApp/e-posta kaydı ile takip |
-| Buildings / Inventory | Kat seçimi, daire arama, filtreler, karşılaştırma, plan ve fiyat kontrolü |
+| Developments / Inventory | Proje → bina seçimi, kat seçimi, daire arama, filtreler, karşılaştırma, plan ve fiyat kontrolü |
 | Reservations | Geçici hold ve yönetici onayı; gerçek müsaitlik kontrolü |
 | Contracts | Onaylı rezervasyondan sözleşme kaydı (yetkili yönetici) |
 | Reports / Performance | Faaliyet/performans raporları; gösterilen para birimleri ayrı değerlendirilir |
@@ -249,10 +249,20 @@ Her özelliği yalnızca mevcut sürümde görünür ve rolün tarafından izinl
 | Presentation | Onaylı görseller ve sunum araçları |
 | Project settings | Proje/ofis görünümü ve ayarları; yetkili kapsamda |
 
+### Proje ve bina seçimi
+
+**PR #1806 — uygulama hazır, canlı yayında ve test edildiği henüz doğrulanmadı.** Yeni sürümde Sales office altında **Developments / Projeler** menüsü eski Buildings menüsünün yerini alır. Eski `?office=buildings` bağlantısı çalışmaya devam eder.
+
+1. Proje kartını bul (ör. Etiler). Yalnızca o projeye bağlı yayınlanmış bloklar seçim listesinde görünür.
+2. Doğru Building / Blok seçimini yap (ör. A Block) ve **Open viewer** ile görüntüleyiciyi aç. Tek blok varsa otomatik seçilir. Yayınlanmış binası olmayan projeden görüntüleyici açılmaz.
+3. Atanmamış eski bloklar **Unassigned buildings** altında kalır; yetkiliysen Manage stock → Assign building ile ilişkilendir. Aynı isimli blokları proje ve kayıt bağlamına göre ayırt et.
+4. Inventory ve Payment plans ekranlarında önce Development, sonra Building seç. Görüntüleyicide proje gruplarına göre blok değiştirilebilir. **Back to developments** ile proje kartlarına dön. Son seçim tarayıcıda site ve kullanıcı bazında hatırlanır; başka cihazda aynı seçim garanti değildir.
+5. Proje seçimi kendi başına ek yetki vermez. **Pera staff** hesabında bina kısıtlaması varsa proje kartlarında ve görüntüleyicide yalnızca izin verilen bloklar listelenir. Eksik bir blok için yöneticiye başvur, bina atamalarını değiştirme.
+
 ### Müşteri, arama ve teklif
 - Mevcut müşteriyi önce telefon/e-posta ile ara; çift kayıt oluşturma. Çelişen sahiplik/kimlik durumunda yönetici incelemesi iste.
 - İhtiyaç alanlarını gerçek müşteri beyanından doldur. Para birimi, bütçe, tip, kat, alan, yön ve ödeme bilgilerini doğrula.
-- Buildings/Inventory üzerinden ara; katı seç ve plan üzerinde daireyi aç. Karşılaştırmaya ekle; farklı müşteri öncesi karşılaştırmayı temizle.
+- Developments / Inventory üzerinden önce proje ve binayı seç; katı seç ve plan üzerinde daireyi aç. Karşılaştırmaya ekle; farklı müşteri öncesi karşılaştırmayı temizle.
 - Teklif hazırlarken fiyat, para birimi, plan, müsaitlik, ödeme şekli ve geçerlilik süresini doğrula. Oluşturulan teklif mevcut fiyat/plan snapshot'ıdır; stok güncellemesi eski teklifi değiştirmez.
 - Teklif tek başına daireyi rezerve etmez. Aktif hold başka danışmanların teklif oluşturmasını engelleyebilir.
 
@@ -327,6 +337,7 @@ Bu sürüm mevcut Pera Portal GitHub dokümanları ve Arzu test dosyalarına gö
 - [LEAD-INTAKE.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/LEAD-INTAKE.md) ve [LEAD-ROUTING.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/LEAD-ROUTING.md) — müşteri iş akışı.
 - [RELEASE.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/RELEASE.md) — sürüm özellikleri ve sınırlar; ileri modüllerin canlı kullanım onayı ayrıca doğrulanmalıdır.
 - [PR #1807](https://github.com/7mus7y-dotcom/pera-wp/pull/1807) — Pera staff uygulama izinleri ve davet akışı.
+- [PR #1806](https://github.com/7mus7y-dotcom/pera-wp/pull/1806) — proje öncelikli satış ofisi navigasyonu; canlı kullanım ve test durumu ayrıca teyit edilir.
 - [PR #1804](https://github.com/7mus7y-dotcom/pera-wp/pull/1804) — rol ve giriş hatası düzeltmesi; canlı durum ayrıca teyit edilir.
 - Arzu-Ground-Units.csv, Arzu-Ground-Portal-Test.svg ve Arzu-Ground-Pricing.csv — 21 Aralık 2026 test kaynakları.
 

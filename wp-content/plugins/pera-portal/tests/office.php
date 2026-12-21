@@ -5,6 +5,12 @@ define('PERA_PORTAL_REST_NAMESPACE','api');
 function check($ok) { if (!$ok) throw new Exception('Failure on line '.debug_backtrace()[0]['line']); }
 function add_action($key,$cb) { $GLOBALS['hooks'][$key][]=$cb; }
 function add_filter(...$args) {}
+function apply_filters($hook, $value, ...$args) {
+    if ($hook==='pera_portal_staff_building' && isset($GLOBALS['allowed_buildings'])) {
+        return $value && in_array($args[0], $GLOBALS['allowed_buildings'], true);
+    }
+    return $value;
+}
 function register_rest_route($ns,$path,$args) { $GLOBALS['routes'][$path]=$args; }
 function current_user_can($cap) { return in_array($cap,$GLOBALS['caps'],true); }
 function user_can($user,$cap) { return in_array('administrator',$user->roles,true); }
@@ -16,7 +22,7 @@ function pera_desk_error($message,$code=400) { return $code; }
 function pera_desk_response($data) { return $data; }
 function absint($id) {return abs((int)$id);}
 function get_post_type($id) {return 'pera_unit';}
-function get_post_meta($id,$key,$single) {return $GLOBALS['fields'][$key];}
+function get_post_meta($id,$key,$single) {return $key==='_pera_development' ? ([12=>7,14=>7,15=>8][$id]??0) : ($GLOBALS['fields'][$key]??'');}
 function update_post_meta($id,$key,$value) { $GLOBALS['fields'][$key]=$value; return true; }
 function pera_inventory_log(...$args) {$GLOBALS['audit'][]=$args;}
 function wp_cache_delete(...$args) {}
@@ -72,12 +78,22 @@ require __DIR__.'/../includes/suite/pipeline.php';
 function add_shortcode(...$args){}
 function pera_portal_booking_manager(){return true;}
 foreach (['setup','visits','channels','contracts','performance','presentation'] as $module) require __DIR__.'/../includes/suite/'.$module.'.php';
+// Check the catalog consumed by both development navigation and the viewer.
+$allowed_buildings = [14, 16];
+$restricted = pera_office_catalog();
+check(array_column($restricted['buildings'], 'id') === [14, 16]);
+check(array_column($restricted['buildings'], 'development_id') === [7, 0]);
+check(array_column($restricted['developments'], 'id') === [7, 0]);
+$allowed_buildings = [];
+check(pera_office_catalog() === ['developments'=>[], 'buildings'=>[]]);
+unset($allowed_buildings);
+check(array_column(pera_office_catalog()['developments'], 'id') === [7, 8, 9, 0]);
 // Render the real template for the browser fixture.
 function get_option($key,$fallback) {return $fallback;}
 function is_user_logged_in() {return $GLOBALS['argv'][1]!=='login';}
 function wp_get_current_user() {return (object)['display_name'=>'Deniz','roles'=>['administrator']];}
-function get_posts($args) {return [(object)['ID'=>12],(object)['ID'=>14]];}
-function get_the_title($post) {return $post->ID===12?'Garden residences':'Marina tower';}
+function get_posts($args) {return array_map(static fn($id)=>(object)['ID'=>$id],$args['post_type']==='pera_development'?[7,8,9]:[12,14,15,16]);}
+function get_the_title($post) {return [7=>'Park',8=>'Etiler',9=>'Empty project',12=>'Garden residences',14=>'Marina tower',15=>'Garden residences',16=>'Legacy block'][$post->ID];}
 function wp_strip_all_tags($text) {return strip_tags($text);}
 function home_url($path) {return 'https://portal.test'.$path;}
 function rest_url($path) {return home_url('/'.$path);}
