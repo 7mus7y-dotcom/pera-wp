@@ -69,10 +69,28 @@ check_merge($id===11 && $meta[11]['crm_phone'][0]==='+971 (50) 123-4567', 'email
 
 $wpdb = new class {
     public $posts='wp_posts', $postmeta='wp_postmeta', $usermeta='wp_usermeta', $fail=false, $queries=[];
+    public $last_error='', $last_result=[], $updates=[], $keeper_note=null;
+    function update($table, $fields, $where) {
+        $this->updates[]=[$table, $fields, $where];
+        return 1;
+    }
     function prepare($sql,...$values) {return $sql;}
     function get_var($sql) {return 'InnoDB';}
     function query($sql) {
         $this->queries[]=$sql;
+        $this->last_result=[];
+        if (str_starts_with($sql,'SELECT client_id FROM wp_crm_client_property')) return 2;
+        if (str_starts_with($sql,'SELECT s.*')) {
+            $this->last_result[]=(object)['id'=>42,'keeper_id'=>41,'property_id'=>7,'relation_type'=>'portfolio',
+                'created_at'=>'2025-01-01','notes'=>'original','list_price'=>'0.00'];
+            return 1;
+        }
+        if (str_starts_with($sql,'SELECT * FROM wp_crm_client_property')) {
+            $this->last_result[]=(object)['created_at'=>'2026-01-01','notes'=>$this->keeper_note,'list_price'=>null];
+            return 1;
+        }
+        if ($sql==='DELETE FROM wp_crm_client_property WHERE id = 42 AND client_id = 12') return 1;
+        if ($sql==='UPDATE wp_crm_client_property SET client_id = 11 WHERE client_id = 12') return 1;
         if (str_starts_with($sql,'SELECT ID FROM')) return 2;
         if ($this->fail && str_starts_with($sql,'UPDATE wp_crm_activity')) return false;
         return str_contains($sql,'wp_crm_notes') ? 1 : 0;
@@ -88,10 +106,17 @@ catch (RuntimeException $e) {check_merge(str_contains($e->getMessage(),'allow-di
 peracrm_cli_merge_clients($args,$flags);
 check_merge($before===$meta && end($wpdb->queries)==='ROLLBACK', 'preview makes no changes');
 $flags['apply']=true;
+check_merge(!$wpdb->updates && !preg_grep('/^(DELETE|UPDATE)/',$wpdb->queries), 'preview plans overlaps without writes');
+$wpdb->keeper_note='different';
+try {peracrm_cli_merge_clients($args,$flags); throw new LogicException('Conflicting notes accepted');}
+catch (RuntimeException $e) {check_merge(str_contains($e->getMessage(),'conflict on notes') && !$wpdb->updates, 'conflicting details abort before writes');}
+$wpdb->keeper_note=null;
 $wpdb->fail=true;
 try {peracrm_cli_merge_clients($args,$flags); throw new LogicException('Failed write accepted');}
-catch (RuntimeException $e) {check_merge(end($wpdb->queries)==='ROLLBACK' && !isset($status[12]), 'write failure rolls back');}
+catch (RuntimeException $e) {check_merge(str_contains($e->getMessage(),'UPDATE wp_crm_activity') && end($wpdb->queries)==='ROLLBACK' && !isset($status[12]), 'write failure rolls back');}
 $wpdb->fail=false;
 peracrm_cli_merge_clients($args,$flags);
 check_merge(end($wpdb->queries)==='COMMIT' && $status[12]==='trash' && !isset($status[11]), 'only duplicate trashed');
 check_merge($meta[11]['_peracrm_email'][0]==='a@example.org' && $meta[11]['_peracrm_alternate_phone'][0]==='+905331234567', 'contact transfer');
+check_merge(end($wpdb->updates)===['wp_crm_client_property',['created_at'=>'2025-01-01','notes'=>'original','list_price'=>'0.00'],['id'=>41,'client_id'=>11]], 'preserve earlier date, notes and zero price');
+check_merge(in_array('UPDATE wp_crm_client_property SET client_id = 11 WHERE client_id = 12',$wpdb->queries,true), 'non-overlapping links transfer');

@@ -1,6 +1,43 @@
 <?php
 defined('ABSPATH') || exit;
 
+// Lock collisions using the same column comparisons as uniq_client_property_type.
+// Preview and apply share the plan. Never discard conflicting portfolio data.
+function peracrm_cli_property_merge_plan($keep, $source, $query)
+{
+    global $wpdb;
+    $table = peracrm_table('crm_client_property');
+    $query("SELECT s.*, k.id AS keeper_id FROM $table s
+            JOIN $table k ON k.property_id = s.property_id AND k.relation_type = s.relation_type
+            WHERE s.client_id = $source AND k.client_id = $keep FOR UPDATE");
+    $overlaps = $wpdb->last_result;
+    $plan = [];
+    foreach ($overlaps as $row) {
+        $id = (int) $row->keeper_id;
+        if ($query("SELECT * FROM $table WHERE id = $id AND client_id = $keep FOR UPDATE") !== 1) {
+            throw new RuntimeException("Cannot verify keeper property link $id.");
+        }
+        $target = $wpdb->last_result[0];
+        $changes = [];
+        foreach ((array) $row as $field => $value) {
+            if (in_array($field, ['id', 'keeper_id', 'client_id', 'property_id', 'relation_type'], true)
+                || $value === null || $value === '' || $value === $target->$field) {
+                continue;
+            }
+            if ($field === 'created_at') {
+                if ($value < $target->created_at) $changes[$field] = $value;
+            } elseif ($target->$field === null || $target->$field === '') {
+                $changes[$field] = $value;
+            } else {
+                throw new RuntimeException("Property $row->property_id links $id and $row->id conflict on $field. Review before merging.");
+            }
+        }
+        WP_CLI::log("Property $row->property_id ($row->relation_type): consolidate link $row->id into $id.");
+        $plan[] = [$id, (int) $row->id, $changes];
+    }
+    return $plan;
+}
+
 /**
  * Preview consolidation into the first client. Run on a backed-up, quiet CRM.
  *
@@ -42,7 +79,13 @@ function peracrm_cli_merge_clients($args, $flags)
     $query = static function ($sql) use ($wpdb) {
         $result = $wpdb->query($sql);
         if ($result === false) {
-            throw new RuntimeException('Database operation failed. Check table availability and duplicate property links.');
+            // Name the operation without logging SQL or private field values.
+            $operation = strtok($sql, ' ');
+            if (preg_match('/^(?:UPDATE|SELECT .*? FROM|DELETE FROM) ([a-zA-Z0-9_]+)/', $sql, $match)) {
+                $operation .= ' ' . $match[1];
+            }
+            $reason = str_contains($wpdb->last_error, 'Duplicate entry') ? ' (duplicate key)' : '';
+            throw new RuntimeException("Database operation failed: $operation$reason.");
         }
         return $result;
     };
@@ -90,6 +133,7 @@ function peracrm_cli_merge_clients($args, $flags)
             $counts[$suffix] = $query("SELECT $column FROM $table WHERE $column = $source FOR UPDATE");
             if ($counts[$suffix]) WP_CLI::log("$suffix: {$counts[$suffix]}");
         }
+        $plan = peracrm_cli_property_merge_plan($keep, $source, $query);
         WP_CLI::log('Only contacts and listed rows transfer. Keeper profile wins. Frozen campaign history stays unchanged.');
         if (count($phones) > 1 && !isset($flags['allow-different-phone'])) {
             throw new RuntimeException('Confirm both numbers before using --allow-different-phone.');
@@ -100,6 +144,16 @@ function peracrm_cli_merge_clients($args, $flags)
             return;
         }
         if (!EMPTY_TRASH_DAYS) throw new RuntimeException('WordPress Trash must be enabled.');
+        $links = peracrm_table('crm_client_property');
+        foreach ($plan as [$id, $duplicate, $changes]) {
+            if ($changes && $wpdb->update($links, $changes, ['id' => $id, 'client_id' => $keep]) !== 1) {
+                throw new RuntimeException("Could not consolidate property link $id.");
+            }
+            if ($query("DELETE FROM $links WHERE id = $duplicate AND client_id = $source") !== 1) {
+                throw new RuntimeException("Could not remove overlapping property link $duplicate.");
+            }
+            --$counts['crm_client_property'];
+        }
         foreach ($tables as $suffix => $column) {
             $table = peracrm_table($suffix);
             if ($query("UPDATE $table SET $column = $keep WHERE $column = $source") !== $counts[$suffix]) {
@@ -122,10 +176,10 @@ function peracrm_cli_merge_clients($args, $flags)
         }
         $query('COMMIT');
     } catch (Throwable $error) {
-        $wpdb->query('ROLLBACK');
+        $rolled_back = $wpdb->query('ROLLBACK') !== false;
         clean_post_cache($keep);
         clean_post_cache($source);
-        WP_CLI::error($error->getMessage());
+        WP_CLI::error($error->getMessage() . ($rolled_back ? ' Rollback issued.' : ' Rollback failed. Check the database before retrying.'));
     }
     clean_post_cache($keep);
     clean_post_cache($source);
