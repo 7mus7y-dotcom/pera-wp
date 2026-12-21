@@ -73,3 +73,7 @@ or
 
 This ensures the `.build` mtime changes so asset URLs refresh even if deploy tools preserve mtimes.
 
+## Operator training and maintenance
+
+- [Portal operator and AI training guide (Turkish)](docs/PORTAL-OPERATOR-GUIDE.md) — onboarding, inventory, floor plans, imports, pricing, and sales office procedures.
+- [Documentation maintenance instructions](AGENTS.md) — update affected guidance in staff-facing PRs; review the full guide monthly and after major releases. Refresh the shared training source after approved revisions.
