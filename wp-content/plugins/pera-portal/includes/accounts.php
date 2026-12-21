@@ -57,14 +57,27 @@ add_filter('register_post_type_args',static function ($args,$type) {
     return $args;
 },10,2);
 
-add_filter('login_redirect',static function ($redirect,$requested,$user) {
-    if (!($user instanceof WP_User) || user_can($user,'manage_options')) return $redirect;
-    if (array_intersect($user->roles,array_keys(pera_portal_team_roles())) &&
-        (!$requested || untrailingslashit($requested) === untrailingslashit(admin_url()))) {
-        return home_url('/portal/');
+function pera_portal_user_has_team_role($user)
+{
+    return $user instanceof WP_User && (bool) array_intersect($user->roles,array_keys(pera_portal_team_roles()));
+}
+
+function pera_portal_login_redirect($redirect,$requested,$user)
+{
+    if (!pera_portal_user_has_team_role($user) || user_can($user,'manage_options')) return $redirect;
+    $portal = home_url('/portal/');
+    if (!$requested || untrailingslashit($requested) === untrailingslashit(admin_url())) return $portal;
+    $target = wp_validate_redirect($requested,'');
+    if ($target === '') return $portal;
+    $path = wp_parse_url($target,PHP_URL_PATH);
+    $home_path = trailingslashit((string)wp_parse_url(home_url('/'),PHP_URL_PATH));
+    if (is_string($path) && strpos($path,$home_path) === 0) {
+        $relative = trim(substr($path,strlen($home_path)),'/');
+        if (preg_match('~^(?:[a-z]{2,3}(?:-[a-zA-Z]{2,8})*/)?(?:my-favourites|client-portal)$~i',$relative)) return $portal;
     }
     return $redirect;
-},20,3);
+}
+add_filter('login_redirect','pera_portal_login_redirect',20,3);
 
 function pera_portal_account_bar()
 {
