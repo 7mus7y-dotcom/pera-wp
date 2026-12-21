@@ -7,7 +7,10 @@ function pera_suite_dictionary()
     return [
         'Workspace'=>'Çalışma alanı','Insights'=>'Analiz','Administration'=>'Yönetim','Compact menu'=>'Dar menü','Print'=>'Yazdır','Dark mode'=>'Karanlık mod',
         'Team overview'=>'Ekip özeti','My day'=>'Günüm','Clients'=>'Müşteriler','Pipeline'=>'Satış süreci',
-        'Schedule'=>'Ajanda','Reports'=>'Raporlar','Inventory'=>'Stok','Buildings'=>'Bloklar','Calendar'=>'Takvim',
+        'Schedule'=>'Ajanda','Reports'=>'Raporlar','Inventory'=>'Stok','Buildings'=>'Bloklar','Developments'=>'Projeler',
+        'Unassigned buildings'=>'Atanmamış bloklar','No published developments yet.'=>'Henüz yayınlanmış proje yok.',
+        'No published buildings yet.'=>'Henüz yayınlanmış blok yok.','Open viewer →'=>'Görüntüleyiciyi aç →',
+        '1 building'=>'1 blok','{count} buildings'=>'{count} blok','Back to developments'=>'Projelere dön','Calendar'=>'Takvim',
         'Task rules'=>'Görev kuralları','Agencies'=>'Acenteler','Communications'=>'İletişim','Reception'=>'Resepsiyon',
         'Contracts'=>'Sözleşmeler','Performance'=>'Performans','Presentation'=>'Sunum','Setup'=>'Kurulum',
         'Manage stock'=>'Stok yönetimi','Payment plans'=>'Ödeme planları','Reservations'=>'Rezervasyonlar',

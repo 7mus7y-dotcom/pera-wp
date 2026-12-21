@@ -2,6 +2,12 @@
 
 Open **Portal → Manage stock** as a Portal Administrator or WordPress site administrator. The route is `/portal/?office=manage`. This is part of the plugin. It uses the existing building, floor and apartment records. The new development grouping does not provide tenant or company isolation.
 
+## Sales Office navigation
+
+Open **Sales office → Developments** (the existing `?office=buildings` link still works). Each published development has a card with its own published buildings. Choose a block and open the viewer. Inventory and Payment plans use the same development/building hierarchy. Unassigned buildings remain available until assigned in Manage stock. The viewer groups its building switcher by development and preserves cross-building comparisons. The last selection is remembered in the browser per Portal site and advisor; it is not an access grant.
+
+Development membership is organisational, not a separate access boundary. Existing Portal permissions and published-inventory visibility are unchanged. No migration is required.
+
 ## First setup
 
 1. Create a development. Use **Assign building** to group a previously unassigned building or create a building. Existing records stay in place.

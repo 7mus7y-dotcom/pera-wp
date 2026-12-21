@@ -103,9 +103,16 @@ if (function_exists('pera_portal_set_script_config')) {
     ]);
 }
 
-pera_office_header("buildings", get_the_title($building));
+$development_id = (int)get_post_meta($building_id,'_pera_development',true);
+$development = $development_id ? get_post($development_id) : null;
+$development_title = $development && $development->post_type==='pera_development' && $development->post_status==='publish'
+    ? wp_strip_all_tags(get_the_title($development)) : pera_suite_label('Unassigned buildings');
+pera_office_header("buildings", $development_title.' / '.get_the_title($building));
 ?>
 <main id="content" class="site-main pera-portal-building">
+    <nav aria-label="<?php echo esc_attr(pera_suite_label('Developments')); ?>">
+        <a href="<?php echo esc_url(add_query_arg('office','buildings',home_url('/portal/'))); ?>"><?php echo esc_html(pera_suite_label('Back to developments')); ?></a>
+    </nav>
     <?php
     $template_path = PERA_PORTAL_PATH . '/templates/portal-shell.php';
     if (file_exists($template_path)) {

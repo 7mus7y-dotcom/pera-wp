@@ -102,15 +102,49 @@
         dialog.onclose = ()=>dialog.remove();
         dialog.showModal();
     }
+    const label = text => cfg.labels?.[text] || text;
+    const developments = cfg.developments || [];
+    const inDevelopment = id => cfg.buildings.filter(b=>Number(b.development_id)===Number(id));
+    const preferenceKey = 'pera-portal:office-selection:'+cfg.home+':'+cfg.advisor;
+    function remembered() {
+        try { return JSON.parse(localStorage.getItem(preferenceKey)) || {}; }
+        catch (_) { return {}; }
+    }
+    function remember(project,id) {
+        try { localStorage.setItem(preferenceKey,JSON.stringify({project,id})); }
+        catch (_) { /* Navigation still works without storage. */ }
+    }
+    function preferredBuilding(project) {
+        const options = inDevelopment(project);
+        const old = remembered();
+        return options.find(b=>Number(old.project)===Number(project) && Number(b.id)===Number(old.id)) || options[0];
+    }
     function buildings() {
         const grid = box('po-grid');
-        for (const b of cfg.buildings) {
-            const card = link('',b.url,'po-card po-project');
-            card.append(el('small','Development'),el('h2',b.title),el('span','Open viewer →'));
+        for (const development of developments) {
+            const options = inDevelopment(development.id);
+            const count = options.length===1 ? label('1 building') : label('{count} buildings').replace('{count}',options.length);
+            const card = box('po-card po-development',el('h2',development.title),el('p',count));
+            if (options.length) {
+                const selected = preferredBuilding(development.id);
+                const picker = field(card,'Building','building',selected.id,'select',options.map(b=>[b.id,b.title]));
+                picker.disabled = options.length===1;
+                const open = link(label('Open viewer →'),selected.url,'pera-btn pera-btn--primary po-development-open');
+                picker.onchange = ()=>{
+                    const choice = options.find(b=>String(b.id)===picker.value);
+                    if (!choice) return;
+                    open.href=choice.url;
+                    remember(development.id,choice.id);
+                };
+                open.onclick = ()=>remember(development.id,picker.value);
+                card.append(open);
+            } else {
+                card.append(el('p',label('No published buildings yet.')));
+            }
             grid.append(card);
         }
         panel.append(grid);
-        if (!cfg.buildings.length) panel.append(el('p','No published buildings yet.'));
+        if (!developments.length) panel.append(el('p',label('No published developments yet.')));
     }
     function toggle(parent,label,checked) {
         const wrap=el('label','','pr-toggle');
@@ -264,13 +298,22 @@
         panel.append(stats,agenda,el('h2','Start a viewing'));
         buildings();
     }
-    let selected = cfg.buildings[0]?.id, query='', status='', serial=0;
+    const selectableDevelopments = developments.filter(d=>inDevelopment(d.id).length);
+    let project = selectableDevelopments.find(d=>Number(d.id)===Number(remembered().project))?.id ?? selectableDevelopments[0]?.id;
+    let selected = preferredBuilding(project)?.id, query='', status='', serial=0;
     function chooseBuilding() {
         if (!selected) { buildings(); return; }
         const head = box('po-row');
-        const select = field(head,'Building','building',selected,'select',cfg.buildings.map(b=>[b.id,b.title]));
-        select.onchange = ()=>{selected=select.value;render();};
-        head.append(link('Open viewer →',building(selected).url));
+        const projects = field(head,'Development','development',project,'select',selectableDevelopments.map(d=>[d.id,d.title]));
+        const select = field(head,'Building','building',selected,'select',inDevelopment(project).map(b=>[b.id,b.title]));
+        projects.onchange = ()=>{
+            project=Number(projects.value);
+            selected=preferredBuilding(project)?.id;
+            remember(project,selected);
+            render();
+        };
+        select.onchange = ()=>{selected=Number(select.value);remember(project,selected);render();};
+        head.append(link(label('Open viewer →'),building(selected).url));
         panel.append(head);
         return head;
     }

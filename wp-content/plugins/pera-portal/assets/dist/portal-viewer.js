@@ -426,6 +426,16 @@
         refreshComparison();
     }
 
+    function updateDevelopmentContext() {
+        const current = buildings.find(b=>Number(b.id)===Number(state.buildingId));
+        if (!current || !config.office_selection_key) return;
+        const heading = document.querySelector('.po-body[data-office="buildings"] .po-heading h1');
+        if (heading) heading.textContent = [current.development_title,current.title].filter(Boolean).join(' / ');
+        try {
+            localStorage.setItem(config.office_selection_key,JSON.stringify({project:current.development_id,id:current.id}));
+        } catch (_) { /* Navigation still works without storage. */ }
+    }
+
     async function switchBuilding(id, preferredFloor) {
         const ticket = ++switchTicket;
         buildingSelect.disabled = true;
@@ -441,6 +451,7 @@
             state.buildingId = id;
             state.floorId = Number(preferredFloor || floors[0].id);
             buildingSelect.value = String(id);
+            updateDevelopmentContext();
             const building = buildings.find(b => Number(b.id) === id);
             if (building?.url) {
                 const target = new URL(building.url, location.href);
@@ -478,7 +489,22 @@
     function setupComparison() {
         if (!jump || !compareContainer) return;
         root.querySelector('.pp-buildings').hidden = false;
-        for (const building of buildings) buildingSelect.add(new Option(building.title,building.id));
+        const groups = new Map();
+        for (const building of buildings) {
+            if (!building.development_title) {
+                buildingSelect.add(new Option(building.title,building.id));
+                continue;
+            }
+            const key = String(building.development_id);
+            if (!groups.has(key)) {
+                const group = document.createElement('optgroup');
+                group.label = building.development_title;
+                buildingSelect.append(group);
+                groups.set(key,group);
+            }
+            groups.get(key).append(new Option(building.title,building.id));
+        }
+        updateDevelopmentContext();
         buildingSelect.value = String(state.buildingId);
         buildingSelect.parentElement.hidden = !buildings.length || !state.buildingId || !buildingSelect.value;
         buildingSelect.onchange = () => switchBuilding(Number(buildingSelect.value));
