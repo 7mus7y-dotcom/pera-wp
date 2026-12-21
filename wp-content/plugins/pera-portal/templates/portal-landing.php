@@ -14,7 +14,7 @@ if (!isset($pages[$page])) {
 $buildings = [];
 if (pera_portal_current_user_can_access()) foreach (get_posts(['post_type'=>'pera_building','post_status'=>'publish','numberposts'=>-1,
     'orderby'=>'title','order'=>'ASC','suppress_filters'=>false]) as $building) {
-    if (!apply_filters('pera_portal_staff_building', true, $building->ID)) continue;
+    if (function_exists('apply_filters') && !apply_filters('pera_portal_staff_building', true, $building->ID)) continue;
     $buildings[] = ['id'=>$building->ID,'title'=>wp_strip_all_tags(get_the_title($building)),
         'url'=>home_url('/portal/building/'.$building->ID.'/')];
 }
