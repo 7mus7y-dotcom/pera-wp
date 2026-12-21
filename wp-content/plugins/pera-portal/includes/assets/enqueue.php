@@ -17,17 +17,17 @@ function pera_portal_set_script_config(array $config)
         pera_desk_assets();
         $config['reservations'] = true;
         $config['architecture'] = true;
-        $config['buildings'] = [];
+        $catalog = pera_office_catalog();
+        $titles = array_column($catalog['developments'],'title','id');
+        $config['buildings'] = $catalog['buildings'];
         $on_building_page = !is_admin() && get_query_var('pera_portal_page') === 'building';
-        foreach (get_posts([
-            'post_type' => 'pera_building', 'post_status' => 'publish', 'numberposts' => -1,
-            'orderby' => 'title', 'order' => 'ASC', 'suppress_filters' => false,
-        ]) as $building) {
-            $config['buildings'][] = [
-                'id' => (int) $building->ID,
-                'title' => wp_strip_all_tags(get_the_title($building)),
-                'url' => $on_building_page ? home_url('/portal/building/' . $building->ID . '/') : '',
-            ];
+        foreach ($config['buildings'] as &$building) {
+            $building['development_title'] = $titles[$building['development_id']] ?? '';
+            if (!$on_building_page) $building['url'] = '';
+        }
+        unset($building);
+        if ($on_building_page) {
+            $config['office_selection_key'] = 'pera-portal:office-selection:'.home_url('/portal/').':'.get_current_user_id();
         }
     }
     $GLOBALS['pera_portal_script_config'] = $config;

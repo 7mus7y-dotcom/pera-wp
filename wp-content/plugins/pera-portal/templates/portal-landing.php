@@ -11,12 +11,8 @@ if ($page==='home' && !isset($pages['home']) && $pages) $page=array_key_first($p
 if (!isset($pages[$page])) {
     wp_die('Access denied.', 'Portal', ['response'=>403]);
 }
-$buildings = [];
-if (pera_portal_current_user_can_access()) foreach (get_posts(['post_type'=>'pera_building','post_status'=>'publish','numberposts'=>-1,
-    'orderby'=>'title','order'=>'ASC','suppress_filters'=>false]) as $building) {
-    $buildings[] = ['id'=>$building->ID,'title'=>wp_strip_all_tags(get_the_title($building)),
-        'url'=>home_url('/portal/building/'.$building->ID.'/')];
-}
+$catalog = pera_office_catalog();
+$buildings = $catalog['buildings'];
 $desk = in_array($page,['clients','schedule','reports'],true);
 if ($desk) {
     pera_desk_assets();
@@ -30,7 +26,8 @@ if ($desk) {
     }
     wp_enqueue_script('pera-office',pera_portal_get_dist_asset_url($asset),$deps,pera_portal_get_asset_version($asset),true);
     wp_localize_script('pera-office','PeraOffice',[
-        'labels'=>pera_suite_dictionary(),'page'=>$page,'buildings'=>$buildings,'rest'=>rest_url(PERA_PORTAL_REST_NAMESPACE.'/'),
+        'labels'=>pera_suite_dictionary(),'page'=>$page,'buildings'=>$buildings,
+        'developments'=>$catalog['developments'],'advisor'=>get_current_user_id(),'rest'=>rest_url(PERA_PORTAL_REST_NAMESPACE.'/'),
         'icons'=>pera_portal_get_dist_asset_url('symbols.svg'),'nonce'=>wp_create_nonce('wp_rest'),'home'=>home_url('/portal/'),
         'inventory'=>pera_portal_inventory_access() ? add_query_arg('office','manage',home_url('/portal/')) : '',
         'roles'=>$page==='staff' ? array_map(static function ($r) {return $r[0];},pera_portal_team_roles()) : [],

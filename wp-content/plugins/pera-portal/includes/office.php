@@ -13,7 +13,7 @@ function pera_office_pages()
     if (!pera_portal_current_user_can_access()) return pera_suite_pages();
     $pages = [
         'home'=>pera_desk_manager() ? 'Team overview' : 'My day',
-        'clients'=>'Clients', 'schedule'=>'Schedule', 'buildings'=>'Buildings',
+        'clients'=>'Clients', 'schedule'=>'Schedule', 'buildings'=>'Developments',
         'inventory'=>'Inventory', 'reservations'=>'Reservations', 'reports'=>'Reports',
     ];
     $pages=array_slice($pages,0,2,true)+pera_suite_pages()+array_slice($pages,2,null,true);
@@ -28,6 +28,32 @@ function pera_office_pages()
     }
     if (pera_office_staff_access()) $pages['staff'] = 'Staff accounts';
     return $pages;
+}
+
+// Sales navigation uses the same parent metadata as Manage stock. This is
+// deliberately a read-only catalog, not the edit-capability inventory tree.
+function pera_office_catalog()
+{
+    $catalog = ['developments'=>[], 'buildings'=>[]];
+    if (!pera_portal_current_user_can_access()) return $catalog;
+    $query = ['post_status'=>'publish','numberposts'=>-1,'orderby'=>'title','order'=>'ASC','suppress_filters'=>false];
+    $developments = [];
+    foreach (get_posts(['post_type'=>'pera_development']+$query) as $post) {
+        $id = (int)$post->ID;
+        $developments[$id] = ['id'=>$id,'title'=>wp_strip_all_tags(get_the_title($post))];
+    }
+    foreach (get_posts(['post_type'=>'pera_building']+$query) as $post) {
+        $id = (int)$post->ID;
+        $parent = (int)get_post_meta($id,'_pera_development',true);
+        // Keep legacy buildings reachable, including orphaned assignments.
+        if (!isset($developments[$parent])) $parent = 0;
+        $catalog['buildings'][] = ['id'=>$id,'title'=>wp_strip_all_tags(get_the_title($post)),
+            'development_id'=>$parent,'url'=>home_url('/portal/building/'.$id.'/')];
+        if (!$parent) $unassigned = true;
+    }
+    if (!empty($unassigned)) $developments[0] = ['id'=>0,'title'=>pera_suite_label('Unassigned buildings')];
+    $catalog['developments'] = array_values($developments);
+    return $catalog;
 }
 
 function pera_office_brand()
