@@ -15,6 +15,6 @@ peracrm_campaign_public_page_start($withdrawn?"You're unsubscribed":($valid?'You
 <?php $selected_topics = peracrm_subscribers_public_topics($token); foreach (['news' => 'News', 'properties' => 'Property updates'] as $key => $label) : ?>
 <label><input type="checkbox" name="topics[]" value="<?php echo esc_attr($key); ?>" <?php checked(in_array($key, $selected_topics, true)); ?>><span><?php echo esc_html($label); ?></span></label>
 <?php endforeach; ?></fieldset>
-<p>Clear all choices to remove topic preferences. Saving topics does not subscribe you or undo a global unsubscribe.</p><button class="btn btn--ghost" type="submit">Save topic choices</button></form>
+<p>Clear all choices to remove topic preferences. Saving topics does not subscribe you or undo a global unsubscribe.</p><button class="btn btn--solid btn--blue" type="submit">Save topic choices</button></form>
 <?php else : ?><p>This link is unavailable. Please use the original preferences link.</p><?php endif; ?>
 <?php peracrm_campaign_public_page_end(); ?>
