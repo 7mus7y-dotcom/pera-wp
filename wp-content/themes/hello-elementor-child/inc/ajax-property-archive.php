@@ -224,6 +224,10 @@ if ( ! function_exists( 'pera_ajax_filter_properties_v2' ) ) {
 		$hide_sold = isset( $_POST['hide_sold'] )
 		  && ! is_array( $_POST['hide_sold'] )
 		  && '1' === (string) wp_unslash( $_POST['hide_sold'] );
+
+		$completion_timeframe = isset( $_POST['completion_timeframe'] ) && is_string( $_POST['completion_timeframe'] )
+		  ? pera_property_archive_normalize_completion_timeframe( wp_unslash( $_POST['completion_timeframe'] ) )
+		  : 'any';
         
         // Price range: allow empty/blank hidden inputs to mean "no filter"
         $min_price = 0;
@@ -348,6 +352,7 @@ if ( ! function_exists( 'pera_ajax_filter_properties_v2' ) ) {
         'qs_min'                   => $min_price > 0 ? (int) $min_price : 0,
         'qs_max'                   => $max_price > 0 ? (int) $max_price : 0,
 		'hide_sold'                => $hide_sold,
+		'completion_timeframe'     => $completion_timeframe,
         'sort'                     => $sort,
       );
 
@@ -485,6 +490,9 @@ if ( ! function_exists( 'pera_ajax_filter_properties_v2' ) ) {
         }
 		if ( $hide_sold ) {
 		  $add_args['hide_sold'] = '1';
+		}
+		if ( 'any' !== $completion_timeframe ) {
+		  $add_args['completion_timeframe'] = $completion_timeframe;
 		}
         if ( ! empty( $sort ) && $sort !== 'date_desc' ) {
           $add_args['sort'] = $sort;
