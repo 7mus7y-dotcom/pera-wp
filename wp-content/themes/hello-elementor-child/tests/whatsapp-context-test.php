@@ -22,8 +22,9 @@ $GLOBALS['wa_state'] = array();
 $GLOBALS['wa_options'] = array();
 function wa_expect( $condition, $label ) { if ( ! $condition ) { fwrite( STDERR, "FAIL {$label}\n" ); exit( 1 ); } }
 function wa_set( array $state ) {
-	$GLOBALS['wa_state'] = array_merge( array( 'kind' => 'fallback', 'id' => 0, 'title' => '', 'term_translation' => null, 'template' => '', 'slug' => '', 'taxonomy' => '', 'post_type' => '' ), $state );
+	$GLOBALS['wa_state'] = array_merge( array( 'kind' => 'fallback', 'id' => 0, 'title' => '', 'term_translation' => null, 'template' => '', 'slug' => '', 'taxonomy' => '', 'post_type' => '', 'portal_shortcode' => false ), $state );
 	$_SERVER['REQUEST_URI'] = $state['request'] ?? '/';
+	unset( $GLOBALS['pera_portal_is_page'] );
 }
 function wa_kind( $kind ) { return $GLOBALS['wa_state']['kind'] === $kind; }
 function is_singular( $type = '' ) { $singular = in_array( $GLOBALS['wa_state']['kind'], array( 'property', 'post', 'page', 'singular' ), true ); return $type ? $singular && $GLOBALS['wa_state']['post_type'] === $type : $singular; }
@@ -70,6 +71,9 @@ function esc_attr( $value ) { return htmlspecialchars( $value, ENT_QUOTES, 'UTF-
 function esc_html( $value ) { return htmlspecialchars( $value, ENT_QUOTES, 'UTF-8' ); }
 function get_stylesheet_directory_uri() { return 'https://example.test/theme'; }
 function is_user_logged_in() { return false; }
+function pera_portal_nocache_get_request_path() { return (string) parse_url( $_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH ); }
+function pera_portal_nocache_is_portal_path( $path ) { return 1 === preg_match( '#^/portal(?:/|$)#', (string) $path ); }
+function pera_portal_get_shortcode_probe( $force = false ) { return array( 'has_shortcode_matched' => ! empty( $GLOBALS['wa_state']['portal_shortcode'] ) ); }
 function add_action() {}
 
 $theme = dirname( __DIR__ );
@@ -139,6 +143,25 @@ $fallback = pera_get_whatsapp_context();
 wa_expect( false === strpos( $fallback['message_text'], '“”' ) && false !== strpos( $fallback['message_text'], '/nothing/' ), 'untitled fallback has clean punctuation and current URL' );
 
 wa_expect( 'https://wa.me/905347014444?text=Hello%20%26%20welcome' === pera_get_whatsapp_url( 'Hello & welcome' ), 'configured WhatsApp number and encoding remain unchanged' );
+
+wa_set( array( 'kind' => 'fallback', 'request' => '/portal/building/23/' ) );
+ob_start();
+pera_floating_whatsapp_button();
+$portal_route_button = ob_get_clean();
+wa_expect( '' === $portal_route_button, 'Portal rewrite routes do not render the theme WhatsApp button' );
+
+wa_set( array( 'kind' => 'page', 'post_type' => 'page', 'portal_shortcode' => true, 'request' => '/embedded-sales-suite/' ) );
+ob_start();
+pera_floating_whatsapp_button();
+$embedded_portal_button = ob_get_clean();
+wa_expect( '' === $embedded_portal_button, 'embedded Portal shortcode interfaces do not render the theme WhatsApp button' );
+
+wa_set( array( 'kind' => 'fallback', 'request' => '/another-portal-template/' ) );
+$GLOBALS['pera_portal_is_page'] = true;
+ob_start();
+pera_floating_whatsapp_button();
+$portal_template_button = ob_get_clean();
+wa_expect( '' === $portal_template_button, 'Portal template marker suppresses the theme WhatsApp button' );
 
 wa_set( array( 'kind' => 'post', 'post_type' => 'post', 'id' => 88, 'title' => 'Translated tooltip', 'request' => '/blog/article/' ) );
 ob_start();
