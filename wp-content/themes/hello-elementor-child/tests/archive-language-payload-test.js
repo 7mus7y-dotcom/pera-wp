@@ -53,7 +53,7 @@ function testProperty(lang) {
   const start = property.indexOf('  function buildPayload(paged) {');
   const end = property.indexOf('\n  // ---------------------------', start);
   let paginationClick;
-  const context = { URL, document: { addEventListener: (event, callback) => { paginationClick = callback; }, getElementById: () => null }, FormData: Payload, form: {}, peraMlLanguage: lang, peraMlNonce: 'property-nonce', draftSearchNonce: '',
+  const context = { URL, document: { addEventListener: (event, callback) => { paginationClick = callback; }, getElementById: () => null }, FormData: Payload, form: {}, completionTimeframeInput: { value: 'within_12_months' }, peraMlLanguage: lang, peraMlNonce: 'property-nonce', draftSearchNonce: '',
     renderPriceUi() {}, syncTaxCsvInputs() {}, getSelectedV2Bed: () => '2', getSelectedPropertyType: () => 'apartment',
     getSortValue: () => 'price_asc', hideSoldInput: { checked: false }, debugParam: '', window: { location: { origin: 'https://example.org', pathname: `/${lang}/property/page/2/` } } };
   vm.createContext(context);
@@ -76,6 +76,7 @@ function testProperty(lang) {
     assert.equal(body.get('paged'), String(page));
     assert.equal(body.get('archive_base'), `/${lang}/property/`);
     assert.equal(body.get('sort'), 'price_asc');
+    assert.equal(body.get('completion_timeframe'), 'within_12_months');
     assert.equal(body.get('v2_beds'), '2');
     assert.equal(body.get('property_type'), 'apartment');
     assert.equal(body.has('hide_sold'), false);

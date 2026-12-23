@@ -526,9 +526,7 @@ function peracrm_reminders_update_due_at(array $reminder, string $due_at, ?strin
     $reminder_id = (int) $reminder['id'];
     $updated_at = peracrm_now_mysql();
     $has_requested_task_type = null !== $task_type;
-    $task_type = $has_requested_task_type
-        ? sanitize_key($task_type)
-        : (string) ( $reminder['task_type'] ?? 'general_follow_up' );
+    $task_type = $has_requested_task_type ? sanitize_key($task_type) : null;
     if ($has_requested_task_type && !isset(peracrm_reminder_type_options()[$task_type])) {
         return false;
     }
@@ -536,24 +534,33 @@ function peracrm_reminders_update_due_at(array $reminder, string $due_at, ?strin
     if (peracrm_reminders_table_exists()) {
         global $wpdb;
 
-        $changes = ['due_at' => $due_at, 'task_type' => $task_type, 'updated_at' => $updated_at];
+        $changes = ['due_at' => $due_at, 'updated_at' => $updated_at];
+        if ($has_requested_task_type) {
+            $changes['task_type'] = $task_type;
+        }
         if ($due_at !== (string) $reminder['due_at'] && peracrm_push_reminders_has_due_sent_column()) {
             $changes['push_due_sent_at'] = null;
+        }
+
+        $where = [
+            'id' => $reminder_id,
+            'client_id' => $client_id,
+            'advisor_user_id' => (int) $reminder['advisor_user_id'],
+            'status' => $reminder['status'],
+            'due_at' => $reminder['due_at'],
+        ];
+        $where_formats = ['%d', '%d', '%d', '%s', '%s'];
+        if (array_key_exists('task_type', $reminder)) {
+            $where['task_type'] = $reminder['task_type'];
+            $where_formats[] = '%s';
         }
 
         return 1 === $wpdb->update(
             peracrm_table('crm_reminders'),
             $changes,
-            [
-                'id' => $reminder_id,
-                'client_id' => $client_id,
-                'advisor_user_id' => (int) $reminder['advisor_user_id'],
-                'status' => $reminder['status'],
-                'due_at' => $reminder['due_at'],
-                'task_type' => (string) ( $reminder['task_type'] ?? 'general_follow_up' ),
-            ],
+            $where,
             array_fill(0, count($changes), '%s'),
-            ['%d', '%d', '%d', '%s', '%s', '%s']
+            $where_formats
         );
     }
 
@@ -573,12 +580,15 @@ function peracrm_reminders_update_due_at(array $reminder, string $due_at, ?strin
         $status = peracrm_reminders_sanitize_status($row['status'] ?? '') ?: 'pending';
         if ($status !== $reminder['status'] || (string) ($row['due_at'] ?? '') !== $reminder['due_at']
             || (int) ($row['advisor_user_id'] ?? 0) !== (int) $reminder['advisor_user_id']
-            || (string) ( $row['task_type'] ?? 'general_follow_up' ) !== (string) ( $reminder['task_type'] ?? 'general_follow_up' )) {
+            || (array_key_exists('task_type', $reminder)
+                && ($row['task_type'] ?? null) !== $reminder['task_type'])) {
             return false;
         }
 
         $rows[$index]['due_at'] = $due_at;
-        $rows[$index]['task_type'] = $task_type;
+        if ($has_requested_task_type) {
+            $rows[$index]['task_type'] = $task_type;
+        }
         $rows[$index]['updated_at'] = $updated_at;
         return (bool) update_post_meta($client_id, $key, wp_slash($rows), $previous);
     }

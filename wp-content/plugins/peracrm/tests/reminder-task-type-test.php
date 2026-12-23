@@ -71,4 +71,37 @@ if ( peracrm_reminders_update_due_at( $saved, $saved['due_at'], 'unknown_type' )
 	exit( 1 );
 }
 
+foreach ( array(
+	'missing' => null,
+	'null' => null,
+	'empty' => '',
+	'legacy' => 'legacy_follow_up',
+) as $legacy_case => $legacy_type ) {
+	$legacy_reminder = array(
+		'id' => 30,
+		'client_id' => $client_id,
+		'advisor_user_id' => 8,
+		'due_at' => '2026-12-24 10:00:00',
+		'status' => 'pending',
+		'note' => 'Preserve legacy reminder',
+	);
+	if ( 'missing' !== $legacy_case ) {
+		$legacy_reminder['task_type'] = $legacy_type;
+	}
+	$GLOBALS['reminder_type_test_meta'][ $client_id ]['_peracrm_reminders_fallback'] = array( $legacy_reminder );
+
+	if ( ! peracrm_reminders_update_due_at( $legacy_reminder, '2026-12-25 11:30:00' ) ) {
+		fwrite( STDERR, "FAIL {$legacy_case} fallback reminder could not be rescheduled\n" );
+		exit( 1 );
+	}
+	$legacy_saved = $GLOBALS['reminder_type_test_meta'][ $client_id ]['_peracrm_reminders_fallback'][0];
+	if ( '2026-12-25 11:30:00' !== $legacy_saved['due_at']
+		|| 'Preserve legacy reminder' !== $legacy_saved['note']
+		|| array_key_exists( 'task_type', $legacy_saved ) !== ( 'missing' !== $legacy_case )
+		|| ( 'missing' !== $legacy_case && $legacy_type !== $legacy_saved['task_type'] ) ) {
+		fwrite( STDERR, "FAIL {$legacy_case} fallback reschedule changed legacy reminder data\n" );
+		exit( 1 );
+	}
+}
+
 echo "Reminder task type tests passed.\n";

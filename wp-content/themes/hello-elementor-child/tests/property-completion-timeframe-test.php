@@ -77,6 +77,15 @@ expect_completion( false !== strpos( $ajax, "\$add_args['completion_timeframe'] 
 expect_completion( false !== strpos( $ajax, '$facet_args = $args;' ), 'AJAX facet counts use the same filtered query' );
 expect_completion( false !== strpos( $ajax, '$found = (int) $q->found_posts;' ), 'result counts come from the filtered result query' );
 expect_completion( false !== strpos( $ajax, '\'has_more\'             => ( $paged < $total_pages )' ), 'load-more availability uses the filtered result count' );
-expect_completion( substr_count( $archive, 'pera_ml_ui( ' ) > 0, 'selector labels participate in multilingual UI translation' );
+foreach ( array(
+	'theme.template.archive_property.completion_timeframe',
+	'theme.template.archive_property.completion_any',
+	'theme.template.archive_property.completion_key_ready',
+	'theme.template.archive_property.completion_within_6_months',
+	'theme.template.archive_property.completion_within_12_months',
+	'theme.template.archive_property.completion_within_24_months',
+) as $translation_key ) {
+	expect_completion( false !== strpos( $archive, "'" . $translation_key . "'" ), 'multilingual key is literal and discoverable: ' . $translation_key );
+}
 
 echo "Property completion timeframe tests passed.\n";

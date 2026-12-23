@@ -144,7 +144,6 @@ if ( ! function_exists( 'pera_property_archive_filter_completion_date_where' ) )
 						{$meta_alias}.meta_value REGEXP '^[0-9]{8}$'
 						OR {$meta_alias}.meta_value REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
 					)
-					AND {$compact_value} REGEXP '^[0-9]{8}$'
 					AND {$year} BETWEEN 1000 AND 9999
 					AND {$month} BETWEEN 1 AND 12
 					AND {$day} BETWEEN 1 AND DAY(LAST_DAY({$month_first}))

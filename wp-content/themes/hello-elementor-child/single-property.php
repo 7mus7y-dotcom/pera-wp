@@ -642,7 +642,7 @@ $luxury_has_image = $luxury_preview && ( $hero_img_id || $hero_img_url );
 
     <div class="property-hero__pills">
       <?php if ( $is_draft ) : ?>
-        <span class="pill pill--red property-hero__draft-status"><?php echo esc_html( pera_ml_ui( 'Draft', 'theme.property_card.draft' ) ); ?></span>
+        <span class="pill pill--red property-hero__draft-status"><?php echo esc_html( pera_ml_ui( 'Draft', 'theme.template.single_property.draft' ) ); ?></span>
       <?php endif; ?>
 
       <?php if ( $is_sold_out ) : ?>

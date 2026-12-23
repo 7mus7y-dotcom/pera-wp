@@ -286,7 +286,7 @@ $render_reminder_date_editor = static function ( int $reminder_id, array $remind
     $due_at = (string) $reminder['due_at'];
     ?>
     <details>
-      <summary class="btn btn--ghost btn--blue"><?php esc_html_e( 'Edit task', 'peracrm' ); ?></summary>
+      <summary class="btn btn--ghost btn--blue crm-task-edit-trigger"><?php esc_html_e( 'Edit task', 'peracrm' ); ?></summary>
       <form class="crm-form-stack" method="post" action="<?php echo esc_url( home_url( '/wp-admin/admin-post.php' ) ); ?>">
         <?php wp_nonce_field( 'peracrm_update_reminder_due_at_' . $client_id . '_' . $reminder_id, '_wpnonce', false ); ?>
         <input type="hidden" name="action" value="peracrm_update_reminder_due_at" />

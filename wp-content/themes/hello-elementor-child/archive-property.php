@@ -1740,6 +1740,9 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
     fd.set('pera_ml_nonce', peraMlNonce);
     if (draftSearchNonce) fd.set('pera_draft_search_nonce', draftSearchNonce);
     fd.set('paged', String(paged));
+    if (completionTimeframeInput) {
+      fd.set('completion_timeframe', String(completionTimeframeInput.value || 'any'));
+    }
 
     const basePath = window.location.pathname
         .replace(/\/page\/\d+\/?$/, '/')

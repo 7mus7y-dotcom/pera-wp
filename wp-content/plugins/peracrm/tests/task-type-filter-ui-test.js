@@ -48,4 +48,12 @@ assert.match(client, /class="btn btn--solid btn--blue"\>\<\?php esc_html_e\( 'Ad
 assert.match(php, /class="btn btn--solid btn--blue crm-task-done-btn"/, 'task completion uses a solid CRM action');
 assert.match(css, /color:\s*var\(--pera-ui-action-text\)/, 'solid button text uses shared contrast tokens');
 assert.match(css, /color:\s*var\(--btn-color, var\(--pera-ui-link\)\)/, 'outlined secondary buttons use theme-aware link contrast');
+assert.match(css, /\.crm-page :is\(\.btn--solid,\.btn--ghost\)[\s\S]*?border:\s*1px solid var\(--btn-color, var\(--pera-ui-action\)\)/, 'ghost actions keep a visible shared-system outline');
+assert.match(css, /\.crm-page :is\(\.btn--solid,\.btn--ghost\):is\(:hover,:active,:focus-visible\)/, 'ghost actions have hover, active, and keyboard focus states');
+assert.match(css, /\.crm-page :is\(\.btn--solid,\.btn--ghost\):focus-visible[\s\S]*?outline:\s*3px solid var\(--pera-ui-focus\)/, 'keyboard focus uses the shared focus token');
+assert.match(identity, /--pera-ui-link:light-dark\([^,]+,#a8ccff\)/, 'ghost text contrast follows light/dark link tokens');
+assert.match(client, /<summary class="btn btn--ghost btn--blue crm-task-edit-trigger">/, 'Edit task retains a bordered secondary control');
+assert.match(css, /\.crm-page \.crm-task-edit-trigger::after[\s\S]*?border-right:[\s\S]*?border-bottom:/, 'Edit task disclosure has a visible chevron affordance');
+assert.match(css, /\.crm-page details\[open\] > \.crm-task-edit-trigger::after/, 'Edit task chevron indicates expanded state');
+assert.match(php, /<a class="btn btn--ghost[^>]*>.*?Open client/s, 'Open client remains an outlined navigation action');
 console.log('PASS shared Overview/Tasks task category filtering and compact pill UI.');
