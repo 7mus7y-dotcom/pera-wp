@@ -131,6 +131,18 @@ function pera_inventory_dispatch($request)
     if (!is_array($data)) throw new InvalidArgumentException('Missing data.');
     $op = $data['op'] ?? '';
     if ($op==='structure') return pera_inventory_structure($data);
+    if (in_array($op,['geometry_preview','geometry_save','geometry_existing'],true)) {
+        $building=absint($data['building_id']??0);
+        pera_inventory_require($building,'pera_building');
+        if ($op==='geometry_existing') {
+            $json=get_post_meta($building,'_pera_architecture',true);
+            if (!is_string($json) || $json==='') throw new InvalidArgumentException('No saved geometry found.');
+            return ['json'=>$json];
+        }
+        return $op==='geometry_preview'
+            ? pera_geometry_build_preview($building,$data['settings']??null)
+            : pera_geometry_save_preview($building,$data['settings']??null,$data['version']??null,$data['confirmed']??false);
+    }
     if ($op==='geometry') {
         $building = absint($data['building_id'] ?? 0);
         pera_inventory_require($building,'pera_building');
@@ -200,3 +212,4 @@ function pera_inventory_api($request)
         return pera_desk_error('Inventory unavailable. Refresh and check storage before retrying.',503);
     }
 }
+

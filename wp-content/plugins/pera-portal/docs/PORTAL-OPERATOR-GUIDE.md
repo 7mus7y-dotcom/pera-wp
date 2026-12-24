@@ -1,6 +1,6 @@
 # Pera Portal — Operatör ve Eğitim Rehberi
 
-**Sürüm:** 1.8 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 24 Aralık 2026  
+**Sürüm:** 1.9 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 24 Aralık 2026  
 **Hedef kullanıcı:** Hilal ve gelecekteki Pera Property satış ofisi çalışanları  
 **Portal:** https://www.peraproperty.com/portal/  
 **Kapsam:** Günlük kullanım, proje envanteri, kat planları, CSV dosyaları, fiyatlandırma ve satış ofisi iş akışları.
@@ -285,6 +285,11 @@ Her özelliği yalnızca mevcut sürümde görünür ve rolün tarafından izinl
 - Sözleşme kaydı hukuki imza veya banka mutabakatı yerine geçmez; muhasebe/yönetici onayı al.
 
 ### Mimari 3D ve sunum (ileri seviye)
+
+**Generate 3D model from floor plans — planlardan otomatik şematik model:** Manage stock ekranında proje ve binayı seç, ardından **Generate 3D model from floor plans** düğmesini aç. Mevcut SVG'lerdeki daire kodları ve Portal kayıt kimlikleri otomatik eşleştirilir. Varsayılan görünüm genişliği 20 m, kat yüksekliği 3,2 m'dir; bunlar ölçüm değildir. Gerekirse kat bazında genişliği, X ve derinlik kaymasını düzenle. **Generate preview** ile kat/daire kapsamını ve patlatılmış 3D önizlemeyi incele. Planı olmayan, boş, kat numarası belirsiz veya desteklenmeyen daire şekli bulunan katlar gerekçesiyle atlanır; veri uydurulmaz. Desteklenen çizimler: tek kapalı düz çizgili path, polygon ve basit rect (tek şekilli grup ve temel dönüşümler dahil). Eğrili veya birden çok dış hattı olan daireleri önce sadeleştir. Kat dış zarfı daire poligonlarının dışbükey zarfıdır; gerçek bina cephesi değildir.
+
+**Download JSON** ile taslağı al; mevcut model varsa **Download current JSON** ile önceden kaydet. **Save 3D model** için inceleme kutusunu işaretle. Kaydetmek mevcut modeli (varsa fotoğraf, tur, oda ve güneş verilerini de) değiştirir; 2D dosyaları ve stok kayıtlarını değiştirmez. Sonrasında satış ekranında 3D seçimin doğru daireyi açtığını doğrula. Kat planı değişirse model oluşturmayı tekrar çalıştır; otomatik olarak mevcut modeli değiştirmez. Önizlemeden sonra veriler değişmişse yeniden önizleme gerekir. Bu özellik kaynak kodda uygulanmıştır; canlı sürüm ve yetki doğrulaması gerekir.
+
 Ölçülü geometri için resmi dokümandaki JSON formatı gerekir: gerçek WP kat/daire ID'leri, metre cinsinden ortak koordinat sistemi, kat yüksekliği ve çevre/daire poligonları. CAD dosyasını doğrudan 3D model olarak yükleme. Ölçeksiz seçim SVG'lerinden oluşturulan modelde JSON kaynağı `source: schematic` olarak işaretlenir. Bu model yaklaşık şekil ve hizalama gösterir, ölçülü değildir; pusula ve güneş değerlendirmesi kullanılmaz. Daire ve kat kimliklerini CSV ile doğrula ve eksik kat/daireleri uydurma. Canlı kullanım için model ve 2D planı birlikte kontrol et. Doğrulanmamış örnek geometriyi gerçek bina, manzara veya güneş garantisi olarak sunma. 3D işini temel 2D/CSV süreci tamamlandıktan ve Mustafa onayladıktan sonra ele al.
 
 ## 12. Kalite kontrol listesi — her kat için
@@ -355,4 +360,5 @@ Bu sürüm mevcut Pera Portal GitHub dokümanları ve Arzu test dosyalarına gö
 - Arzu-Ground-Units.csv, Arzu-Ground-Portal-Test.svg ve Arzu-Ground-Pricing.csv — 21 Aralık 2026 test kaynakları.
 
 Portal yeni işlevler aldıkça rehber güncellenmeli; değişen ekranlar ve iş akışları ayrı ayrı doğrulanmalıdır. Operatör eğitim sohbeti yalnızca güncel onaylı dosyayı temel almalıdır.
+
 

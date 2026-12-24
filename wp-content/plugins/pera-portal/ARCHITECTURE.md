@@ -33,6 +33,10 @@ Use [site-example.json](assets/src/explorer/site-example.json) as a format examp
 - Optional photo_id identifies a WordPress image attachment for that specific view. Optional tour is a full HTTPS URL. Optional rooms is a list of objects with label, photo_id, x and y. Position x and y in percentages from the top-left of the unit's plan image. Image plans support hotspots. PDF plans use a room list. Links and images must correspond to the apartment being marketed.
 - This format takes measured plan data, not native DWG, Revit, IFC or GLB files. Export or convert design files before import. Use the building's actual floor and unit IDs after any migration.
 
+### Plan-derived generator
+
+Manage stock can generate a schematic model directly from local floor SVGs with matching published unit IDs, configurable illustrative width/height and per-floor translation. It supports polygons, unrounded rectangles and a single closed straight-line path with matrix/translate/scale/rotate transforms. The floor envelope is the convex hull of the unit shapes, not a measured exterior. Unsupported or incomplete floors are listed and omitted rather than invented. The preview is read-only until the operator reviews and commits it; a source/settings/current-geometry digest is checked again at save. The generator always uses `source: schematic` and no facade samples. Regenerate and review after plan changes. See INVENTORY.md for operator steps.
+
 ## Sunlight interpretation
 
 The indicator tests the midpoint of each designated façade at half the storey height. The daily estimate counts ten-minute intervals when at least one sample faces the sun without blockage by an imported volume. The clock shows solar time. The three day presets approximate the June solstice, March equinox and December solstice. The default seasonal names assume the northern hemisphere.
@@ -44,4 +48,5 @@ This is a direct sunlight estimate, not an interior daylight analysis. It exclud
 Use php tests/team-and-architecture.php for role and import fixtures. In assets/src/explorer, run sh build.sh to rebuild and node architecture.test.js for sunlight cases. Run python tests/architecture_browser.py with Chromium and Playwright for browser fixtures.
 
 On staging check the existing CRM bridge, a separate user in each role, direct inventory edit permissions, staff login, quote revocation, a real geometry import and media attachment permissions. Verify the 2D fallback and the alignment of the 3D model with the original survey.
+
 
