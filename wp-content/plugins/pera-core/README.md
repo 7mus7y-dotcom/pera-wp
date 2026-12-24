@@ -1,6 +1,6 @@
 # Pera Core 0.4 — access and portability audit
 
-Reviewed main at 16b0edd5 on 21 December 2026. This is a source review and a diagnostic plugin. Production roles, configuration overrides, network membership, redirects and active plugins require site verification. Core registers a dedicated read-only base role. Application grants and login routing apply only to dedicated staff accounts. Existing accounts are never automatically enrolled.
+Reviewed main at 16b0edd5 on 21 December 2026. This is a source review and a diagnostic plugin. Production roles, configuration overrides, network membership, redirects and active plugins require site verification. Core registers a dedicated read-only base role. Application grants and login routing apply only to dedicated staff accounts. Existing accounts are never automatically enrolled. Administrators can explicitly enroll eligible single-role staff through Manage; protected and specialist accounts remain unchanged.
 
 ## Run the inventory
 
@@ -30,11 +30,17 @@ Paths below are relative to wp-content/plugins unless specified.
 Publish matching versions of peracrm, pera-portal and pera-manage before activating pera-core. Core owns /login/ and /workspace/. Reserve these routes and bypass full-page caching on them, /manage/, /portal/ and /crm/. Retain the usual public client sign-in. For single-plugin installations update the relevant companion plugin before provisioning any dedicated staff accounts.
 
 1. Activate Core on staging. Existing administrators and customer accounts do not need migration. Confirm that Manage → Users & access is available only to a dashboard administrator.
-2. Create a disposable single-site staff user with a unique work email. On multisite assign the dedicated site role in WordPress first. Only accounts with the single Pera staff role can be managed. Never add direct capabilities or mix roles. Super administrators and the current operator are excluded.
+2. Open Manage → Users & access → Staff accounts. Use **Add user** to create a disposable single-site staff user with a unique work email (the underlying username is generated; staff can sign in with their email). Search by name, email or username and filter by account status. On multisite assign the dedicated site role in WordPress first. Administrators, the current operator, public accounts, mixed roles and direct capability grants are protected. Existing ordinary staff appear in the directory; eligible legacy staff can be explicitly enrolled with the same user ID.
 3. Load a template and adjust application, module and action checkboxes. Selected actions with both parents enabled are copied into the account. Saving a template never mutates existing accounts. Save each account separately. Reload after a stale-form warning.
 4. Account creation activates the selected grants. Send setup link separately for WordPress password setup. Verify delivery in a controlled mailbox. Email acceptance does not confirm delivery. Network-wide password reset and force logout require network administrator authority.
 5. Use /login/ and exercise password recovery, existing authentication extensions, direct links and /workspace/. One available application opens automatically. With more than one, staff can choose a preferred start page. Application links still require access to their destination.
 6. Test direct requests with a second non-admin account, a second building and an unassigned client. Verify legacy accounts, the client portal, mobile navigation, staff logins and role protection after signing out and back in. Test each plugin independently with a stock theme before moving sites.
+
+### Enrolling existing staff
+
+On a single-site installation, an administrator can enroll an account with exactly one of the employee, manager, Portal Employee, Portal Manager or Portal Administrator roles, provided there are no additional direct capability assignments or existing Pera staff permission records. Open the account, explicitly select permissions and acknowledge replacement of the previous role. This is not a one-to-one migration: broad legacy manager access, Portal-specific workflows and prior role-based capabilities may no longer be available. Record ownership remains linked to the same user ID. All sessions end on successful enrollment; the user signs in again using the existing credentials. Test the intended workflow on a staging copy with a disposable account before enrolling real staff. Public accounts, WordPress administrators, network users, reception/call centre/external agent/developer roles and mixed/custom grants cannot be enrolled here. A failed role verification requires an administrator to review the account before retrying.
+
+Managed accounts support display name updates. Work email and underlying username changes are intentionally outside this workflow to avoid accidental identity changes and shared-account effects. Password setup and resets use the existing WordPress email flow.
 
 ## Live controls and boundaries
 
