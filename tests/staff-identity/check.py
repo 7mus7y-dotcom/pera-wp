@@ -49,6 +49,11 @@ crm=login('crm')
 website=login('website')
 assert access(crm)==[2,True,False,False],access(crm)
 assert access(website)==[2,False,True,True],access(website)
+subprocess.run(['wp','plugin','deactivate','pera-identity'],check=True)
+assert access(crm)[0]==0 and access(website)[0]==0
+assert b'Sign in with Pera Identity' not in get('/login/',{})[2]
+assert b'wp-submit' in get('/login/',{})[2]
+subprocess.run(['wp','plugin','activate','pera-identity'],check=True)
 subprocess.run(['wp','pera-identity','unlink','2'],check=True)
 assert access(crm)[0]==0 and access(website)[0]==0
 print('WordPress staff SSO checks passed')

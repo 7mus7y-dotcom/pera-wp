@@ -57,3 +57,4 @@ jobs:
           trap 'kill $! || true' EXIT
           sleep 1
           python3 check.py
+          wp eval '$user=get_userdata(2); if(!user_can($user,"edit_crm_clients") || !user_can($user,"pera_access_manage_dashboard")) exit(1); echo "Local staff grants preserved.\n";'
