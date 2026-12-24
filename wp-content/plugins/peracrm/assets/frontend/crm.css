@@ -154,6 +154,26 @@ body.crm-route, .crm-page {
   outline: 3px solid var(--pera-ui-focus);
   outline-offset: 2px;
 }
+.crm-page .crm-task-edit-trigger {
+  list-style: none;
+}
+.crm-page .crm-task-edit-trigger::-webkit-details-marker { display: none; }
+.crm-page .crm-task-edit-trigger::marker { content: ''; }
+.crm-page .crm-task-edit-trigger::after {
+  content: '';
+  width: 0.45em;
+  height: 0.45em;
+  margin-inline-start: 0.35em;
+  margin-top: -0.2em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 160ms ease, margin 160ms ease;
+}
+.crm-page details[open] > .crm-task-edit-trigger::after {
+  margin-top: 0.2em;
+  transform: rotate(225deg);
+}
 .crm-page .btn--green, #crm-hero .btn--green { --btn-color: var(--pill-green); }
 .crm-page .btn--red, #crm-hero .btn--red { --btn-color: var(--pill-red); }
 .crm-page .btn--white, #crm-hero .btn--white { background: var(--pera-ui-paper); color: var(--pera-ui-accent); }

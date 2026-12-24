@@ -227,7 +227,7 @@ $render_overview_task_rows = static function ( array $tasks, string $empty_messa
 							<input type="hidden" name="peracrm_redirect" value="<?php echo esc_url( $crm_current_url ); ?>">
 							<input type="hidden" name="peracrm_context" value="frontend">
 							<?php wp_nonce_field( 'peracrm_update_reminder_status', 'peracrm_update_reminder_status_nonce' ); ?>
-							<button type="submit" class="btn btn--ghost btn--blue crm-task-done-btn"><?php echo esc_html__( 'Mark done', 'peracrm' ); ?></button>
+							<button type="submit" class="btn btn--solid btn--blue crm-task-done-btn"><?php echo esc_html__( 'Mark done', 'peracrm' ); ?></button>
 						</form>
 					<?php endif; ?>
 				</div>
@@ -337,7 +337,7 @@ peracrm_frontend_render_shell_header();
                   <input type="hidden" name="activity_id" value="<?php echo esc_attr( (string) $repeat_activity_id ); ?>" />
                   <input type="hidden" name="client_id" value="<?php echo esc_attr( (string) $repeat_client_id ); ?>" />
                   <?php wp_nonce_field( 'peracrm_repeat_enquiry_review_' . $repeat_activity_id ); ?>
-                  <button type="submit" class="btn btn--ghost btn--blue"><?php esc_html_e( 'Mark reviewed', 'peracrm' ); ?></button>
+                  <button type="submit" class="btn btn--solid btn--blue"><?php esc_html_e( 'Mark reviewed', 'peracrm' ); ?></button>
                 </form>
               </div>
             </li>
@@ -600,7 +600,7 @@ peracrm_frontend_render_shell_header();
 	            <p class="text-sm" data-crm-push-digest-result hidden></p>
 	          </div>
 	          <div class="crm-task-action crm-push-panel__actions crm-notifications-panel__actions">
-	            <button type="button" class="btn btn--ghost btn--blue crm-notifications-panel__button" data-crm-push-enable><?php echo esc_html__( 'Enable Push Notifications', 'peracrm' ); ?></button>
+	            <button type="button" class="btn btn--solid btn--blue crm-notifications-panel__button" data-crm-push-enable><?php echo esc_html__( 'Enable Push Notifications', 'peracrm' ); ?></button>
 	            <button type="button" class="btn btn--ghost btn--blue crm-notifications-panel__button" data-crm-push-disable disabled><?php echo esc_html__( 'Disable on this device', 'peracrm' ); ?></button>
 	            <button type="button" class="btn btn--ghost btn--blue crm-notifications-panel__button" data-crm-push-run-digest hidden><?php echo esc_html__( 'Run digest now', 'peracrm' ); ?></button>
 	            <button type="button" class="btn btn--ghost btn--blue crm-notifications-panel__button" data-crm-push-refresh-diagnostics hidden><?php echo esc_html__( 'Refresh diagnostics', 'peracrm' ); ?></button>
@@ -705,7 +705,7 @@ peracrm_frontend_render_shell_header();
                         <input type="hidden" name="peracrm_redirect" value="<?php echo esc_url( $tasks_page_url ); ?>">
                         <input type="hidden" name="peracrm_context" value="frontend">
                         <?php wp_nonce_field( 'peracrm_update_reminder_status', 'peracrm_update_reminder_status_nonce' ); ?>
-                        <button type="submit" class="btn btn--ghost btn--blue crm-task-done-btn crm-action-group__item crm-action-group__item--secondary"><?php echo esc_html__( 'Mark done', 'peracrm' ); ?></button>
+                        <button type="submit" class="btn btn--solid btn--blue crm-task-done-btn crm-action-group__item crm-action-group__item--secondary"><?php echo esc_html__( 'Mark done', 'peracrm' ); ?></button>
                       </form>
                       <?php endif; ?>
                     </div>
@@ -815,7 +815,7 @@ peracrm_frontend_render_shell_header();
                         <input type="hidden" name="peracrm_redirect" value="<?php echo esc_url( $tasks_page_url ); ?>">
                         <input type="hidden" name="peracrm_context" value="frontend">
                         <?php wp_nonce_field( 'peracrm_update_reminder_status', 'peracrm_update_reminder_status_nonce' ); ?>
-                        <button type="submit" class="btn btn--ghost btn--blue crm-task-done-btn"><?php echo esc_html__( 'Mark done', 'peracrm' ); ?></button>
+                        <button type="submit" class="btn btn--solid btn--blue crm-task-done-btn"><?php echo esc_html__( 'Mark done', 'peracrm' ); ?></button>
                       </form>
                       <?php else : ?>
                       <a class="btn btn--ghost btn--blue" href="<?php echo esc_url( (string) $task['client_url'] ); ?>"><?php echo esc_html__( 'Open client', 'peracrm' ); ?></a>

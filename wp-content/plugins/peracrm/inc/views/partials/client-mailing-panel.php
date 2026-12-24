@@ -39,7 +39,7 @@ catch (Throwable $error) { $mailing = ['status'=>'unavailable', 'email'=>'', 'su
       <input id="client-mailing-evidence-<?php echo (int)$client_id; ?>" name="evidence_ref" type="text" maxlength="191" required placeholder="<?php esc_attr_e('For example: the client’s WhatsApp reply agreeing to updates', 'peracrm'); ?>">
       <label><input type="checkbox" name="permission_confirmed" value="1" required> <?php esc_html_e('I have confirmed this client’s permission to receive Pera Property marketing emails.', 'peracrm'); ?></label>
       <p class="crm-section__description"><?php esc_html_e('Your confirmation and this reference will be recorded.', 'peracrm'); ?></p>
-      <button class="btn btn--ghost btn--blue" type="submit"><?php echo esc_html($mailing['status'] === 'missing' ? __('Add to mailing list', 'peracrm') : __('Confirm mailing permission', 'peracrm')); ?></button>
+      <button class="btn btn--solid btn--blue" type="submit"><?php echo esc_html($mailing['status'] === 'missing' ? __('Add to mailing list', 'peracrm') : __('Confirm mailing permission', 'peracrm')); ?></button>
     </form>
     <?php endif; ?>
   <?php endif; ?>

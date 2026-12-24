@@ -5,6 +5,10 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const php = fs.readFileSync(path.join(root, 'inc/views/pages/crm-overview.php'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'assets/frontend/crm.css'), 'utf8');
+const reminders = fs.readFileSync(path.join(root, 'inc/repositories/reminders.php'), 'utf8');
+const client = fs.readFileSync(path.join(root, 'inc/views/pages/crm-client.php'), 'utf8');
+const actions = fs.readFileSync(path.join(root, 'inc/admin/actions.php'), 'utf8');
+const clientView = fs.readFileSync(path.join(root, 'inc/frontend-data/crm-client-view.php'), 'utf8');
 const start = php.indexOf('$render_work_type_filters = static function');
 const end = php.indexOf('$new_leads',start);
 assert.ok(start >= 0 && end > start, 'shared filter helper present');
@@ -32,4 +36,24 @@ const identity = fs.readFileSync(path.join(root, 'vendor/pera-ui/assets/css/iden
 assert.match(identity, /--pera-ui-button-radius:\s*999px;/, 'shared pill radius');
 assert.match(css, /\.crm-page \.crm-work-type-filters \.crm-work-type-filter\s*\{[\s\S]*?border-radius:\s*var\(--pera-ui-button-radius\);[\s\S]*?font-size:\s*11px;/, 'compact CRM-sized pills');
 assert.match(css, /crm-work-type-filter:focus-visible/, 'keyboard focus visible');
+for (const [key, label] of [['appointment', 'Appointment'], ['property_tour', 'Property tour']]) {
+  const option = new RegExp("'" + key + "'\\s*=>\\s*__\\('" + label + "', 'peracrm'\\)", 'g');
+  assert.equal(Array.from(reminders.matchAll(option)).length, 2, key + ' has validation and a shared display label');
+}
+assert.match(client, /peracrm_reminder_type_options\(\).*?selected\( peracrm_reminder_normalize_type\(\s*\$reminder\['task_type'\]/s, 'task type editor retains the selected task');
+assert.match(actions, /isset\(peracrm_reminder_type_options\(\)\[\$task_type\]\)/, 'task type edits are validated before storage');
+assert.match(actions, /peracrm_reminders_update_due_at\(\$reminder, \$due_at, \$task_type\)/, 'reminder editing stores the type with the due date');
+assert.match(clientView, /peracrm_reminder_add\([\s\S]*?peracrm_task_type/, 'AJAX reminder creation accepts the selected task type');
+assert.match(client, /class="btn btn--solid btn--blue"\>\<\?php esc_html_e\( 'Add reminder'/, 'client task creation uses the solid CRM action variant');
+assert.match(php, /class="btn btn--solid btn--blue crm-task-done-btn"/, 'task completion uses a solid CRM action');
+assert.match(css, /color:\s*var\(--pera-ui-action-text\)/, 'solid button text uses shared contrast tokens');
+assert.match(css, /color:\s*var\(--btn-color, var\(--pera-ui-link\)\)/, 'outlined secondary buttons use theme-aware link contrast');
+assert.match(css, /\.crm-page :is\(\.btn--solid,\.btn--ghost\)[\s\S]*?border:\s*1px solid var\(--btn-color, var\(--pera-ui-action\)\)/, 'ghost actions keep a visible shared-system outline');
+assert.match(css, /\.crm-page :is\(\.btn--solid,\.btn--ghost\):is\(:hover,:active,:focus-visible\)/, 'ghost actions have hover, active, and keyboard focus states');
+assert.match(css, /\.crm-page :is\(\.btn--solid,\.btn--ghost\):focus-visible[\s\S]*?outline:\s*3px solid var\(--pera-ui-focus\)/, 'keyboard focus uses the shared focus token');
+assert.match(identity, /--pera-ui-link:light-dark\([^,]+,#a8ccff\)/, 'ghost text contrast follows light/dark link tokens');
+assert.match(client, /<summary class="btn btn--ghost btn--blue crm-task-edit-trigger">/, 'Edit task retains a bordered secondary control');
+assert.match(css, /\.crm-page \.crm-task-edit-trigger::after[\s\S]*?border-right:[\s\S]*?border-bottom:/, 'Edit task disclosure has a visible chevron affordance');
+assert.match(css, /\.crm-page details\[open\] > \.crm-task-edit-trigger::after/, 'Edit task chevron indicates expanded state');
+assert.match(php, /<a class="btn btn--ghost[^>]*>.*?Open client/s, 'Open client remains an outlined navigation action');
 console.log('PASS shared Overview/Tasks task category filtering and compact pill UI.');

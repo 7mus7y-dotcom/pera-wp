@@ -286,7 +286,7 @@ $render_reminder_date_editor = static function ( int $reminder_id, array $remind
     $due_at = (string) $reminder['due_at'];
     ?>
     <details>
-      <summary class="btn btn--ghost btn--blue"><?php esc_html_e( 'Change date', 'peracrm' ); ?></summary>
+      <summary class="btn btn--ghost btn--blue crm-task-edit-trigger"><?php esc_html_e( 'Edit task', 'peracrm' ); ?></summary>
       <form class="crm-form-stack" method="post" action="<?php echo esc_url( home_url( '/wp-admin/admin-post.php' ) ); ?>">
         <?php wp_nonce_field( 'peracrm_update_reminder_due_at_' . $client_id . '_' . $reminder_id, '_wpnonce', false ); ?>
         <input type="hidden" name="action" value="peracrm_update_reminder_due_at" />
@@ -300,7 +300,15 @@ $render_reminder_date_editor = static function ( int $reminder_id, array $remind
           <?php esc_html_e( 'Due time', 'peracrm' ); ?>
           <input type="time" name="peracrm_due_time" value="<?php echo esc_attr( substr( $due_at, 11, 5 ) ); ?>" required />
         </label>
-        <button type="submit" class="btn btn--solid btn--blue"><?php esc_html_e( 'Save date', 'peracrm' ); ?></button>
+        <label>
+          <?php esc_html_e( 'Task type', 'peracrm' ); ?>
+          <select name="peracrm_task_type">
+            <?php foreach ( peracrm_reminder_type_options() as $task_type_value => $task_type_label ) : ?>
+              <option value="<?php echo esc_attr( $task_type_value ); ?>" <?php selected( peracrm_reminder_normalize_type( $reminder['task_type'] ?? '' ), $task_type_value ); ?>><?php echo esc_html( $task_type_label ); ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <button type="submit" class="btn btn--solid btn--blue"><?php esc_html_e( 'Save changes', 'peracrm' ); ?></button>
       </form>
     </details>
     <?php
@@ -695,7 +703,7 @@ peracrm_frontend_render_shell_header();
                     <input type="hidden" name="action" value="peracrm_convert_to_client" />
                     <input type="hidden" name="peracrm_client_id" value="<?php echo esc_attr( (string) $client_id ); ?>" />
                     <input type="hidden" name="peracrm_redirect" value="<?php echo esc_url( $frontend_url ); ?>" />
-                    <button type="submit" class="btn btn--ghost btn--blue"><?php esc_html_e( 'Convert to client', 'peracrm' ); ?></button>
+                    <button type="submit" class="btn btn--solid btn--blue"><?php esc_html_e( 'Convert to client', 'peracrm' ); ?></button>
                   </form>
                   <?php endif; ?>
                 </div>
@@ -762,7 +770,7 @@ peracrm_frontend_render_shell_header();
                               <input type="hidden" name="peracrm_status" value="done" />
                               <input type="hidden" name="peracrm_context" value="frontend" />
                               <input type="hidden" name="peracrm_redirect" value="<?php echo esc_url( $frontend_url ); ?>" />
-                              <button type="submit" class="btn btn--ghost btn--blue"><?php esc_html_e( 'Mark done', 'peracrm' ); ?></button>
+                              <button type="submit" class="btn btn--solid btn--blue"><?php esc_html_e( 'Mark done', 'peracrm' ); ?></button>
                             </form>
                             <?php $render_reminder_date_editor( $reminder_id, $reminder_row ); ?>
                           </div>
@@ -810,7 +818,7 @@ peracrm_frontend_render_shell_header();
                               <input type="hidden" name="peracrm_status" value="done" />
                               <input type="hidden" name="peracrm_context" value="frontend" />
                               <input type="hidden" name="peracrm_redirect" value="<?php echo esc_url( $frontend_url ); ?>" />
-                              <button type="submit" class="btn btn--ghost btn--blue"><?php esc_html_e( 'Mark done', 'peracrm' ); ?></button>
+                              <button type="submit" class="btn btn--solid btn--blue"><?php esc_html_e( 'Mark done', 'peracrm' ); ?></button>
                             </form>
                             <?php $render_reminder_date_editor( $reminder_id, $reminder_row ); ?>
                           </div>
@@ -1089,7 +1097,7 @@ peracrm_frontend_render_shell_header();
                       </div>
                       <input type="hidden" name="relation_type" value="portfolio" />
                       <div class="crm-linked-workspace__toolbar crm-action-group">
-                        <button type="submit" class="btn btn--ghost btn--blue"><?php esc_html_e( 'Link property', 'peracrm' ); ?></button>
+                        <button type="submit" class="btn btn--solid btn--blue"><?php esc_html_e( 'Link property', 'peracrm' ); ?></button>
                       </div>
                     </form>
                   </div>
@@ -1099,7 +1107,7 @@ peracrm_frontend_render_shell_header();
                         <h5><?php echo esc_html( ucfirst( (string) $relation ) ); ?></h5>
                         <?php if ( 'portfolio' === (string) $relation && ! empty( $portfolio_items ) ) : ?>
                         <div class="crm-action-group" data-crm-portfolio-controls>
-                          <button type="button" class="btn btn--ghost btn--blue crm-portfolio-create-btn" data-crm-portfolio-open="crm-client-portfolio-dialog"><?php esc_html_e( 'Create portfolio', 'peracrm' ); ?></button>
+                          <button type="button" class="btn btn--solid btn--blue crm-portfolio-create-btn" data-crm-portfolio-open="crm-client-portfolio-dialog"><?php esc_html_e( 'Create portfolio', 'peracrm' ); ?></button>
                         </div>
                         <?php endif; ?>
                       </div>
@@ -1163,7 +1171,7 @@ peracrm_frontend_render_shell_header();
                       <p class="text-sm" data-crm-property-feedback><?php esc_html_e( 'Type at least 2 letters and choose a project.', 'peracrm' ); ?></p>
                     </div>
                     <div class="crm-linked-workspace__toolbar crm-action-group">
-                      <button type="submit" class="btn btn--ghost btn--blue"><?php esc_html_e( 'Add property', 'peracrm' ); ?></button>
+                      <button type="submit" class="btn btn--solid btn--blue"><?php esc_html_e( 'Add property', 'peracrm' ); ?></button>
                     </div>
                   </form>
                 </div>
@@ -1177,7 +1185,7 @@ peracrm_frontend_render_shell_header();
                     <button type="button" class="btn btn--ghost btn--blue crm-icon-btn" data-crm-theme-portfolio-copy aria-label="<?php esc_attr_e( 'Copy portfolio URL', 'peracrm' ); ?>" title="<?php esc_attr_e( 'Copy portfolio URL', 'peracrm' ); ?>">
                       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16 1H6a2 2 0 0 0-2 2v12h2V3h10V1Zm3 4H10a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Zm0 16H10V7h9v14Z"></path></svg>
                     </button>
-                    <button type="button" class="btn btn--ghost btn--blue" data-crm-theme-portfolio-create <?php echo '' === $theme_portfolio_url ? '' : 'hidden'; ?>><?php esc_html_e( 'Create portfolio', 'peracrm' ); ?></button>
+                    <button type="button" class="btn btn--solid btn--blue" data-crm-theme-portfolio-create <?php echo '' === $theme_portfolio_url ? '' : 'hidden'; ?>><?php esc_html_e( 'Create portfolio', 'peracrm' ); ?></button>
                     <button type="button" class="btn btn--ghost btn--blue" data-crm-theme-portfolio-refresh <?php echo '' !== $theme_portfolio_url ? '' : 'hidden'; ?>><?php esc_html_e( 'Update URL', 'peracrm' ); ?></button>
                   </div>
                   <small class="text-sm crm-linked-workspace__portfolio-meta" data-crm-theme-portfolio-updated><?php echo esc_html( '' !== $theme_portfolio_updated ? sprintf( __( 'Updated: %s', 'peracrm' ), $theme_portfolio_updated ) : '' ); ?></small>

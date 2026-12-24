@@ -61,6 +61,10 @@ function paginate_links( $args ) {
 function wp_unslash( $value ) {
 	return $value;
 }
+function sanitize_key( $value ) {
+	return preg_replace( '/[^a-z0-9_-]/', '', strtolower( (string) $value ) );
+}
+function add_filter() {}
 function sanitize_title( $value ) {
 	return strtolower( preg_replace( '/[^a-z0-9-]+/i', '-', trim( (string) $value ) ) );
 }

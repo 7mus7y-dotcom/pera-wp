@@ -80,6 +80,84 @@ if ( ! function_exists( 'pera_property_archive_ajax_can_search_drafts' ) ) {
 	}
 }
 
+if ( ! function_exists( 'pera_property_archive_normalize_completion_timeframe' ) ) {
+	function pera_property_archive_normalize_completion_timeframe( $timeframe ): string {
+		if ( ! is_string( $timeframe ) ) {
+			return 'any';
+		}
+
+		$timeframe = sanitize_key( $timeframe );
+		$allowed   = array( 'any', 'key_ready', 'within_6_months', 'within_12_months', 'within_24_months' );
+
+		return in_array( $timeframe, $allowed, true ) ? $timeframe : 'any';
+	}
+}
+
+if ( ! function_exists( 'pera_property_archive_completion_date_cutoff' ) ) {
+	function pera_property_archive_completion_date_cutoff( string $timeframe, ?DateTimeImmutable $today = null ): ?string {
+		$month_windows = array(
+			'key_ready'       => 0,
+			'within_6_months'  => 6,
+			'within_12_months' => 12,
+			'within_24_months' => 24,
+		);
+		if ( ! array_key_exists( $timeframe, $month_windows ) ) {
+			return null;
+		}
+
+		$today       = $today ? $today->setTime( 0, 0 ) : new DateTimeImmutable( 'today', wp_timezone() );
+		$month_start = $today->modify( 'first day of this month' )->modify( '+' . $month_windows[ $timeframe ] . ' months' );
+		$day         = min( (int) $today->format( 'j' ), (int) $month_start->format( 't' ) );
+
+		return $month_start
+			->setDate( (int) $month_start->format( 'Y' ), (int) $month_start->format( 'n' ), $day )
+			->format( 'Ymd' );
+	}
+}
+
+if ( ! function_exists( 'pera_property_archive_filter_completion_date_where' ) ) {
+	function pera_property_archive_filter_completion_date_where( string $where, $query ): string {
+		if ( ! $query instanceof WP_Query ) {
+			return $where;
+		}
+
+		$cutoff = $query->get( 'pera_completion_date_until' );
+		if ( ! is_string( $cutoff ) || ! preg_match( '/^\d{8}$/', $cutoff ) ) {
+			return $where;
+		}
+
+		global $wpdb;
+		$meta_alias     = 'pera_completion_date_meta';
+		$compact_value  = "REPLACE({$meta_alias}.meta_value, '-', '')";
+		$year           = "CAST(SUBSTRING({$compact_value}, 1, 4) AS UNSIGNED)";
+		$month          = "CAST(SUBSTRING({$compact_value}, 5, 2) AS UNSIGNED)";
+		$day            = "CAST(SUBSTRING({$compact_value}, 7, 2) AS UNSIGNED)";
+		$month_first    = "CONCAT(SUBSTRING({$compact_value}, 1, 4), '-', SUBSTRING({$compact_value}, 5, 2), '-01')";
+
+		$where .= $wpdb->prepare(
+			" AND EXISTS (
+				SELECT 1
+				FROM {$wpdb->postmeta} AS {$meta_alias}
+				WHERE {$meta_alias}.post_id = {$wpdb->posts}.ID
+					AND {$meta_alias}.meta_key = %s
+					AND (
+						{$meta_alias}.meta_value REGEXP '^[0-9]{8}$'
+						OR {$meta_alias}.meta_value REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+					)
+					AND {$year} BETWEEN 1000 AND 9999
+					AND {$month} BETWEEN 1 AND 12
+					AND {$day} BETWEEN 1 AND DAY(LAST_DAY({$month_first}))
+					AND {$compact_value} <= %s
+			)",
+			'completion_date',
+			$cutoff
+		);
+
+		return $where;
+	}
+}
+add_filter( 'posts_where', 'pera_property_archive_filter_completion_date_where', 10, 2 );
+
 if ( ! function_exists( 'pera_property_archive_build_args_from_context' ) ) {
 	function pera_property_archive_build_args_from_context( array $ctx, array $overrides = array() ): array {
 		$paged                       = $ctx['paged'] ?? null;
@@ -96,6 +174,7 @@ if ( ! function_exists( 'pera_property_archive_build_args_from_context' ) ) {
 		$qs_max                      = $ctx['qs_max'] ?? null;
 		$hide_sold                   = ! empty( $ctx['hide_sold'] );
 		$sort                        = isset($ctx['sort']) ? (string) $ctx['sort'] : 'date_desc';
+		$completion_timeframe        = pera_property_archive_normalize_completion_timeframe( $ctx['completion_timeframe'] ?? 'any' );
 
 		// Ensure these are defined (defensive)
 		if ( ! isset( $paged ) ) {
@@ -291,6 +370,11 @@ if ( ! function_exists( 'pera_property_archive_build_args_from_context' ) ) {
 
 		if ( ! empty( $meta_query ) ) {
 			$args['meta_query'] = array_merge( array( 'relation' => 'AND' ), $meta_query );
+		}
+
+		$completion_date_cutoff = pera_property_archive_completion_date_cutoff( $completion_timeframe );
+		if ( null !== $completion_date_cutoff ) {
+			$args['pera_completion_date_until'] = $completion_date_cutoff;
 		}
 
 		// ------------------------------------------------------------

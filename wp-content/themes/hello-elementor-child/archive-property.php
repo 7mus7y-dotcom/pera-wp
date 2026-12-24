@@ -152,6 +152,17 @@ $hide_sold = isset( $_GET['hide_sold'] )
   && ! is_array( $_GET['hide_sold'] )
   && '1' === (string) wp_unslash( $_GET['hide_sold'] );
 
+$current_completion_timeframe = isset( $_GET['completion_timeframe'] ) && is_string( $_GET['completion_timeframe'] )
+  ? pera_property_archive_normalize_completion_timeframe( wp_unslash( $_GET['completion_timeframe'] ) )
+  : 'any';
+$completion_timeframe_options = array(
+  'any'             => pera_ml_ui( 'Any completion date', 'theme.template.archive_property.completion_any' ),
+  'key_ready'       => pera_ml_ui( 'Key-ready', 'theme.template.archive_property.completion_key_ready' ),
+  'within_6_months'  => pera_ml_ui( 'Within 6 months', 'theme.template.archive_property.completion_within_6_months' ),
+  'within_12_months' => pera_ml_ui( 'Within 12 months', 'theme.template.archive_property.completion_within_12_months' ),
+  'within_24_months' => pera_ml_ui( 'Within 24 months', 'theme.template.archive_property.completion_within_24_months' ),
+);
+
 
 /* ------------------------------------------------------------
    3) GLOBAL PRICE BOUNDS (V2 meta range)
@@ -217,6 +228,7 @@ $ctx = array(
   'qs_min'                     => $qs_min,
   'qs_max'                     => $qs_max,
 	'hide_sold'                  => $hide_sold,
+  'completion_timeframe'       => $current_completion_timeframe,
   'sort'                       => $sort,
 );
 
@@ -940,7 +952,20 @@ if ( ! $is_filtered_search && ( $qo instanceof WP_Term ) && ! is_wp_error( $qo )
                             
                               </div>
                             </div>
-            
+
+                            <div class="filter-group">
+                              <label class="filter-group__label" for="completion-timeframe">
+                                <?php echo esc_html( pera_ml_ui( 'Completion timeframe', 'theme.template.archive_property.completion_timeframe' ) ); ?>
+                              </label>
+                              <div class="filter-select-wrap">
+                                <select id="completion-timeframe" name="completion_timeframe">
+                                  <?php foreach ( $completion_timeframe_options as $timeframe_value => $timeframe_label ) : ?>
+                                    <option value="<?php echo esc_attr( $timeframe_value ); ?>" <?php selected( $current_completion_timeframe, $timeframe_value ); ?>><?php echo esc_html( $timeframe_label ); ?></option>
+                                  <?php endforeach; ?>
+                                </select>
+                              </div>
+                            </div>
+
                         </div>
 
                     <!-- ===== SECOND ROW: LOCATION + TAGS ===== -->
@@ -1136,6 +1161,9 @@ if ( $current_keyword !== '' ) {
 }
 if ( $hide_sold ) {
   $add_args['hide_sold'] = '1';
+}
+if ( 'any' !== $current_completion_timeframe ) {
+  $add_args['completion_timeframe'] = $current_completion_timeframe;
 }
 
 // Sort (keep it in pagination so next/prev keep the same ordering)
@@ -1443,6 +1471,7 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
   const propertyTagsCsvInput = document.getElementById('property-tags-csv');
 	const hideSoldInput = document.getElementById('hide-sold-input');
   const keywordInput = form ? form.querySelector('input[name="s"]') : null;
+  const completionTimeframeInput = form ? form.querySelector('select[name="completion_timeframe"]') : null;
   const adminSearchForm = document.getElementById('property-admin-search-form');
   const adminSearchInput = document.getElementById('property-admin-search-input');
   const draftSearchNonce = <?php echo wp_json_encode( pera_property_archive_can_search_drafts() ? wp_create_nonce( 'pera_property_draft_search' ) : '' ); ?>;
@@ -1711,6 +1740,9 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
     fd.set('pera_ml_nonce', peraMlNonce);
     if (draftSearchNonce) fd.set('pera_draft_search_nonce', draftSearchNonce);
     fd.set('paged', String(paged));
+    if (completionTimeframeInput) {
+      fd.set('completion_timeframe', String(completionTimeframeInput.value || 'any'));
+    }
 
     const basePath = window.location.pathname
         .replace(/\/page\/\d+\/?$/, '/')
@@ -1783,6 +1815,9 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
           // Keyword
           const keywordVal = keywordInput ? String(keywordInput.value || '').trim() : '';
           if (keywordVal !== '') params.set('s', keywordVal);
+
+          const completionTimeframe = completionTimeframeInput ? String(completionTimeframeInput.value || 'any') : 'any';
+          if (completionTimeframe !== '' && completionTimeframe !== 'any') params.set('completion_timeframe', completionTimeframe);
 
 		  if (hideSoldInput && hideSoldInput.checked) params.set('hide_sold', '1');
         
@@ -2097,6 +2132,7 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
       if (sortInput) sortInput.value = DEFAULT_SORT;
 	  if (hideSoldInput) hideSoldInput.checked = false;
       if (keywordInput) keywordInput.value = '';
+      if (completionTimeframeInput) completionTimeframeInput.value = 'any';
       if (adminSearchInput) adminSearchInput.value = '';
       sortOptions.forEach(btn => {
         const isActive = String(btn.dataset.sort || '') === DEFAULT_SORT;
@@ -2168,6 +2204,11 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
 		runAjaxFilter(1, false);
 	  });
 	}
+	if (completionTimeframeInput) {
+	  completionTimeframeInput.addEventListener('change', function () {
+	    runAjaxFilter(1, false);
+	  });
+	}
 
   // Initial UI sync: if URL had price params, hidden inputs should be populated
   renderPriceUi();
@@ -2187,6 +2228,7 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
 	if (hideSoldInput) hideSoldInput.checked = params.get('hide_sold') === '1';
     if (keywordInput) keywordInput.value = params.get('s') || '';
     if (adminSearchInput) adminSearchInput.value = params.get('s') || '';
+	if (completionTimeframeInput) completionTimeframeInput.value = params.get('completion_timeframe') || 'any';
     priceTouched = minRaw !== null || maxRaw !== null;
     canonicalMinUsd = minRaw && /^\d+$/.test(minRaw) ? Math.max(GLOBAL_MIN_PRICE, Math.min(GLOBAL_MAX_PRICE, parseInt(minRaw, 10))) : (priceTouched ? GLOBAL_MIN_PRICE : null);
     canonicalMaxUsd = maxRaw && /^\d+$/.test(maxRaw) ? Math.max(GLOBAL_MIN_PRICE, Math.min(GLOBAL_MAX_PRICE, parseInt(maxRaw, 10))) : (priceTouched ? GLOBAL_MAX_PRICE : null);
@@ -2202,6 +2244,7 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
     (getSelectedV2Bed() !== '') ||
     (getSelectedPropertyType() !== '') ||
     (keywordVal !== '') ||
+    (completionTimeframeInput && completionTimeframeInput.value !== 'any') ||
     !!form.querySelector('input[type="checkbox"][data-tax-filter="district"]:checked') ||
     !!form.querySelector('input[type="checkbox"][data-tax-filter="property_tags"]:checked') ||
 	(hideSoldInput && hideSoldInput.checked) ||

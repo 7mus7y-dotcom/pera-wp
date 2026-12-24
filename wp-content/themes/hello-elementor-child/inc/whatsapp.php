@@ -234,6 +234,18 @@ if ( ! function_exists( 'pera_floating_whatsapp_button' ) ) {
 	function pera_floating_whatsapp_button() {
 		if ( isset( $GLOBALS['pagenow'] ) && 'wp-login.php' === $GLOBALS['pagenow'] ) return;
 		if ( function_exists( 'pera_is_standalone_auth_page' ) && pera_is_standalone_auth_page() ) return;
+		if ( ! empty( $GLOBALS['pera_portal_is_page'] ) ) return;
+
+		if ( function_exists( 'pera_portal_nocache_get_request_path' )
+			&& function_exists( 'pera_portal_nocache_is_portal_path' )
+			&& pera_portal_nocache_is_portal_path( pera_portal_nocache_get_request_path() ) ) {
+			return;
+		}
+
+		if ( function_exists( 'pera_portal_get_shortcode_probe' ) ) {
+			$portal_shortcode_probe = pera_portal_get_shortcode_probe( true );
+			if ( ! empty( $portal_shortcode_probe['has_shortcode_matched'] ) ) return;
+		}
 
 		$is_crm_route = function_exists( 'pera_is_crm_route' ) && pera_is_crm_route();
 		if ( $is_crm_route && is_user_logged_in() && function_exists( 'pera_crm_user_can_access' ) && pera_crm_user_can_access() ) {

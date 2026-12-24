@@ -1983,11 +1983,22 @@ function peracrm_handle_update_reminder_due_at()
             peracrm_admin_redirect_with_notice($redirect, 'reminder_failed');
         }
 
-        if ($due_at !== $reminder['due_at']) {
-            if (!peracrm_reminders_update_due_at($reminder, $due_at)) {
+        $task_type = isset($_POST['peracrm_task_type']) && is_string($_POST['peracrm_task_type'])
+            ? sanitize_key(wp_unslash($_POST['peracrm_task_type']))
+            : peracrm_reminder_normalize_type($reminder['task_type'] ?? '');
+        if (!isset(peracrm_reminder_type_options()[$task_type])) {
+            peracrm_admin_redirect_with_notice($redirect, 'reminder_failed');
+        }
+
+        $date_changed = $due_at !== $reminder['due_at'];
+        $type_changed = $task_type !== peracrm_reminder_normalize_type($reminder['task_type'] ?? '');
+        if ($date_changed || $type_changed) {
+            if (!peracrm_reminders_update_due_at($reminder, $due_at, $task_type)) {
                 peracrm_admin_redirect_with_notice($redirect, 'reminder_failed');
             }
+        }
 
+        if ($date_changed) {
             peracrm_log_event($client_id, 'reminder_rescheduled', [
                 'reminder_id' => $reminder_id,
                 'old_due_at' => $reminder['due_at'],
@@ -1995,10 +2006,19 @@ function peracrm_handle_update_reminder_due_at()
                 'actor_user_id' => $actor_id,
             ]);
         }
+        if ($type_changed) {
+            peracrm_log_event($client_id, 'reminder_task_type_changed', [
+                'reminder_id' => $reminder_id,
+                'old_task_type' => $reminder['task_type'] ?? 'general_follow_up',
+                'task_type' => $task_type,
+                'actor_user_id' => $actor_id,
+            ]);
+        }
 
         nocache_headers();
         $reminder_url = pera_crm_get_client_view_url($client_id) . '#crm-client-reminder-' . $reminder_id;
-        wp_safe_redirect(add_query_arg('peracrm_notice', 'reminder_rescheduled', $reminder_url), 303);
+        $notice = $type_changed ? 'reminder_updated' : 'reminder_rescheduled';
+        wp_safe_redirect(add_query_arg('peracrm_notice', $notice, $reminder_url), 303);
         exit;
     });
 }
