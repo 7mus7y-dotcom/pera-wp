@@ -7,6 +7,15 @@
     const names = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['en'],{type:'region'}) : null;
     const countries = entries.map(([iso,code])=>({iso,code,name:names?.of(iso)||iso})).sort((a,b)=>a.name.localeCompare(b.name));
     const codes = [...new Set(countries.map(c=>c.code))].sort((a,b)=>b.length-a.length);
+    function dialingLabel(code) {
+        const isos=entries.filter(([,dial])=>dial===code).map(([iso])=>iso);
+        // Keep the most familiar NANP abbreviations first; the remaining territories
+        // are still listed, and the country selector never guesses a country from +1.
+        if (code==='+1') {
+            return code+' '+['US','CA',...isos.filter(iso=>iso!=='US' && iso!=='CA')].join('/');
+        }
+        return code+' '+isos.join('/');
+    }
     const data = new WeakMap();
     const compact = value => String(value??'').trim().replace(/[\s().-]/g,'').replace(/^00/,'+');
     function attach(input) {
@@ -23,13 +32,27 @@
         country.className='pp-phone-code pera-input';
         country.setAttribute('aria-label','Country code');
         country.add(new Option('Code / +number',''));
-        for (const code of codes.filter(code=>countries.filter(c=>c.code===code).length>1)) {
-            country.add(new Option(code+' — shared code',code));
+        for (const c of countries) {
+            country.add(new Option(c.code+' '+c.iso+(c.name===c.iso?'':' — '+c.name),c.iso));
         }
-        for (const c of countries) country.add(new Option(c.code+' '+c.name,c.iso));
         input.before(wrap);
         wrap.append(country,input);
         let legacy='';
+        let ambiguousOption=null;
+        // Only show a combined dialing-prefix option when an existing or pasted
+        // international number is ambiguous. The normal list contains countries only.
+        function selectCountry(selection) {
+            const ambiguous=selection.startsWith('+');
+            if (ambiguousOption && ambiguousOption.value!==selection) {
+                ambiguousOption.remove();
+                ambiguousOption=null;
+            }
+            if (ambiguous && !ambiguousOption) {
+                ambiguousOption=new Option(dialingLabel(selection),selection);
+                country.add(ambiguousOption,1);
+            }
+            country.value=selection;
+        }
         function selectedCode() {
             return country.value.startsWith('+') ? country.value : countries.find(c=>c.iso===country.value)?.code || '';
         }
@@ -47,11 +70,12 @@
         function validate() {
             input.setCustomValidity(value()===null && !input.readOnly ? 'Select a country code and enter the number, or paste a complete international +number.' : '');
         }
-        function set(value) {
+        function set(value, preserveCountry=false) {
             const raw=compact(value);
             const code=codes.find(c=>raw.startsWith(c)&&raw.length>c.length);
             const matches=countries.filter(c=>c.code===code);
-            country.value=code ? (matches.length===1?matches[0].iso:code) : '';
+            const retained=preserveCountry && matches.some(c=>c.iso===country.value) ? country.value : '';
+            selectCountry(code ? (retained || (matches.length===1?matches[0].iso:code)) : '');
             input.value=code ? raw.slice(code.length) : String(value??'');
             legacy=!code && /^[0-9]+$/.test(raw) ? raw : '';
             validate();
@@ -61,10 +85,13 @@
             country.disabled=locked;
             validate();
         }
-        country.addEventListener('change',()=>{input.dispatchEvent(new Event('input',{bubbles:true}));});
+        country.addEventListener('change',()=>{
+            selectCountry(country.value);
+            input.dispatchEvent(new Event('input',{bubbles:true}));
+        });
         input.addEventListener('input',validate);
         input.addEventListener('blur',()=>{
-            if (compact(input.value).startsWith('+') && value()!==null) set(input.value);
+            if (compact(input.value).startsWith('+') && value()!==null) set(input.value,true);
         });
         input.form?.addEventListener('formdata',event=>{
             if (input.name && event.formData.has(input.name)) {
@@ -75,7 +102,7 @@
         function snapshot() {return {raw:input.value,country:country.value,legacy};}
         function restore(draft) {
             input.value=draft.raw;
-            country.value=draft.country;
+            selectCountry(draft.country);
             legacy=draft.legacy;
             validate();
         }
