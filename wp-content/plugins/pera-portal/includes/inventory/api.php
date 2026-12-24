@@ -29,7 +29,8 @@ function pera_inventory_tree()
         $tree[$type]=[];
         foreach (get_posts(['post_type'=>$type,'post_status'=>'publish','numberposts'=>-1,'orderby'=>'title','order'=>'ASC','suppress_filters'=>false]) as $post) {
             if ($parent && !current_user_can('edit_post',$post->ID)) continue;
-            $tree[$type][]=['id'=>$post->ID,'name'=>$post->post_title,'parent'=>$parent ? (int)get_post_meta($post->ID,$parent,true) : 0];
+            $tree[$type][]=['id'=>$post->ID,'name'=>$post->post_title,'parent'=>$parent ? (int)get_post_meta($post->ID,$parent,true) : 0] +
+                ($type==='pera_floor' ? ['can_delete'=>current_user_can('delete_post',$post->ID)] : []);
         }
     }
     return $tree;
@@ -40,6 +41,13 @@ function pera_inventory_structure($data)
     $kind = $data['kind'] ?? '';
     $parent = absint($data['parent'] ?? 0);
     $name = pera_portal_booking_text($data,'name',160);
+    if ($kind==='delete_floor') {
+        $id = absint($data['id'] ?? 0);
+        pera_inventory_require($id,'pera_floor');
+        pera_inventory_require($parent,'pera_building');
+        if (!current_user_can('delete_post',$id)) return pera_desk_error('Delete permission required.',403);
+        return pera_inventory_delete_floor($id,$parent);
+    }
     if ($kind==='rename') {
         $type = $data['record_type'] ?? '';
         if (!$name || !in_array($type,['development','building'],true)) throw new InvalidArgumentException('Enter a name and record type.');

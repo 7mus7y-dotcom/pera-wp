@@ -12,7 +12,7 @@ Development membership is organisational, not a separate access boundary. Existi
 
 1. Create a development. Use **Assign building** to group a previously unassigned building or create a building. Existing records stay in place.
 2. Create a floor with a numeric level. Zero and negative levels are supported.
-3. Create an apartment or download the CSV template, fill it in and import the file. Review all changes before applying. A successful save publishes records immediately. There is no delete operation here.
+3. Create an apartment or download the CSV template, fill it in and import the file. Review all changes before applying. A successful save publishes records immediately. Select an empty floor and choose **Delete floor** to move it to WordPress Trash after confirmation. All apartment records (including drafts and trashed units) block deletion; no apartments or media are deleted. An administrator can restore the floor before normal WordPress Trash retention expires.
 4. Upload a floor SVG whose element IDs match the apartment codes exactly. Use a viewBox, simple paths, polygons and text with direct fill and stroke attributes. The importer rebuilds the drawing with a restricted set of elements. It drops stylesheets, external references, images and scripts. Check **View drawing** and test selection in the viewer. An office drawing takes precedence over an existing floor attachment. The old attachment is retained. Replace the drawing after adding units.
 5. Add individual JPG, PNG or PDF apartment plans. For measured 3D data, choose **3D geometry** and upload the building JSON described in ARCHITECTURE.md. CSV exports include the WordPress floor and apartment IDs. A new geometry file replaces the active building model. Keep the source files separately.
 6. On the Inventory page, check the viewer, comparison and a new quote before sharing a development. Already issued quotes keep their saved snapshot.
@@ -34,3 +34,4 @@ Each import targets the selected floor. Use up to 500 data rows and 4 MB per fil
 ## Staging checks
 
 Run the CLI tests in tests/ and the Chromium tests with Playwright. The fixtures use mock WordPress calls and SQLite. On a staging copy, verify the role matrix, create a test development, round-trip an export, inspect the SVG, test plan uploads, and issue a quote. With two separate users, place a hold after a price preview and confirm the batch is rejected. Also test simultaneous submissions on MariaDB, check history and verify existing quote snapshots and ACF fields. Exclude authenticated Portal pages from page caching.
+

@@ -156,3 +156,44 @@ function pera_inventory_commit($floor,$rows)
         wp_cache_set_posts_last_changed();
     }
 }
+ 
+// Empty floors only. Use the same floor lock as apartment commits and keep the
+// post, metadata and media intact in Trash (never permanently delete here).
+function pera_inventory_delete_floor($floor,$building)
+{
+    global $wpdb;
+    if (!defined('EMPTY_TRASH_DAYS') || !EMPTY_TRASH_DAYS) {
+        throw new InvalidArgumentException('Trash is disabled. Enable WordPress Trash before deleting floors.');
+    }
+    if ($wpdb->query('START TRANSACTION')===false) throw new RuntimeException('Storage unavailable.');
+    try {
+        $locked = $wpdb->get_var($wpdb->prepare("SELECT ID FROM {$wpdb->posts} WHERE ID=%d AND post_type='pera_floor' AND post_status='publish' FOR UPDATE",$floor));
+        if (!$locked || $wpdb->last_error) throw new InvalidArgumentException('Floor unavailable. Refresh inventory.');
+        clean_post_cache($floor);
+        if ((int)get_post_meta($floor,'building',true)!==$building ||
+            !current_user_can('edit_post',$floor) || !current_user_can('delete_post',$floor) ||
+            get_post_type($building)!=='pera_building' || get_post_status($building)!=='publish' ||
+            !current_user_can('edit_post',$building)) {
+            throw new InvalidArgumentException('Floor or building unavailable.');
+        }
+        // Include drafts, private, trashed and other unit statuses, irrespective
+        // of visibility or the current user's permissions to see individual units.
+        $child = $wpdb->get_var($wpdb->prepare("SELECT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id=p.ID
+            WHERE p.post_type='pera_unit' AND m.meta_key='floor' AND m.meta_value=%s LIMIT 1 FOR UPDATE",(string)$floor));
+        if ($wpdb->last_error) throw new RuntimeException('Inventory unavailable.');
+        if ($child) throw new InvalidArgumentException('This floor still has apartments (including unpublished or trashed records). No floor was deleted.');
+        $name = get_the_title($floor);
+        $trashed = wp_trash_post($floor);
+        if (!$trashed || get_post_status($floor)!=='trash') throw new RuntimeException('Could not move floor to Trash.');
+        pera_inventory_log($building,'Delete floor',['id'=>$floor,'name'=>$name,'status'=>'publish'],['id'=>$floor,'name'=>$name,'status'=>'trash']);
+        if ($wpdb->query('COMMIT')===false) throw new RuntimeException('Could not commit floor deletion.');
+        return ['id'=>$floor,'deleted'=>true];
+    } catch (Throwable $e) {
+        $wpdb->query('ROLLBACK');
+        throw $e;
+    } finally {
+        clean_post_cache($floor);
+        wp_cache_delete($building,'post_meta');
+        wp_cache_set_posts_last_changed();
+    }
+}
