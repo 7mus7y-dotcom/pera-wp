@@ -28,10 +28,11 @@ final class Provider
         return compact('id','secret','issuer','callback','app');
     }
 
-    private static function json(string $url, array $form = []): array
+    private static function json(string $url, array $form = [], ?string $handle = null): array
     {
         $args = ['timeout'=>6,'redirection'=>0,'limit_response_size'=>65536,
             'headers'=>['Accept'=>'application/json'],'sslverify'=>true];
+        if ($handle !== null) $args['headers']['Authorization'] = 'Bearer '.$handle;
         $response = $form ? wp_safe_remote_post($url,$args+['body'=>$form]) : wp_safe_remote_get($url,$args);
         if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
             throw new \RuntimeException('Identity unavailable');
@@ -40,7 +41,7 @@ final class Provider
         return json_decode(wp_remote_retrieve_body($response),true,32,JSON_THROW_ON_ERROR);
     }
 
-    public static function subject(array $config, array $pending, string $code): string
+    public static function subject(array $config, array $pending, string $code): array
     {
         $issuer = $config['issuer'];
         $metadata = self::json($issuer.'/.well-known/openid-configuration');
@@ -71,6 +72,25 @@ final class Provider
             || !is_string($claims->sub ?? null) || !preg_match('/^[1-9][0-9]{0,19}$/D',$claims->sub)) {
             throw new \RuntimeException('Invalid identity');
         }
-        return $claims->sub;
+        $handle = $result['pera_session'] ?? null;
+        if (!is_string($handle) || !preg_match('/^[a-f0-9]{64}$/D',$handle)) {
+            throw new \RuntimeException('Missing Identity session');
+        }
+        return [$claims->sub, $handle];
+    }
+
+    public static function activeSubject(array $config, $handle): ?string
+    {
+        if (!is_string($handle) || !preg_match('/^[a-f0-9]{64}$/D',$handle)) return null;
+        try {
+            $data = self::json($config['issuer'].'/oauth/session-status',['client_id'=>$config['id']],$handle);
+            if (($data['active'] ?? null) === true && ($data['pera_application'] ?? null) === $config['app']
+                && is_string($data['sub'] ?? null) && preg_match('/^[1-9][0-9]{0,19}$/D',$data['sub'])) {
+                return $data['sub'];
+            }
+        } catch (\Throwable) {
+            // Deny this federated session if Identity cannot confirm access.
+        }
+        return null;
     }
 }

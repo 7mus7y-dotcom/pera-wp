@@ -29,13 +29,13 @@ No automatic email matching. Record ownership and employee restrictions stay in 
 
 Start signed out of WordPress. Choose the requested application on the Identity dashboard or /login/. CRM opens /crm/ and Website opens /manage/. A 15-minute WordPress session is limited to one module. Sign out of WordPress before switching. Verify both permitted and denied actions, including the other app's routes, API and workspace switcher, on the actual staging theme. Test expired, paused and unlinked staff, and confirm independent administrator and public logins. Test the real pair before production.
 
-Upstream removal blocks the next Identity login. Existing WordPress sessions are separate. For immediate removal pause the dedicated staff account in Core, remove its Identity grants and run the following command. Unlinking ends **all WordPress sessions** for that staff member.
+Removing the upstream grant blocks the next federated request and future Identity logins. Local WordPress sessions remain separate. For immediate removal pause the dedicated staff account in Core, remove its Identity grants and run the following command. Unlinking ends **all WordPress sessions** for that staff member.
 
 ```sh
 wp pera-identity unlink WORDPRESS_USER_ID
 ```
 
-Disable PERA_IDENTITY_ENABLED to reject federated sessions while keeping local sign-in. Keep the updated Core session gate installed. Unlink accounts and terminate sessions before rolling back Core. Do not assume central logout has ended a WordPress session.
+Disable PERA_IDENTITY_ENABLED to reject federated sessions while keeping local sign-in. Keep the updated Core session gate installed. Unlink accounts and terminate sessions before rolling back Core. Deploy Identity 3D first. The Core gate checks the linked subject and app via HTTPS POST /oauth/session-status on each federated request. A revoked, expired or unverifiable session loses its WordPress token. Existing pages stay open until another request. Check that the issuer forwards Authorization to PHP and exclude headers, response bodies and session metadata from logs. Local WordPress sessions remain separate.
 
 ## Tests and dependency
 
