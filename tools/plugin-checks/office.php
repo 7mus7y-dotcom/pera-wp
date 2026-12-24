@@ -23,6 +23,7 @@ wp_set_current_user($admin);
 // Exercise lookup against the real isolated Portal database and permission callbacks.
 $advisor = wp_insert_user(['user_login'=>'office-sample-advisor','user_pass'=>wp_generate_password(24),'role'=>'pera_portal_employee']);
 office_check(!is_wp_error($advisor), 'Create disposable advisor');
+global $wpdb;
 [$clients] = pera_desk_tables();
 foreach ([$admin,$advisor] as $owner) {
     office_check(1===$wpdb->insert($clients,[
