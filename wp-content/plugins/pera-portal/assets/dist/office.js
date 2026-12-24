@@ -45,6 +45,7 @@
         if (type==='number') { n.min='0'; n.step='0.01'; }
         wrap.append(n);
         parent.append(wrap);
+        if (type==='tel') window.PeraPortalPhone?.attach(n);
         return n;
     }
     const section = key => cfg.home+'?office='+key;

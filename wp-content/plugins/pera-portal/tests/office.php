@@ -119,6 +119,10 @@ function wp_enqueue_style($name,$path=null,$deps=[]) {
 }
 if (($argv[2]??'')==='shared') require dirname(__DIR__,2).'/pera-ui/pera-ui.php';
 function wp_enqueue_script($name,$path) {$GLOBALS['js'][]=$path;}
+function pera_portal_phone_assets() {
+    wp_enqueue_style('phone','/phone.css');
+    wp_enqueue_script('phone','/phone.js');
+}
 function wp_localize_script($name,$key,$data) {$GLOBALS['config'][$key]=$data;}
 function language_attributes() {}
 function bloginfo($what) {echo 'UTF-8';}

@@ -52,6 +52,7 @@
         el.value = value ?? '';
         wrap.append(el);
         parent.append(wrap);
+        if (type==='tel') window.PeraPortalPhone?.attach(el);
         return el;
     }
     async function api(params, write = false) {
@@ -196,7 +197,7 @@
             clearTimeout(wait);
             const ticket=++pending;
             hint.replaceChildren();
-            const phone=form.elements.phone.value, email=form.elements.email.value;
+            const phone=(window.PeraPortalPhone ? window.PeraPortalPhone.value(form.elements.phone) : form.elements.phone.value) || '', email=form.elements.email.value;
             if (!email.includes('@') && phone.replace(/\D/g,'').length<6) return;
             wait=setTimeout(async ()=>{
                 try {

@@ -197,7 +197,7 @@
         if (price === null) {
             return '—';
         }
-        return String(price) + ' ' + (unit.currency || '');
+        return money(price,unit.currency);
     }
 
     function getHeatMetric(unit) {
@@ -215,7 +215,7 @@
     const jump = root.querySelector('[data-jump]');
     const storageKey = config.shortlist_scope ? 'pera-portal:' + config.shortlist_scope + ':' + mode : null;
     const number = new Intl.NumberFormat('en-GB', {maximumFractionDigits:2});
-    const money = (value, currency) => Number.isFinite(value) ? number.format(value) + ' ' + currency : '—';
+    const money = (value, currency) => Number.isFinite(value) ? number.format(value) + (currency ? ' ' + currency : '') : '—';
     const unitKey = unit => String(unit.id);
     let refreshTicket = 0;
     let switchTicket = 0;
@@ -620,7 +620,7 @@
             lines.push('Price: ' + safeText(formatPrice(unit)));
 
             if (state.colorMode === 'price' && typeof unit.price_per_sqm === 'number') {
-                lines.push('Price per m²: ' + safeText(unit.price_per_sqm) + ' ' + safeText(unit.currency || '') + ' / m²');
+                lines.push('Price per m²: ' + money(unit.price_per_sqm,unit.currency) + ' / m²');
             }
         }
 
@@ -856,17 +856,99 @@
             + '<label>Advisor Note <textarea name="consultant_note" rows="2"></textarea></label>'
             + '<label>Client Name <input name="client_name" type="text"></label>'
             + '<label>Client Email <input name="client_email" type="email"></label>'
-            + '<label>Client Phone <input name="client_phone" type="text"></label>'
+            + '<label>Client Phone <input name="client_phone" type="tel"></label>'
             + '<button type="submit" class="button-like">Create Client Quote</button>';
 
-        const quoteClient = deskClient;
-        if (quoteClient) {
-            form.elements.client_name.value = quoteClient.name;
-            form.elements.client_name.readOnly = true;
-            for (const name of ['client_email','client_phone']) form.elements[name].closest('label').remove();
-            const hint = document.createElement('small');
-            hint.textContent = 'The client name will appear on the shared quote. Desk contact details stay private.';
-            form.elements.client_name.after(hint);
+        let quoteClient = deskClient;
+        const nameInput = form.elements.client_name;
+        const emailInput = form.elements.client_email;
+        const phoneInput = form.elements.client_phone;
+        const phoneField = window.PeraPortalPhone?.attach(phoneInput);
+        const privacy = document.createElement('small');
+        privacy.className = 'pp-quote-client-note';
+        privacy.hidden = true;
+        privacy.textContent = 'The client name will appear on the shared quote. Desk contact details stay private.';
+        phoneInput.closest('label').after(privacy);
+        const manual = {name:'',email:'',phone:'',phoneState:null};
+        function showClient(client) {
+            if (!quoteClient && client) {
+                manual.name=nameInput.value;
+                manual.email=emailInput.value;
+                manual.phone=phoneInput.value;
+                manual.phoneState=phoneField?.snapshot() ?? null;
+            }
+            quoteClient=client;
+            nameInput.value=client?.name ?? manual.name;
+            emailInput.value=client?.email ?? manual.email;
+            const phone=client?.phone ?? manual.phone;
+            if (phoneField) {
+                if (!client && manual.phoneState) phoneField.restore(manual.phoneState);
+                else phoneField.set(phone);
+                phoneField.lock(Boolean(client));
+            } else {phoneInput.value=phone;phoneInput.readOnly=Boolean(client);}
+            nameInput.readOnly=emailInput.readOnly=Boolean(client);
+            privacy.hidden=!client;
+        }
+        if (quoteClient) showClient(quoteClient);
+        if (config.quote_client_lookup && !deskClient) {
+            const lookup=document.createElement('div');
+            lookup.className='pp-quote-lookup';
+            const label=document.createElement('label');
+            label.textContent='Find existing client';
+            const input=document.createElement('input');
+            input.type='search';
+            input.placeholder='Name, email, phone or client ID';
+            input.maxLength=150;
+            input.autocomplete='off';
+            label.append(input);
+            const status=document.createElement('small');
+            status.setAttribute('role','status');
+            const matches=document.createElement('div');
+            matches.className='pp-quote-matches';
+            const clear=document.createElement('button');
+            clear.type='button';
+            clear.textContent='Use manual client details';
+            clear.hidden=true;
+            lookup.append(label,status,matches,clear);
+            nameInput.closest('label').before(lookup);
+            let timer,controller,ticket=0;
+            function stop() {clearTimeout(timer);controller?.abort();ticket++;matches.replaceChildren();}
+            clear.onclick=()=>{stop();showClient(null);input.value='';status.textContent='';clear.hidden=true;input.focus();};
+            input.addEventListener('keydown',event=>{if(event.key==='Enter')event.preventDefault();});
+            input.addEventListener('input',()=>{
+                stop();
+                const term=input.value.trim();
+                status.textContent=term.length<2?'Enter at least two characters.':'Searching…';
+                if (term.length<2) return;
+                const active=ticket;
+                timer=setTimeout(async ()=>{
+                    controller=new AbortController();
+                    const signal=controller.signal;
+                    try {
+                        const response=await fetch(restBase+'clients?'+new URLSearchParams({lookup:'quote',q:term}),{headers,credentials:'same-origin',cache:'no-store',signal});
+                        if (!response.ok) throw Error(response.status===403?'Client search is not available for your account.':'Client search unavailable. Try again.');
+                        const data=await response.json();
+                        if (signal.aborted || active!==ticket || !form.isConnected) return;
+                        const rows=Array.isArray(data.rows)?data.rows:[];
+                        status.textContent=rows.length?'Choose a client.':'No matching clients. You can enter details manually.';
+                        for (const client of rows) {
+                            const button=document.createElement('button');
+                            button.type='button';
+                            button.textContent=[client.name+' #'+client.id,client.email,client.phone].filter(Boolean).join(' · ');
+                            button.onclick=()=>{
+                                stop();
+                                showClient(client);
+                                input.value=client.name;
+                                status.textContent='Linked to '+client.name+' #'+client.id;
+                                clear.hidden=false;
+                            };
+                            matches.append(button);
+                        }
+                    } catch(error) {
+                        if (!signal.aborted && active===ticket && form.isConnected) status.textContent=error.message;
+                    }
+                },250);
+            });
         }
         const priceInput = form.querySelector('input[name="quoted_price"]');
         const currencyInput = form.querySelector('input[name="currency"]');
@@ -887,7 +969,7 @@
             }
             result.textContent = '';
             panel.querySelector('[data-log-plan]')?.remove();
-            if (quoteClient && deskHost?.recordPlan) {
+            if (deskClient && quoteClient && deskHost?.recordPlan) {
                 const log = bookingText('button','Log discussion for ' + quoteClient.name);
                 log.type = 'button';
                 log.dataset.logPlan = '';
@@ -946,6 +1028,8 @@
         form.addEventListener('submit', async function (event) {
             event.preventDefault();
             if (submit.disabled || submitting) return;
+            const phone = quoteClient ? '' : (phoneField ? phoneField.value() : phoneInput.value);
+            if (phone === null) {phoneInput.reportValidity();return;}
             submitting = true;
             submit.disabled = true;
             panel.inert = true;
@@ -961,8 +1045,8 @@
                 expires_at: String(fd.get('expires_at') || ''),
                 consultant_note: String(fd.get('consultant_note') || ''),
                 client_name: String(fd.get('client_name') || ''),
-                client_email: String(fd.get('client_email') || ''),
-                client_phone: String(fd.get('client_phone') || ''),
+                client_email: quoteClient ? '' : String(fd.get('client_email') || ''),
+                client_phone: phone,
                 source_context: 'portal',
             };
 
@@ -1265,7 +1349,7 @@
         const netValue = unit && unit.net_size != null ? unit.net_size : '-';
         const grossValue = unit && unit.gross_size != null ? unit.gross_size : '-';
         const statusValue = unit && unit.status ? unit.status : '-';
-        const priceValue = (unit && unit.price != null ? unit.price : '-') + ' ' + safeText(unit && unit.currency ? unit.currency : '');
+        const priceValue = formatPrice(unit);
 
         const summary = document.createElement('div');
         summary.className = 'pera-portal-unit-card__summary';

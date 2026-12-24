@@ -243,9 +243,11 @@ body.po-workspace.pera-portal-page .page-header {
     padding-top: 10px;
 }
 
-.pera-portal-unit-card__price p {
+#pera-portal-root .pera-portal-unit-card__price p {
     margin: 0;
+    color: var(--portal-text-muted);
 }
+#pera-portal-root .pera-portal-unit-card__price .pera-portal-unit-card__price-value {color:var(--portal-text)}
 
 .pera-portal-unit-card__price-value {
     margin-top: 2px !important;
@@ -1024,6 +1026,7 @@ body.po-workspace.pera-portal-page .page-header {
 }
 
 .pera-portal-quote-form input,
+.pera-portal-quote-form select,
 .pera-portal-quote-form textarea {
     border: 1px solid var(--portal-border);
     border-radius: 8px;
@@ -1032,6 +1035,11 @@ body.po-workspace.pera-portal-page .page-header {
     color: var(--portal-text);
 }
 
+#pera-portal-root .pp-quote-lookup {display:grid;gap:6px;min-width:0}
+#pera-portal-root .pp-quote-lookup small,#pera-portal-root .pp-quote-client-note {color:var(--portal-text-muted);overflow-wrap:anywhere}
+#pera-portal-root .pp-quote-matches {display:grid;gap:4px;min-width:0}
+#pera-portal-root .pp-quote-lookup button {text-align:left;white-space:normal;overflow-wrap:anywhere;border:1px solid var(--portal-border);border-radius:8px;padding:8px;color:var(--portal-text);background:var(--portal-surface)}
+#pera-portal-root .pp-quote-lookup button:hover {background:var(--portal-surface-2)}
 .pera-portal-quote-form .button-like,
 .pera-portal-quote-result [data-copy-quote="1"] {
     appearance: none;

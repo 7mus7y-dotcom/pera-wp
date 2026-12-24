@@ -25,6 +25,7 @@ def handle(route):
             if op=='check':
                 return route.fulfill(json={'matches':[{'id':23,'name':'Existing'}] if data.get('email')=='existing@example.test' else []})
             if op=='create':
+                assert data['phone']=='+905551111111'
                 client['details']={k:data[k] for k in ['language','layout','budget_max','currency']}
                 client['enquiries']=[dict(id=3,received=1800000000,seen=0,payload=dict(source='Web',message=data['message']))]
                 client.update(data)
@@ -71,7 +72,8 @@ with sync_playwright() as pw:
         click('Sales desk')
         click('New lead')
         dialog.locator('[name=name]').fill('Ada')
-        dialog.locator('[name=phone]').fill('+905551111111')
+        dialog.get_by_label('Country code',exact=True).select_option('TR')
+        dialog.locator('[name=phone]').fill('5551111111')
         dialog.locator('[name=email]').fill('existing@example.test')
         expect(dialog.get_by_role('button',name='Open Existing #23')).to_be_visible()
         dialog.locator('[name=email]').fill('ada@example.test')
