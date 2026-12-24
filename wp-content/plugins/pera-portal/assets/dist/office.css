@@ -278,3 +278,22 @@
 #po-panel .po-development p {margin:0;color:var(--po-muted)}
 #po-panel .po-development label {flex:none}
 #po-panel .po-development-open {align-self:flex-start;margin-top:auto}
+
+
+/* Plan-derived geometry preview; all colours inherit the office appearance. */
+#po-panel .pi-geo-adjustments {margin:12px 0}
+#po-panel .pi-geo-adjustments summary {cursor:pointer;font-weight:700;color:var(--po-link)}
+#po-panel .pi-geo-floor {display:grid;gap:5px;padding:10px 0;border-bottom:1px solid var(--po-line)}
+#po-panel .pi-geo-coverage {max-height:220px;overflow:auto;margin:8px 0 14px}
+#po-panel .pi-geo-warning {color:var(--po-negative);font-weight:600}
+#po-panel .pi-geo-diagram {background:var(--po-shell);border:1px solid var(--po-line);border-radius:12px;padding:10px;max-width:100%;overflow:hidden}
+#po-panel .pi-geo-diagram svg {display:block;width:100%;height:auto;max-height:430px}
+#po-panel .pi-geo-diagram polygon {stroke:var(--po-link);stroke-width:.065;stroke-linejoin:round}
+#po-panel .pi-geo-slab {fill:var(--po-tint);fill-opacity:.85}
+#po-panel .pi-geo-slab-side {fill:var(--po-muted);fill-opacity:.65}
+#po-panel .pi-geo-unit-side {fill:var(--po-link);fill-opacity:.54}
+#po-panel .pi-geo-unit-top {fill:var(--po-tint);fill-opacity:1}
+#po-panel .pi-geo-result {margin-top:14px;min-width:0}
+#po-panel .pi-geo-result small {display:block;line-height:1.5;overflow-wrap:anywhere}
+
+#po-panel .pi-geo-review[hidden] {display:none!important}

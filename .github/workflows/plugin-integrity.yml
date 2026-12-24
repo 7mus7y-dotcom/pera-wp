@@ -40,6 +40,8 @@ jobs:
           find wp-content/plugins/pera-portal -name '*.php' -print0 | xargs -0 -n1 php -l
           php wp-content/plugins/pera-portal/tests/unit-search.php
           php wp-content/plugins/pera-portal/tests/unit-plans.php
+          php wp-content/plugins/pera-portal/tests/geometry-generator.php
+          node --check wp-content/plugins/pera-portal/assets/dist/inventory.js
           node --check wp-content/plugins/pera-portal/assets/dist/portal-viewer.js
       - name: Check staff access and account management
         run: |
@@ -52,6 +54,7 @@ jobs:
           python -m pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
           bash tools/plugin-checks/browser.sh
+          (cd wp-content/plugins/pera-portal && python tests/geometry_generator_browser.py)
           (cd wp-content/plugins/pera-portal && python tests/unit-plan-viewer.py)
 
   standalone:

@@ -155,7 +155,7 @@
             if (project) actions.append(button('New building',()=>structure('building',project)),button('Rename development',()=>rename('development',project)));
             if (tree.pera_development.length && tree.pera_building.length) actions.append(button('Assign building',()=>structure('assign')));
             if (building) actions.append(button('New floor',()=>structure('floor',building)),button('Rename building',()=>rename('building',building)));
-            if (building && floor) actions.append(button('3D geometry',geometry),button('Project history',()=>history()));
+            if (building && floor) actions.append(button('3D geometry',geometry),button('Generate 3D model from floor plans',generateGeometry),button('Project history',()=>history()));
             panel.append(box('po-card pi-context',select,actions));
             if (floor) {
                 const result = await api({floor_id:floor});
@@ -184,10 +184,186 @@
             await api({},form);
             await load('Building geometry saved');
         });
-        body.append(el('p','This replaces the building’s measured 3D geometry. Use Portal JSON with the floor and apartment IDs in the CSV export.'));
+        body.append(el('p','This replaces the building’s saved 3D geometry. Use Portal JSON with the floor and apartment IDs in the CSV export.'));
         const file=field(body,'model','Geometry file','',null,'file');
         file.required=true;
         file.accept='.json';
+    }
+    function geometryPreviewDiagram(container,model,selected=0) {
+        container.replaceChildren();
+        const levels=selected?model.floors.filter(f=>f.id===selected):model.floors;
+        if (!levels.length) return;
+        const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg');
+        svg.setAttribute('role','img');
+        svg.setAttribute('aria-label','Exploded axonometric preview of the plan-derived model');
+        let left=Infinity,top=Infinity,right=-Infinity,bottomEdge=-Infinity;
+        const view=(point,y)=>[point[0]-point[1]*.68,(point[0]+point[1]*.68)*.42-y];
+        const draw=(points,cls)=>{
+            const polygon=document.createElementNS(ns,'polygon');
+            polygon.setAttribute('points',points.map(p=>p.join(',')).join(' '));
+            polygon.setAttribute('class',cls);
+            svg.append(polygon);
+            for (const [px,py] of points) {left=Math.min(left,px);right=Math.max(right,px);top=Math.min(top,py);bottomEdge=Math.max(bottomEdge,py);}
+        };
+        const x=levels.flatMap(f=>f.outline.map(p=>p[0]));
+        const z=levels.flatMap(f=>f.outline.map(p=>p[1]));
+        const gap=(Math.max(...x)-Math.min(...x)+(Math.max(...z)-Math.min(...z))*.68)*.42+1;
+        // Explode vertically so the unit selection shapes on every storey remain visible.
+        // Actual base and height are retained in the saved model, not this visual spacing.
+        levels.forEach((f,index)=>{
+            const base=f.base+(selected?0:index*gap);
+            const top=base+f.height;
+            const slabTop=f.outline.map(p=>view(p,base+.12));
+            const bottom=f.outline.map(p=>view(p,base));
+            for (let i=0;i<bottom.length;i++) {
+                const j=(i+1)%bottom.length;
+                draw([bottom[i],bottom[j],slabTop[j],slabTop[i]],'pi-geo-slab-side');
+            }
+            draw(slabTop,'pi-geo-slab');
+            for (const unit of f.units) {
+                const lower=unit.outline.map(p=>view(p,base+.16));
+                const upper=unit.outline.map(p=>view(p,top));
+                for (let i=0;i<lower.length;i++) {
+                    const j=(i+1)%lower.length;
+                    draw([lower[i],lower[j],upper[j],upper[i]],'pi-geo-unit-side');
+                }
+                draw(upper,'pi-geo-unit-top');
+            }
+        });
+        const w=right-left,h=bottomEdge-top;
+        const margin=Math.max(w,h)*.04+1;
+        svg.setAttribute('viewBox',[left-margin,top-margin,w+margin*2,h+margin*2].join(' '));
+        container.append(svg);
+    }
+    function generateGeometry() {
+        const buildingId=building;
+        const buildingName=tree.pera_building.find(row=>row.id===buildingId)?.name||'Building';
+        const floors=tree.pera_floor.filter(row=>row.parent===buildingId);
+        const body=modal('Generate 3D model from floor plans',null);
+        const dialog=body.closest('dialog'),form=body.closest('form');
+        const close=form.querySelector('button[type=button]');
+        const feedback=el('p','','po-error');
+        feedback.setAttribute('role','alert');
+        body.append(el('p',buildingName+' · Uses the existing uploaded SVG apartment outlines. The floor envelope, width, height and alignment are approximate, not architectural measurements. Generate again after updating plans or inventory; the saved model changes only when you save.'));
+        const dimensions=box('pi-fields');
+        body.append(dimensions);
+        function numeric(parent,name,title,value,min,max,optional=false) {
+            const input=field(parent,name,title,value,null,'number');
+            input.min=String(min);input.max=String(max);input.step='any';input.required=!optional;
+            return input;
+        }
+        const width=numeric(dimensions,'model_width','Default floor width (m)',20,1,300);
+        const height=numeric(dimensions,'model_height','Storey height (m)',3.2,1,20);
+        const adjustments=el('details','','pi-geo-adjustments');
+        adjustments.append(el('summary','Adjust individual floor width and alignment'));
+        body.append(adjustments);
+        const fields=floors.map(row=>{
+            const card=box('pi-fields');
+            const heading=el('strong',row.name);
+            adjustments.append(box('pi-geo-floor',heading,card));
+            return {id:row.id,width:numeric(card,'width_'+row.id,'Width (m), optional','',1,300,true),
+                x:numeric(card,'x_'+row.id,'X offset (m)',0,-500,500),
+                z:numeric(card,'z_'+row.id,'Depth offset (m)',0,-500,500)};
+        });
+        const controls=box('po-row');
+        const result=box('pi-geo-result');
+        const reviewLabel=el('label','','pi-geo-review');
+        const reviewed=el('input');reviewed.type='checkbox';
+        reviewLabel.append(reviewed,document.createTextNode(' I reviewed the coverage and approximate geometry. Replace the active model when saved.'));
+        reviewLabel.hidden=true;
+        let preview=null,settings=null,busy=false;
+        function invalidate() {
+            preview=null;settings=null;reviewed.checked=false;reviewLabel.hidden=true;
+            download.disabled=save.disabled=true;result.replaceChildren();feedback.textContent='';
+        }
+        function setBusy(value) {
+            busy=value;previewButton.disabled=value;
+            close.disabled=value;
+            dialog.oncancel=value?e=>e.preventDefault():null;
+            for (const input of form.querySelectorAll('input')) input.disabled=value;
+            download.disabled=value||!preview?.model;
+            save.disabled=value||!preview?.model||!reviewed.checked;
+        }
+        function showPreview(data) {
+            const model=data.model;
+            const mapped=data.coverage.filter(row=>row.mapped);
+            const skipped=data.coverage.filter(row=>!row.mapped);
+            const unitCount=mapped.reduce((n,row)=>n+row.count,0);
+            result.replaceChildren(el('strong',mapped.length+' of '+data.coverage.length+' floors mapped · '+unitCount+' apartment'+(unitCount===1?'':'s')));
+            if (data.existing_model) {
+                result.append(el('p','An existing model is saved. Saving this preview replaces it, including its optional media, facade and surroundings data. Download the current JSON first if you want to retain it.','pi-geo-warning'));
+                const backup=button('Download current JSON',async ()=>{
+                    if (busy) return;
+                    backup.disabled=true;
+                    try {
+                        const current=await api({}, {op:'geometry_existing',building_id:buildingId});
+                        downloadGeometryFile(current.json,'building-'+buildingId+'-existing.json');
+                    } catch(e) {feedback.textContent=e.message;}
+                    finally {backup.disabled=false;}
+                });
+                result.append(backup);
+            }
+            if (skipped.length) result.append(el('p','Skipped floors are not invented or included. Check the list before saving.','pi-geo-warning'));
+            const list=box('pi-geo-coverage');
+            for (const row of data.coverage) {
+                list.append(box('pi-geo-floor',el('strong',row.name+' (level '+(row.number||'—')+')'),
+                    el('span',row.mapped?row.count+' apartment'+(row.count===1?'':'s')+' mapped':row.reason,row.mapped?'':'pi-geo-warning')));
+                if (row.mapped) list.lastChild.append(el('small',row.units.map(u=>u.code).join(', ')));
+            }
+            result.append(list);
+            if (!model) {
+                result.append(el('p','No eligible floor drawings. Correct the missing or unsupported outlines and generate again.','po-error'));
+                return;
+            }
+            const diagram=box('pi-geo-diagram');
+            const options=model.floors.map(f=>({id:f.id,name:data.coverage.find(row=>row.id===f.id)?.name||String(f.id)}));
+            const vertices=model.floors.reduce((n,f)=>n+f.outline.length+f.units.reduce((m,u)=>m+u.outline.length,0),0);
+            if (options.length<=12 && vertices<=4000) options.unshift({id:0,name:'All mapped floors'});
+            const choose=field(result,'preview_floor','Preview floor',options[0].id,options);
+            choose.onchange=()=>geometryPreviewDiagram(diagram,model,Number(choose.value));
+            result.append(diagram,el('small','Exploded 3D preview: vertical spacing is exaggerated. Floor envelopes are convex outlines of selectable apartments. No measured perimeter, scale or orientation is inferred.'));
+            geometryPreviewDiagram(diagram,model,Number(choose.value));
+            reviewLabel.hidden=false;
+        }
+        const previewButton=button('Generate preview',async ()=>{
+            if (busy||!form.reportValidity()) return;
+            invalidate();
+            settings={width:Number(width.value),height:Number(height.value),floors:Object.fromEntries(fields.map(row=>[row.id,{
+                ...(row.width.value!==''?{width:Number(row.width.value)}:{}),x:Number(row.x.value),z:Number(row.z.value)}]))};
+            setBusy(true);
+            try {
+                preview=await api({}, {op:'geometry_preview',building_id:buildingId,settings});
+                showPreview(preview);
+            } catch(e) {invalidate();feedback.textContent=e.message;}
+            finally {setBusy(false);}
+        });
+        function downloadGeometryFile(json,name) {
+            if (typeof json!=='string'||!json) throw Error('No saved geometry found.');
+            const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+            const link=el('a');link.download=name;link.href=url;
+            link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        }
+        const download=button('Download JSON',()=>{
+            if (preview?.model) downloadGeometryFile(JSON.stringify(preview.model,null,2),'building-'+buildingId+'-schematic.json');
+        });
+        const save=button('Save 3D model',async ()=>{
+            if (busy||!preview?.model||!reviewed.checked) return;
+            setBusy(true);feedback.textContent='';
+            try {
+                await api({}, {op:'geometry_save',building_id:buildingId,settings,version:preview.version,confirmed:true});
+                dialog.close();
+                await load('Schematic 3D model saved');
+            } catch(e) {feedback.textContent=e.message;preview=null;reviewed.checked=false;reviewLabel.hidden=true;}
+            finally {setBusy(false);}
+        });
+        controls.append(previewButton,download,save);
+        body.append(controls,feedback,result,reviewLabel);
+        download.disabled=save.disabled=true;
+        form.onsubmit=e=>{e.preventDefault();};
+        for (const input of [width,height,...fields.flatMap(row=>[row.width,row.x,row.z])]) input.oninput=invalidate;
+        reviewed.onchange=()=>{save.disabled=busy||!preview?.model||!reviewed.checked;};
+        // Keep Save adjacent to the confirmation, not before the preview.
+        reviewLabel.after(save);
     }
     function upload(kind,row) {
         const sheet = kind==='sheet';
@@ -327,3 +503,4 @@
     }
     load();
 })();
+

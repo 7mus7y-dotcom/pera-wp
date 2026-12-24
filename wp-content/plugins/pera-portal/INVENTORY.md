@@ -17,6 +17,14 @@ Development membership is organisational, not a separate access boundary. Existi
 5. Add individual JPG, PNG or PDF apartment plans. For measured 3D data, choose **3D geometry** and upload the building JSON described in ARCHITECTURE.md. CSV exports include the WordPress floor and apartment IDs. A new geometry file replaces the active building model. Keep the source files separately.
 6. On the Inventory page, check the viewer, comparison and a new quote before sharing a development. Already issued quotes keep their saved snapshot.
 
+## Generate a schematic 3D model
+
+Select a building in Manage stock and choose **Generate 3D model from floor plans**. Set an illustrative floor width (default 20 m), uniform storey height (default 3.2 m), and optional per-floor width and X/depth offsets. **Generate preview** reads the active local SVGs and published floors/units. It matches exact unit codes to database IDs and uses the numeric floor level for elevation. Empty, missing or unsupported floors are listed with reasons and omitted. Duplicate populated levels are rejected.
+
+Every apartment on a mapped floor must have a single closed outline: polygon, unrounded rect, or a straight-line M/L/H/V/Z path (absolute/relative), optionally within a single-shape group with matrix/translate/scale/rotate transforms. Unsupported curves, multiple subpaths, clipping and ambiguous IDs must be flattened or corrected. The floor envelope is the convex hull of the selectable outlines, not a surveyed perimeter. Floors are independently centred and front-aligned unless adjusted. Heights and coordinates are schematic; no facade or sunlight observation is inferred.
+
+Review the coverage and exploded 3D preview. Use **Download JSON** to retain the preview; when replacing a saved model, use **Download current JSON** first to retain the previous geometry. Confirm and **Save 3D model**. Saving replaces the active geometry (including optional model media), but does not modify floor SVGs, units or prices. The server rejects a stale preview if its source, settings or previous geometry changed. Re-run and review the generator after plan/stock changes; it deliberately does not replace a saved model automatically. Check the actual viewer before client use.
+
 ## Spreadsheet rules
 
 Each import targets the selected floor. Use up to 500 data rows and 4 MB per file. CSV accepts UTF-8 comma or semicolon separators. XLSX reads the first standard sheet part (sheet1.xml), columns A–Z, with literal values only. Export is UTF-8 CSV. Format codes as text in Excel to keep leading zeros. PHP DOM is required for drawings and XLSX, and PHP ZIP for XLSX.
@@ -34,4 +42,5 @@ Each import targets the selected floor. Use up to 500 data rows and 4 MB per fil
 ## Staging checks
 
 Run the CLI tests in tests/ and the Chromium tests with Playwright. The fixtures use mock WordPress calls and SQLite. On a staging copy, verify the role matrix, create a test development, round-trip an export, inspect the SVG, test plan uploads, and issue a quote. With two separate users, place a hold after a price preview and confirm the batch is rejected. Also test simultaneous submissions on MariaDB, check history and verify existing quote snapshots and ACF fields. Exclude authenticated Portal pages from page caching.
+
 
