@@ -29,7 +29,7 @@ No automatic email matching. Record ownership and employee restrictions stay in 
 
 Start signed out of WordPress. Choose the requested application on the Identity dashboard or /login/. CRM opens /crm/ and Website opens /manage/. A 15-minute WordPress session is limited to one module. Sign out of WordPress before switching. Verify both permitted and denied actions, including the other app's routes, API and workspace switcher, on the actual staging theme. Test expired, paused and unlinked staff, and confirm independent administrator and public logins. Test the real pair before production.
 
-Upstream removal blocks the next Identity login. Existing WordPress sessions are separate. For immediate removal pause the dedicated staff account in Core, remove its Identity grants and run the following command. Unlinking ends **all WordPress sessions** for that staff member.
+Removing the upstream grant blocks the next federated request and future Identity logins. Local WordPress sessions remain separate. For immediate removal pause the dedicated staff account in Core, remove its Identity grants and run the following command. Unlinking ends **all WordPress sessions** for that staff member.
 
 ```sh
 wp pera-identity unlink WORDPRESS_USER_ID
