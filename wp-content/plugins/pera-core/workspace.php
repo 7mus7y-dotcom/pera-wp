@@ -113,6 +113,7 @@ final class Workspace
             <section class="pera-login">
                 <h1>Sign in</h1><p>Use your staff account to open your workspace.</p>
                 <?php wp_login_form(['redirect'=>$target ?: home_url('/workspace/'),'label_username'=>'Work email or username','label_log_in'=>'Sign in','required_username'=>true,'required_password'=>true]); ?>
+                <?php do_action('pera_staff_login_choices'); ?>
                 <div class="pera-line"><a href="<?php echo esc_url(wp_lostpassword_url(home_url('/login/'))); ?>">Forgot password?</a>
                 <?php if (get_page_by_path('client-login') || function_exists('pera_get_logged_in_auth_redirect_url')) : ?><a href="<?php echo esc_url(home_url('/client-login/')); ?>">Client login</a><?php endif; ?></div>
                 <script>const p=document.querySelector('.pera-login input[type=password]');if(p){const b=document.createElement('button');b.type='button';b.className='pera-reveal';b.textContent='Show password';b.setAttribute('aria-controls',p.id);b.onclick=()=>{p.type=p.type==='password'?'text':'password';b.textContent=p.type==='password'?'Show password':'Hide password'};p.after(b)}</script>
