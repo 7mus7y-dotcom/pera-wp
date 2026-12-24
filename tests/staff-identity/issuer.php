@@ -32,6 +32,11 @@ add_filter('pre_http_request',static function($pre,$args,$url){
         $rsa = openssl_pkey_get_details($key)['rsa'];
         return $reply(['keys'=>[['kid'=>'test','kty'=>'RSA','use'=>'sig','alg'=>'RS256','e'=>$encode($rsa['e']),'n'=>$encode($rsa['n'])]]]);
     }
+    if ($url===$issuer.'/oauth/session-status') {
+        $app = explode('-',$args['body']['client_id'])[0];
+        if (($args['headers']['Authorization'] ?? '') !== 'Bearer '.hash('sha256',$app)) return new WP_Error('handle');
+        return $reply(['active'=>get_option('fixture_revoked')!==$app,'sub'=>'511','pera_application'=>$app]);
+    }
     if ($url!==$issuer.'/oauth/token') return new WP_Error('unknown');
     $body=$args['body'];
     [$app,$nonce,$challenge,$subject,$issued]=explode('.',$body['code']);
@@ -43,5 +48,5 @@ add_filter('pre_http_request',static function($pre,$args,$url){
     require_once $dir.'JWT.php';
     $jwt=\Pera\Identity\Vendor\JWT\JWT::encode(['iss'=>$issuer,'sub'=>$subject,'aud'=>$body['client_id'],
         'iat'=>time(),'exp'=>time()+3600,'nonce'=>$nonce],$key,'RS256','test');
-    return $reply(['id_token'=>$jwt,'pera_application'=>$issued]);
+    return $reply(['id_token'=>$jwt,'pera_application'=>$issued,'pera_session'=>hash('sha256',$app)]);
 },10,3);

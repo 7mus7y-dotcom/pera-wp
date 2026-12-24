@@ -63,6 +63,9 @@ final class Bridge
         $option = get_user_meta($id,self::LINK,true);
         if (!$option || $option !== ($binding['link'] ?? null) || (int)get_option($option) !== $id) return false;
 
+        $subject = Provider::activeSubject($config,$binding['handle'] ?? null);
+        if (!$subject || self::option($config['issuer'],$subject) !== $option) return false;
+
         return Policy::allows(Staff::record($id),$app === 'crm' ? 'crm.clients.view' : 'website');
     }
 
@@ -130,14 +133,14 @@ final class Bridge
             || $pending['issuer'] !== $cfg['issuer'] || time()-$pending['issued'] > 300
             || !is_string($code) || !$code || strlen($code)>16384 || isset($_GET['error'])) self::fail();
         try {
-            $subject = Provider::subject($cfg,$pending,wp_unslash($code));
+            [$subject,$handle] = Provider::subject($cfg,$pending,wp_unslash($code));
         } catch (\Throwable) {
             self::fail();
         }
 
         $link = self::option($cfg['issuer'],$subject);
         $id = (int)get_option($link);
-        $binding = compact('link','app') + ['client'=>$cfg['id'],'issuer'=>$cfg['issuer']];
+        $binding = compact('link','app','handle') + ['client'=>$cfg['id'],'issuer'=>$cfg['issuer']];
         if (!$id || !self::validSession($id,$binding)) self::fail();
         $user = get_userdata($id);
         $apps = Workspace::apps($user);

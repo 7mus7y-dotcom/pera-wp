@@ -35,7 +35,7 @@ Upstream removal blocks the next Identity login. Existing WordPress sessions are
 wp pera-identity unlink WORDPRESS_USER_ID
 ```
 
-Disable PERA_IDENTITY_ENABLED to reject federated sessions while keeping local sign-in. Keep the updated Core session gate installed. Unlink accounts and terminate sessions before rolling back Core. Do not assume central logout has ended a WordPress session.
+Disable PERA_IDENTITY_ENABLED to reject federated sessions while keeping local sign-in. Keep the updated Core session gate installed. Unlink accounts and terminate sessions before rolling back Core. Deploy Identity 3D first. The Core gate checks the linked subject and app via HTTPS POST /oauth/session-status on each federated request. A revoked, expired or unverifiable session loses its WordPress token. Existing pages stay open until another request. Check that the issuer forwards Authorization to PHP and exclude headers, response bodies and session metadata from logs. Local WordPress sessions remain separate.
 
 ## Tests and dependency
 
