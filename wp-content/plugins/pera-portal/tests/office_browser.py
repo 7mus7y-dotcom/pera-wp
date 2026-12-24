@@ -9,6 +9,7 @@ html = {}
 writes = []
 errors = []
 inventory_names = {'development':'Park','building':'Marina'}
+inventory_deleted = set()
 client = dict(id=1, name='Alex Silva', stage='Proposal', advisor=7, events=[], units=[],
               reservations=[], quotes=[], shortlist=[])
 desk = dict(rows=[client], reports=[dict(stage='Proposal', total=1, advisor=7)],
@@ -42,16 +43,22 @@ def serve(route):
             if data['op'] == 'structure' and data.get('kind') == 'rename':
                 inventory_names[data['record_type']] = data['name']
                 return route.fulfill(json={'id': data['id']})
+            if data['op'] == 'structure' and data.get('kind') == 'delete_floor':
+                assert data['id'] == 3 and data['parent'] == 12
+                inventory_deleted.add(3)
+                return route.fulfill(json={'id':3,'deleted':True})
             if data['op'] == 'preview':
                 return route.fulfill(json={'changes': [{'before': record, 'after': dict(record, **data['rows'][0])}]})
             return route.fulfill(json={'saved': 1})
         if 'unit_id' in query:
             return route.fulfill(json=dict(events=[dict(time=1900000000, action='Update', name='Alex', before={'price':'95'}, after={'price':'100'})]))
         if 'floor_id' in query:
+            if query['floor_id']==['3']:
+                return route.fulfill(json=dict(units=[],columns=['floor_id','unit_id','unit_code']))
             return route.fulfill(json=dict(units=[record, dict(record, unit_code='A13', unit_id=34, held=True)],
                 columns=['floor_id','unit_id','version','unit_code','unit_type','price','currency','status']))
         return route.fulfill(json=dict(pera_development=[dict(id=7, name=inventory_names['development'])],
-            pera_building=[dict(id=12, name=inventory_names['building'], parent=7)], pera_floor=[dict(id=2, name='First floor', parent=12)]))
+            pera_building=[dict(id=12, name=inventory_names['building'], parent=7)], pera_floor=[dict(id=2, name='First floor', parent=12, can_delete=True)]+([] if 3 in inventory_deleted else [dict(id=3,name='Empty floor',parent=12,can_delete=True)])))
     if req.method == 'POST':
         writes.append((url.path, req.post_data_json))
         return route.fulfill(json={'id': 1})
@@ -86,6 +93,7 @@ with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.getenv('CHROMIUM'), args=['--no-sandbox'])
     for width in (1360, 390):
         inventory_names.update(development='Park',building='Marina')
+        inventory_deleted.clear()
         page = browser.new_page(viewport=dict(width=width, height=880))
         page.set_default_timeout(6000)
         page.on('pageerror', lambda e: errors.append(e))
@@ -231,6 +239,14 @@ with sync_playwright() as playwright:
         page.get_by_text('Preview changes').click()
         expect(page.get_by_text('Create A14')).to_be_visible()
         page.get_by_role('dialog').get_by_role('button',name='Close',exact=True).click()
+        expect(page.get_by_role('button',name='Delete floor',exact=True)).to_be_disabled()
+        page.locator('.pi-context select[name="Floor"]').select_option('3')
+        page.get_by_role('button',name='Delete floor',exact=True).click()
+        expect(page.get_by_role('dialog')).to_contain_text('Empty floor')
+        page.get_by_role('button',name='Move to Trash',exact=True).click()
+        expect(page.get_by_text('Floor moved to Trash',exact=True)).to_be_visible()
+        expect(page.locator('.pi-context select[name="Floor"]')).to_have_value('2')
+        assert writes[-1][1]==dict(op='structure',kind='delete_floor',id=3,parent=12)
         visit('plans', 'Add plan')
         page.get_by_text('Add plan').click()
         page.get_by_label('Plan name').fill('Cash')
@@ -256,3 +272,4 @@ with sync_playwright() as playwright:
         print('Workspace passed', width)
         page.close()
     browser.close()
+

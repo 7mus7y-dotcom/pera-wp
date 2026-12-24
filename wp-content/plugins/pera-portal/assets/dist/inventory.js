@@ -119,6 +119,14 @@
         name.required=true;
         name.maxLength=160;
     }
+    function deleteFloor(record) {
+        const body = modal('Delete floor','Move to Trash',async ()=>{
+            await api({}, {op:'structure',kind:'delete_floor',id:record.id,parent:record.parent});
+            floor=0;
+            await load('Floor moved to Trash');
+        });
+        body.append(el('p','Move “'+record.name+'” to WordPress Trash? Only empty floors can be deleted. Existing apartments, drawings and other floors will not be deleted.'));
+    }
     async function load(message='') {
         const ticket = ++serial;
         note.textContent='Loading inventory…';
@@ -153,6 +161,15 @@
                 const result = await api({floor_id:floor});
                 if (ticket!==serial) return;
                 stock=result;
+                const selected = floors.find(row=>row.id===floor);
+                if (selected?.can_delete) {
+                    const remove = button('Delete floor',()=>deleteFloor(selected));
+                    remove.classList.remove('pera-btn--primary');
+                    remove.classList.add('pera-btn--outline');
+                    remove.disabled=stock.units.length>0;
+                    if (remove.disabled) remove.title='Remove all apartment records before deleting a floor.';
+                    actions.append(remove);
+                }
                 renderFloor();
             } else panel.append(el('p','Create or select a floor to manage apartments.'));
             note.textContent=message;

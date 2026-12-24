@@ -1,6 +1,6 @@
 # Pera Portal — Operatör ve Eğitim Rehberi
 
-**Sürüm:** 1.7 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 24 Aralık 2026  
+**Sürüm:** 1.8 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 24 Aralık 2026  
 **Hedef kullanıcı:** Hilal ve gelecekteki Pera Property satış ofisi çalışanları  
 **Portal:** https://www.peraproperty.com/portal/  
 **Kapsam:** Günlük kullanım, proje envanteri, kat planları, CSV dosyaları, fiyatlandırma ve satış ofisi iş akışları.
@@ -111,7 +111,7 @@ Dosya adlarında proje, kat ve içerik açık olmalı. Aynı dosyayı farklı ka
 2. Yeni proje gerekiyorsa Development oluştur. Var olan binayı **Assign building** ile doğru projeye ilişkilendir; yoksa yeni bina oluştur.
 3. Binanın altında doğru sayısal seviyede Floor oluştur. Kat etiketi ile seviye değerini karıştırma.
 4. Daireleri tek tek **New apartment** ile veya CSV üzerinden ekle.
-5. Kaydetmeden önce seçili proje/bina/katı tekrar doğrula. Başarılı stok kaydı hemen yayınlanır; bu ekranda kayıt silme işlemi bulunmaz. Bu nedenle ilk denemeleri onaylı test alanında yap.
+5. Kaydetmeden önce seçili proje/bina/katı tekrar doğrula. Başarılı stok kaydı hemen yayınlanır; Boş kat için **Delete floor** seçeneği, onaydan sonra katı WordPress çöp kutusuna taşır. Taslak ve çöp kutusundaki daireler dahil herhangi bir daire kaydı varsa silme engellenir; daireler ve plan dosyaları silinmez. Kat, çöp kutusunun saklama süresi dolmadan yetkili yönetici tarafından geri alınabilir. Bu özellik PR ile sunulmuştur; canlı sürümde doğrulanmalıdır. Bu nedenle ilk denemeleri onaylı test alanında yap.
 6. Bir sonraki kata geçmeden önce ilgili daire sayısı, kodlar, plan seçimi ve fiyatları kontrol et.
 
 ## 6. CSV hazırlama ve içe aktarma
@@ -355,3 +355,4 @@ Bu sürüm mevcut Pera Portal GitHub dokümanları ve Arzu test dosyalarına gö
 - Arzu-Ground-Units.csv, Arzu-Ground-Portal-Test.svg ve Arzu-Ground-Pricing.csv — 21 Aralık 2026 test kaynakları.
 
 Portal yeni işlevler aldıkça rehber güncellenmeli; değişen ekranlar ve iş akışları ayrı ayrı doğrulanmalıdır. Operatör eğitim sohbeti yalnızca güncel onaylı dosyayı temel almalıdır.
+

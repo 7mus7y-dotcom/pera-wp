@@ -2,6 +2,7 @@
 // PHP CLI fixtures. Real cross-session locking requires staging with InnoDB.
 if (PHP_SAPI!=='cli') exit;
 define('ABSPATH',__DIR__);
+define('EMPTY_TRASH_DAYS',30);
 function check($ok) { if (!$ok) throw new Exception('Failed at '.debug_backtrace()[0]['line']); }
 function reject($fn) {
     try { $fn(); } catch (InvalidArgumentException $e) { return; }
@@ -10,7 +11,13 @@ function reject($fn) {
 function add_action(...$args) {}
 function add_filter(...$args) {}
 function absint($id) {return abs((int)$id);}
-function current_user_can(...$args) {return true;}
+function current_user_can(...$args) {return !($GLOBALS['deny_delete'] ?? false) || $args[0]!=='delete_post';}
+function clean_post_cache($id) {}
+function get_post_type($id) {global $wpdb; return $wpdb->get_var("SELECT post_type FROM posts WHERE ID=".(int)$id);}
+function get_post_status($id) {global $wpdb; return $wpdb->get_var("SELECT post_status FROM posts WHERE ID=".(int)$id);}
+function get_the_title($id) {return 'Floor '.$id;}
+function wp_trash_post($id) {global $wpdb; return $wpdb->query("UPDATE posts SET post_status='trash' WHERE ID=".(int)$id);}
+
 function get_current_user_id() {return 21;}
 function sanitize_text_field($s) {return trim(strip_tags($s));}
 function sanitize_key($s) {return strtolower($s);}
@@ -102,3 +109,23 @@ check(pera_inventory_commit(1,[$change])===['saved'=>1]);
 check(count(get_post_meta(2,'_pera_inventory_event',false))===2);
 reject(fn()=>pera_inventory_commit(1,[$change]));
 echo "Inventory files, preview, holds, rollback, audit and stale edits passed.\n";
+
+$wpdb->query("INSERT INTO posts VALUES(10,'pera_building','publish'),(11,'pera_floor','publish'),(12,'pera_floor','publish'),(13,'pera_unit','trash')");
+add_post_meta(11,'building','10');
+add_post_meta(12,'building','10');
+add_post_meta(13,'floor','12');
+reject(fn()=>pera_inventory_delete_floor(12,10));
+check(get_post_status(12)==='publish' && get_post_status(13)==='trash');
+reject(fn()=>pera_inventory_delete_floor(11,99));
+$deny_delete=true;
+reject(fn()=>pera_inventory_delete_floor(11,10));
+$deny_delete=false;
+$wpdb->fail=true;
+try { pera_inventory_delete_floor(11,10); check(false); } catch (RuntimeException $e) {}
+check(get_post_status(11)==='publish');
+$wpdb->fail=false;
+check(pera_inventory_delete_floor(11,10)===['id'=>11,'deleted'=>true]);
+check(get_post_status(11)==='trash' && get_post_meta(11,'building',true)==='10');
+check(count(get_post_meta(10,'_pera_inventory_event',false))===1);
+reject(fn()=>pera_inventory_delete_floor(11,10));
+echo "Empty floor trash, permission, wrong parent, hidden units and rollback passed.\n";
