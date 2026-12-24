@@ -4,6 +4,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+require_once __DIR__ . '/../helpers/unit-plan.php';
+
 function pera_portal_register_units_manager_submenu()
 {
     add_submenu_page(
@@ -232,7 +234,7 @@ function pera_portal_units_manager_get_units_for_floor($floor_id)
             'currency' => strtoupper(sanitize_text_field((string) pera_portal_units_manager_get_field('currency', $unit_id))),
             'status' => sanitize_key((string) pera_portal_units_manager_get_field('status', $unit_id)),
             'sort_order' => pera_portal_units_manager_get_field('sort_order', $unit_id),
-            'unit_detail_plan' => pera_portal_units_manager_get_field('unit_detail_plan', $unit_id),
+            'unit_detail_plan' => pera_portal_resolve_unit_plan($unit_id),
         ];
     }
 
@@ -286,39 +288,6 @@ function pera_portal_units_manager_get_units_for_floor($floor_id)
     });
 
     return $rows;
-}
-
-function pera_portal_units_manager_get_plan_meta($plan_field)
-{
-    $attachment_id = 0;
-    $url = '';
-
-    if (is_array($plan_field)) {
-        if (!empty($plan_field['ID'])) {
-            $attachment_id = absint($plan_field['ID']);
-        }
-
-        if (!empty($plan_field['url'])) {
-            $url = esc_url_raw((string) $plan_field['url']);
-        }
-    } elseif (is_numeric($plan_field)) {
-        $attachment_id = absint($plan_field);
-    } elseif (is_string($plan_field) && filter_var($plan_field, FILTER_VALIDATE_URL)) {
-        $url = esc_url_raw($plan_field);
-    }
-
-    if ($attachment_id > 0 && $url === '') {
-        $attachment_url = wp_get_attachment_url($attachment_id);
-        if (is_string($attachment_url) && $attachment_url !== '') {
-            $url = esc_url_raw($attachment_url);
-        }
-    }
-
-    return [
-        'has_plan' => $attachment_id > 0 || $url !== '',
-        'attachment_id' => $attachment_id,
-        'url' => $url,
-    ];
 }
 
 function pera_portal_units_manager_build_unit_diagnostics_map(array $issues)
@@ -1080,7 +1049,7 @@ function pera_portal_units_manager_handle_export_csv_action()
     fputcsv($output, $headers);
 
     foreach ($units as $unit_row) {
-        $plan_meta = pera_portal_units_manager_get_plan_meta($unit_row['unit_detail_plan'] ?? null);
+        $plan_meta = $unit_row['unit_detail_plan'];
 
         fputcsv($output, [
             $building_id,
@@ -1633,8 +1602,8 @@ function pera_portal_render_units_manager_page()
                                 $diagnostics_label = __('OK', 'pera-portal');
                             }
 
-                            $plan_meta = pera_portal_units_manager_get_plan_meta($unit_row['unit_detail_plan']);
-                            $is_plan_pdf = $plan_meta['attachment_id'] > 0 && wp_attachment_is('application/pdf', $plan_meta['attachment_id']);
+                            $plan_meta = $unit_row['unit_detail_plan'];
+                            $is_plan_pdf = $plan_meta['mime_type'] === 'application/pdf';
                             $row_form_id = 'pera-portal-unit-row-' . $unit_id;
                             ?>
                             <tr>

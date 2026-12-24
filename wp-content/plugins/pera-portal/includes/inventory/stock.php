@@ -1,6 +1,8 @@
 <?php
 defined('ABSPATH') || exit;
 
+require_once __DIR__ . '/../helpers/unit-plan.php';
+
 function pera_inventory_columns()
 {
     return array_merge(['floor_id','unit_id','version','unit_code','unit_type','price','currency','status','net_size','gross_size','sort_order'],pera_portal_unit_search_fields());
@@ -75,7 +77,7 @@ function pera_inventory_units($floor,$lock=false)
         if ($lock) wp_cache_delete($id,'post_meta');
         $units[$id] = pera_inventory_record($id,$floor)+[
             'published'=>$post->post_status==='publish','held'=>isset($live[$id]),
-            'plan'=>(bool)get_post_meta($id,'unit_detail_plan',true),
+            'plan'=>pera_portal_resolve_unit_plan($id)['has_plan'],
         ];
     }
     return $units;
