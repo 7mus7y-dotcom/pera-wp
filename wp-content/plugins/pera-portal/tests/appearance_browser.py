@@ -98,6 +98,39 @@ def check_empty_building(page):
     expect(q('.pera-portal-unit-card')).to_have_count(0)
     assert not {'unit','floor_id'} & parse_qs(urlsplit(page.url).query).keys()
 
+def check_quote_client(page):
+    page.unroute('**/*')
+    page.route('**/*',smoke.handle)
+    page.goto('https://portal.test/')
+    q=page.locator
+    expect(q('svg #A30')).to_be_attached()
+    q('svg #A30').dispatch_event('click')
+    q('.pp-offers').get_by_text('Use 12 months',exact=True).click()
+    form=q('.pera-portal-quote-form')
+    form.locator('[name=expires_at]').fill('2035-12-31T16:30')
+    form.get_by_label('Country code',exact=True).select_option('GB')
+    form.locator('[name=client_phone]').fill('7700900123')
+    submit=form.locator('[type=submit]')
+    submit.click()
+    expect(q('.pera-portal-quote-result')).to_contain_text('Q-123')
+    assert smoke.quote_payloads[-1]['client_phone']=='+447700900123'
+    assert smoke.quote_payloads[-1]['desk_client']==0
+    form.get_by_label('Find existing client').fill('Sample')
+    form.get_by_role('button',name='Sample Buyer #42',exact=False).click()
+    expect(form.locator('[name=client_name]')).to_have_value('Sample Buyer')
+    expect(form.locator('[name=client_email]')).to_have_value('sample@example.test')
+    expect(form.get_by_label('Country code',exact=True)).to_have_value('TR')
+    expect(form.locator('[name=client_phone]')).to_have_value('5551234567')
+    expect(form.locator('[name=client_phone]')).not_to_be_editable()
+    with page.expect_response('**/api/quotes'):
+        submit.click()
+    expect(q('.pera-portal-quote-result')).to_contain_text('Q-123')
+    assert smoke.quote_payloads[-1]['desk_client']==42
+    assert not smoke.quote_payloads[-1]['client_phone'] and not smoke.quote_payloads[-1]['client_email']
+    form.get_by_role('button',name='Use manual client details').click()
+    expect(form.get_by_label('Country code',exact=True)).to_have_value('GB')
+    expect(form.locator('[name=client_phone]')).to_have_value('7700900123')
+
 def check_palette(page):
     # Render all states, even if the current fixture has no reserved or sold units.
     result = page.locator('#pera-portal-root').evaluate("""root => {
@@ -173,6 +206,7 @@ with sync_playwright() as p:
         check_palette(page)
         if width in (1440,390):
             check_empty_building(page)
+            check_quote_client(page)
         assert not errors,errors
         page.close()
         print('Appearance passed',width)

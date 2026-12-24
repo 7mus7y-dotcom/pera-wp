@@ -20,6 +20,30 @@ office_check($admin && pera_portal_current_user_can_access(), 'Local admin has a
 wp_set_current_user(0);
 office_check(!pera_portal_current_user_can_access() && str_contains(do_shortcode('[pera_portal]'), 'pera-portal-access-denied'), 'Guest cannot enter');
 wp_set_current_user($admin);
+// Exercise lookup against the real isolated Portal database and permission callbacks.
+$advisor = wp_insert_user(['user_login'=>'office-sample-advisor','user_pass'=>wp_generate_password(24),'role'=>'pera_portal_employee']);
+office_check(!is_wp_error($advisor), 'Create disposable advisor');
+[$clients] = pera_desk_tables();
+foreach ([$admin,$advisor] as $owner) {
+    office_check(1===$wpdb->insert($clients,[
+        'advisor'=>$owner,'name'=>'Lookup sample '.$owner,'phone'=>'+905551234567','email'=>'lookup'.$owner.'@example.test',
+        'stage'=>'New lead','shortlist'=>'[]','created_at'=>time(),'updated_at'=>time()
+    ]), 'Create disposable lookup contact');
+}
+$request = new WP_REST_Request('GET','/pera-portal/v1/clients');
+$request->set_param('lookup','quote');
+$request->set_param('q','Lookup sample');
+$result = rest_do_request($request);
+office_check($result->get_status()===200 && count($result->get_data()['rows'])===2, 'Manager can search both lookup contacts');
+wp_set_current_user($advisor);
+$request->set_param('advisor',$admin);
+$result = rest_do_request($request);
+$rows = $result->get_data()['rows'] ?? [];
+office_check($result->get_status()===200 && count($rows)===1 && $rows[0]['name']==='Lookup sample '.$advisor, 'Advisor lookup excludes other owners even with advisor parameter');
+office_check(array_keys($rows[0])===['id','name','email','phone'], 'Lookup response exposes only necessary contact fields');
+wp_set_current_user(0);
+office_check(is_wp_error(pera_desk_quote_lookup($request)), 'Guest cannot look up contact data');
+wp_set_current_user($admin);
 $parent = 0;
 foreach (['pera_building'=>'', 'pera_floor'=>'building', 'pera_unit'=>'floor'] as $type=>$relation) {
     $id = wp_insert_post(['post_type'=>$type,'post_title'=>'Sample '.$type,'post_status'=>'publish'], true);
@@ -51,6 +75,7 @@ foreach (['pera-identity'=>'identity.css','pera-portal-viewer'=>'portal-viewer.c
     $src = wp_styles()->registered[$handle]->src ?? '';
     office_check(wp_style_is($handle) && $src === plugins_url('pera-portal/assets/dist/'.$name), "Local $name");
 }
+office_check(wp_script_is('pera-portal-phone') && wp_style_is('pera-portal-phone'), 'Shared local phone assets enqueued');
 office_check(wp_script_is('pera-portal-viewer') && wp_scripts()->registered['pera-portal-viewer']->src === plugins_url('pera-portal/assets/dist/portal-viewer.js'), 'Local viewer script');
 $token = wp_generate_password(32, false);
 $quote = pera_portal_quote_save(['reference'=>'TEST-01', 'token'=>$token, 'unit_id'=>$id]);
