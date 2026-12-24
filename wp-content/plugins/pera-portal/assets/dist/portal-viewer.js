@@ -1949,6 +1949,16 @@
         }
         return architectureCache.get(id);
     }
+    function labelSchematicGeometry(geometry, mapped) {
+        if (geometry?.source !== 'schematic' || !mapped) return;
+        const caption = host.querySelector('[data-model-caption]');
+        if (caption) caption.textContent = 'Plan-derived schematic · ' + geometry.floors.length +
+            ' mapped floors · Approximate shape and alignment, not to scale. Use the 2D plan for actual layout. No sunlight or orientation assessment.';
+        const compass = host.querySelector('[data-compass]');
+        if (compass) compass.hidden = true;
+        const canvas = host.querySelector('canvas');
+        if (canvas) canvas.setAttribute('aria-label','Approximate plan-derived model. Select apartments using the buttons below.');
+    }
     async function openExplorer() {
         if ((!ready && !showTower) || !host) return;
         hideTooltip();
@@ -1970,12 +1980,14 @@
                 : 'Drag to rotate, pinch to zoom or tap a lower floor. The selected floor is shown on top.';
             if (showTower && inventory) {
                 explorer.buildOverview(floorsData, inventory, visitMatch, geometry);
+                labelSchematicGeometry(geometry,geometry?.floors.length>0);
                 return;
             }
             explorer.build(svgUnits, floorsData, state.floorId, id => {
                 floorSelect.value = String(id);
                 floorSelect.dispatchEvent(new Event('change'));
             }, geometry);
+            labelSchematicGeometry(geometry,geometry?.floors.some(f=>f.id===state.floorId));
         } catch (error) {
             if (ticket === request) closeExplorer('3D unavailable. Showing the 2D plan.');
         }

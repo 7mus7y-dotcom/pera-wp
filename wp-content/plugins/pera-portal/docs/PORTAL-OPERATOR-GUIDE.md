@@ -285,7 +285,7 @@ Her özelliği yalnızca mevcut sürümde görünür ve rolün tarafından izinl
 - Sözleşme kaydı hukuki imza veya banka mutabakatı yerine geçmez; muhasebe/yönetici onayı al.
 
 ### Mimari 3D ve sunum (ileri seviye)
-Ölçülü geometri için resmi dokümandaki JSON formatı gerekir: gerçek WP kat/daire ID'leri, metre cinsinden ortak koordinat sistemi, kat yüksekliği ve çevre/daire poligonları. CAD dosyasını doğrudan 3D model olarak yükleme. Doğrulanmamış örnek geometriyi gerçek bina, manzara veya güneş garantisi olarak sunma. 3D işini temel 2D/CSV süreci tamamlandıktan ve Mustafa onayladıktan sonra ele al.
+Ölçülü geometri için resmi dokümandaki JSON formatı gerekir: gerçek WP kat/daire ID'leri, metre cinsinden ortak koordinat sistemi, kat yüksekliği ve çevre/daire poligonları. CAD dosyasını doğrudan 3D model olarak yükleme. Ölçeksiz seçim SVG'lerinden oluşturulan modelde JSON kaynağı `source: schematic` olarak işaretlenir. Bu model yaklaşık şekil ve hizalama gösterir, ölçülü değildir; pusula ve güneş değerlendirmesi kullanılmaz. Daire ve kat kimliklerini CSV ile doğrula ve eksik kat/daireleri uydurma. Canlı kullanım için model ve 2D planı birlikte kontrol et. Doğrulanmamış örnek geometriyi gerçek bina, manzara veya güneş garantisi olarak sunma. 3D işini temel 2D/CSV süreci tamamlandıktan ve Mustafa onayladıktan sonra ele al.
 
 ## 12. Kalite kontrol listesi — her kat için
 
