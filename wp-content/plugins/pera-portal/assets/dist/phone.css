@@ -1,0 +1,12 @@
+/* One inline country-code/number control for the Portal staff surfaces. */
+:is(#pera-portal-root,.po-workspace,[data-sales-desk]) .pp-phone {
+    display:grid;grid-template-columns:minmax(0, .95fr) minmax(0,1.15fr);
+    align-items:center;gap:6px;min-width:0;width:100%;
+}
+:is(#pera-portal-root,.po-workspace,[data-sales-desk]) .pp-phone :is(input,select) {
+    min-width:0;width:100%;box-sizing:border-box;min-height:44px;margin:0;
+    background:var(--po-soft,var(--portal-surface-2));color:var(--po-ink,var(--portal-text));
+    border:1px solid var(--po-field,var(--portal-border));border-radius:8px;padding:8px;
+}
+#po-panel label:has(.pp-phone) {flex-basis:260px;min-width:0}
+#po-panel label:has(.pp-phone) .pp-phone {margin-top:6px}

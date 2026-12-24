@@ -5,6 +5,8 @@ define('ABSPATH',__DIR__);
 define('ARRAY_A','ARRAY_A');
 function add_action(...$args) {}
 function add_filter(...$args) {}
+function apply_filters($hook,$value,...$args) {return $hook==='pera_staff_action' && ($GLOBALS['deny_lookup']??false) ? false : $value;}
+function pera_portal_quote_user_can_create() {return pera_portal_current_user_can_access() && !($GLOBALS['deny_quotes']??false);}
 function wp_timezone(){return new DateTimeZone('Europe/Istanbul');}
 function get_option($key,$default=[]) {return $GLOBALS['options'][$key] ?? $default;}
 function check($ok) { if (!$ok) throw new Exception('Desk assertion failed on line '.debug_backtrace()[0]['line']); }
@@ -105,14 +107,25 @@ $task=['id'=>1,'operation'=>'activity','kind'=>'Appointment','note'=>'Meet at of
 check(change($task)->params['id']===1);
 $list=read_clients(['q'=>'Seaside'])->params;
 check(count($list['rows'])===1 && count($list['agenda'])===1);
+$lookup=read_clients(['lookup'=>'quote','q'=>'test@example.com'])->params;
+check(array_keys($lookup)===['rows'] && count($lookup['rows'])===1 && array_keys($lookup['rows'][0])===['id','name','email','phone']);
+check(read_clients(['lookup'=>'quote','q'=>'t'])->params['rows']===[]);
+$deny_quotes=true;
+check(is_wp_error(read_clients(['lookup'=>'quote','q'=>'Client'])));
+$deny_quotes=false;
+$deny_lookup=true;
+check(is_wp_error(read_clients(['lookup'=>'quote','q'=>'Client'])));
+$deny_lookup=false;
 $done=['id'=>1,'operation'=>'complete','task'=>$list['agenda'][0]['id']];
 $detail=read_clients(['id'=>1])->params;
 check(count($detail['reservations'])===1 && $detail['shortlist']===[11,12] && $detail['quotes'][0]['plan']==='Cash' && $detail['reservations'][0]['unit_code']==='A11');
 $actor=8;
+check(read_clients(['lookup'=>'quote','q'=>'Client','advisor'=>7])->params['rows']===[]);
 check(is_wp_error(read_clients(['id'=>1])));
 check(is_wp_error(change($done)) && is_wp_error(change($task)));
 foreach (['rows','agenda','reports'] as $key) check(!read_clients(['advisor'=>7])->params[$key]);
 $actor=9;
+check(count(read_clients(['lookup'=>'quote','q'=>'#1'])->params['rows'])===1);
 $edit=['operation'=>'edit','id'=>1,'revision'=>3,'advisor'=>8,'stage'=>'Qualified']+$lead;
 check(is_wp_error(change(['advisor'=>88]+$edit)));
 check(change($edit)->params['id']===1);

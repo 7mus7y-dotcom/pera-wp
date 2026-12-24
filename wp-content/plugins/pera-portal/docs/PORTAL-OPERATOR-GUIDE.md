@@ -1,6 +1,6 @@
 # Pera Portal — Operatör ve Eğitim Rehberi
 
-**Sürüm:** 1.4 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 24 Aralık 2026  
+**Sürüm:** 1.5 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 24 Aralık 2026  
 **Hedef kullanıcı:** Hilal ve gelecekteki Pera Property satış ofisi çalışanları  
 **Portal:** https://www.peraproperty.com/portal/  
 **Kapsam:** Günlük kullanım, proje envanteri, kat planları, CSV dosyaları, fiyatlandırma ve satış ofisi iş akışları.
@@ -269,6 +269,9 @@ Her özelliği yalnızca mevcut sürümde görünür ve rolün tarafından izinl
 - Mevcut müşteriyi önce telefon/e-posta ile ara; çift kayıt oluşturma. Çelişen sahiplik/kimlik durumunda yönetici incelemesi iste.
 - İhtiyaç alanlarını gerçek müşteri beyanından doldur. Para birimi, bütçe, tip, kat, alan, yön ve ödeme bilgilerini doğrula.
 - Developments / Inventory üzerinden önce proje ve binayı seç; katı seç ve plan üzerinde daireyi aç. Karşılaştırmaya ekle; farklı müşteri öncesi karşılaştırmayı temizle.
+- **Create Client Quote → Find existing client** alanında yetkili olduğun Portal müşteri kayıtlarını ad, e-posta, telefon veya kayıt ID'siyle ara. Listeden seçince bilgiler otomatik dolar; paylaşılan teklif yalnızca müşteri adını gösterir, kayıtlı telefon ve e-posta paylaşılmaz. Yeni müşteri için **Use manual client details** seçeneğini kullan. CRM kayıtları ayrıca aktarılmadıkça bu aramada yer almaz.
+- Teklif, yeni müşteri, müşteri düzenleme, resepsiyon ve acente yönlendirme formlarında telefon alanının yanındaki **Country code** listesinden ülke kodunu seç ve ulusal numarayı gir. Başındaki uluslararası kodu tekrarlama; tam +numarayı da yapıştırabilirsin. Mevcut müşteri telefonunu değiştirmediysen kayıt korunur.
+- Guide Price tutarı binlik ayırıcı ile görünür (ör. 360,500 USD); bu yalnızca gösterim biçimidir.
 - Teklif hazırlarken fiyat, para birimi, plan, müsaitlik, ödeme şekli ve geçerlilik süresini doğrula. Oluşturulan teklif mevcut fiyat/plan snapshot'ıdır; stok güncellemesi eski teklifi değiştirmez.
 - Teklif tek başına daireyi rezerve etmez. Aktif hold başka danışmanların teklif oluşturmasını engelleyebilir.
 
@@ -335,6 +338,7 @@ WordPress CLI, sunucu terminali, SQL, GitHub, eklenti dosyaları veya sistem aya
 
 Bu sürüm mevcut Pera Portal GitHub dokümanları ve Arzu test dosyalarına göre hazırlanmıştır. GitHub ana dalı her zaman canlı sitedeki sürümle aynı olmayabilir. Bu doküman eğitim ve operasyon için hazırlanmıştır; kaynak kodu veya gerçek ekran farklı davranırsa kontrol iste.
 
+- [Desk API](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/includes/desk/api.php) ve [Phone field](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/assets/dist/phone.js) — 1.5 teklif müşteri arama ve ortak ülke kodu alanı.
 - [Inventory API](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/includes/inventory/api.php) ve [Viewer](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/assets/dist/portal-viewer.js) — 1.4 stok adı düzenleme ve boş bina ekranı.
 - [INVENTORY.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/INVENTORY.md) — stok, SVG, CSV, planlar.
 - [ARCHITECTURE.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/ARCHITECTURE.md) — roller ve 3D.

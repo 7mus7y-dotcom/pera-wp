@@ -65,8 +65,29 @@ function pera_desk_enrich($client)
     return $client;
 }
 
+// A bounded, private quote lookup: no reports, timelines, campaign data or other advisors' contacts.
+function pera_desk_quote_lookup($request)
+{
+    global $wpdb;
+    if (!pera_portal_current_user_can_access() || !pera_portal_quote_user_can_create() ||
+        !apply_filters('pera_staff_action',true,'portal.desk.view') || !apply_filters('pera_staff_action',true,'portal.quotes.create')) return pera_desk_error('Client lookup unavailable.',403);
+    $q = sanitize_text_field((string)$request->get_param('q'));
+    if (strlen($q)<2 || strlen($q)>150) return pera_desk_response(['rows'=>[]]);
+    [$clients] = pera_desk_tables();
+    $like = '%' . $wpdb->esc_like($q) . '%';
+    $phone = preg_replace('/[\s().-]/','',$q);
+    $phone_like = '%' . $wpdb->esc_like($phone ?: $q) . '%';
+    $id = preg_match('/^#?[0-9]+$/D',$q) ? absint(ltrim($q,'#')) : 0;
+    $where = $wpdb->prepare('(name LIKE %s OR email LIKE %s OR phone LIKE %s OR id=%d)',$like,$like,$phone_like,$id);
+    if (!pera_desk_manager()) $where .= $wpdb->prepare(' AND advisor=%d',get_current_user_id());
+    $rows = $wpdb->get_results("SELECT id,name,email,phone FROM $clients WHERE $where ORDER BY updated_at DESC,id DESC LIMIT 10",ARRAY_A);
+    if ($wpdb->last_error) return pera_desk_error('Client lookup unavailable.',503);
+    return pera_desk_response(['rows'=>$rows]);
+}
+
 function pera_desk_read($request)
 {
+    if ($request->get_param('lookup')==='quote') return pera_desk_quote_lookup($request);
     global $wpdb;
     [$clients,$activity] = pera_desk_tables();
     $id = absint($request->get_param('id'));
@@ -117,6 +138,7 @@ add_action('rest_api_init', static function () {
                 'id'=>['type'=>'integer','minimum'=>1], 'advisor'=>['type'=>'integer','minimum'=>0],
                 'page'=>['type'=>'integer','minimum'=>1,'maximum'=>1000000],
                 'stage'=>['type'=>'string'],'q'=>['type'=>'string','maxLength'=>150],
+                'lookup'=>['type'=>'string','enum'=>['quote']],
             ],
         ],
         ['methods'=>WP_REST_Server::CREATABLE,'callback'=>'pera_desk_write','permission_callback'=>'pera_portal_rest_permission_staff'],
@@ -128,6 +150,7 @@ function pera_desk_assets()
     static $loaded = false;
     if ($loaded || !pera_portal_current_user_can_access()) return;
     $loaded = true;
+    pera_portal_phone_assets();
     pera_portal_register_identity_style();
     wp_enqueue_style('pera-sales-desk',pera_portal_get_dist_asset_url('desk.css'),['pera-identity'],pera_portal_get_asset_version('desk.css'));
     wp_enqueue_script('pera-sales-desk',pera_portal_get_dist_asset_url('desk.js'),[],pera_portal_get_asset_version('desk.js'),true);

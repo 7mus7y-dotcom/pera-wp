@@ -7,7 +7,7 @@ s=s[s.index('<section'):]
 s=re.sub(r'<\?php echo esc_url\(add_query_arg.*?\?>','/portal-3d.js',s)
 s=re.sub(r"<\?php echo esc_html__\('([^']*)'.*?\?>",r'\1',s)
 s=re.sub(r'<\?php.*?\?>','',s)
-html="""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/identity.css"><link rel="stylesheet" href="/portal-viewer.css"><link rel="stylesheet" href="/portal-compat.css"><script>window.PeraPortalConfig={building_id:1,floor_id:3,rest_url:'/api/',shortlist_scope:'1-7',reservations:true,buildings:[{id:1,title:'North'},{id:2,title:'South'}]}</script>"""+s+'<script src="/portal-viewer.js"></script>'
+html="""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/identity.css"><link rel="stylesheet" href="/portal-viewer.css"><link rel="stylesheet" href="/portal-compat.css"><link rel="stylesheet" href="/phone.css"><script>window.PeraPortalConfig={building_id:1,floor_id:3,rest_url:'/api/',shortlist_scope:'1-7',reservations:true,quote_client_lookup:true,buildings:[{id:1,title:'North'},{id:2,title:'South'}]}</script>"""+s+'<script src="/phone.js"></script><script src="/portal-viewer.js"></script>'
 def units_for(f):
  return [dict(id=int(f)*10+i+1,unit_code='A'+str(f)+str(i),price=5000+i*1000,status=status,
               floor_id=int(f),floor_number=str(f),slot=i,currency='USD',bedrooms='3' if i==0 else '2',
@@ -23,6 +23,7 @@ plans=[
       instalments=[19792]*8+[19791]*4,revision='monthly')]
 active=[]
 events=[]
+quote_payloads=[]
 def handle(route):
  path=route.request.url.split('test/')[-1]
  if path.split('?')[0]=='':return route.fulfill(body=html,content_type='text/html')
@@ -45,8 +46,13 @@ def handle(route):
    return route.fulfill(json={'event_id':len(events)})
   return route.fulfill(json=dict(history=active,active=active,manager=True,hours=24,
       status='reserved' if active else 'available'))
+ if path.startswith('api/clients?'):
+  args=parse_qs(urlsplit(route.request.url).query)
+  assert args['lookup']==['quote']
+  return route.fulfill(json={'rows':[dict(id=42,name='Sample Buyer',email='sample@example.test',phone='+905551234567')]})
  if path=='api/quotes':
   payload=route.request.post_data_json
+  quote_payloads.append(payload)
   assert payload['quoted_price']==4750 and payload['currency']=='USD' and payload['payment_revision']=='monthly'
   return route.fulfill(json=dict(quote_reference='Q-123',public_url='/quote/test'))
  if path.startswith('api/comparison?'):
@@ -118,6 +124,9 @@ def run_smoke(p):
    panel.locator('summary').click()
    expect(panel.locator('details div')).to_have_count(12)
    q('[name=expires_at]').fill('2035-12-31T16:30')
+   form=q('.pera-portal-quote-form')
+   form.get_by_label('Country code').select_option('GB')
+   form.locator('[name=client_phone]').fill('7700900123')
    page.route('**/api/quotes',lambda route:route.fulfill(status=409,json={'message':'Terms changed'}),times=1)
    submit.click()
    expect(q('.pera-portal-quote-result')).to_contain_text('Terms changed')
@@ -125,6 +134,20 @@ def run_smoke(p):
    panel.get_by_text('Use 12 months',exact=True).click()
    submit.click()
    expect(q('.pera-portal-quote-result')).to_contain_text('Q-123')
+   assert quote_payloads[-1]['client_phone']=='+447700900123' and quote_payloads[-1]['desk_client']==0
+   form.get_by_label('Find existing client').fill('Sample')
+   form.get_by_role('button',name=re.compile('Sample Buyer #42')).click()
+   expect(form.locator('[name=client_name]')).to_have_value('Sample Buyer')
+   expect(form.locator('[name=client_email]')).to_have_value('sample@example.test')
+   expect(form.get_by_label('Country code')).to_have_value('TR')
+   expect(form.locator('[name=client_phone]')).to_have_value('5551234567')
+   expect(form.locator('[name=client_phone]')).not_to_be_editable()
+   submit.click()
+   expect(q('.pera-portal-quote-result')).to_contain_text('Q-123')
+   assert quote_payloads[-1]['desk_client']==42 and not quote_payloads[-1]['client_phone'] and not quote_payloads[-1]['client_email']
+   form.get_by_role('button',name='Use manual client details').click()
+   expect(form.get_by_label('Country code')).to_have_value('GB')
+   expect(form.locator('[name=client_phone]')).to_have_value('7700900123')
    q('[data-save]').click()
    assert q('[data-shortlist-count]').first.inner_text()=='1'
    q('[data-status-filter=sold]').evaluate('el=>el.click()')

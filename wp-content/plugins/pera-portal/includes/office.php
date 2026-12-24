@@ -147,6 +147,7 @@ function pera_office_start($title)
     header('X-Robots-Tag: noindex, nofollow');
     $GLOBALS['pera_office_standalone']=true;
     pera_portal_ui_style();
+    pera_portal_phone_assets();
     $shared = pera_portal_uses_shared_ui();
     $controls = $shared ? 'office-controls.js' : 'appearance.js';
     wp_enqueue_script('pera-appearance',pera_portal_get_dist_asset_url($controls),$shared ? ['pera-ui-v1'] : [],pera_portal_get_asset_version($controls),false);

@@ -10,9 +10,17 @@ function pera_portal_mark_assets_needed()
     $GLOBALS['pera_portal_enqueue_assets'] = true;
 }
 
+function pera_portal_phone_assets()
+{
+    wp_enqueue_script('pera-portal-phone',pera_portal_get_dist_asset_url('phone.js'),[],pera_portal_get_asset_version('phone.js'),true);
+    wp_enqueue_style('pera-portal-phone',pera_portal_get_dist_asset_url('phone.css'),[],pera_portal_get_asset_version('phone.css'));
+}
+
 function pera_portal_set_script_config(array $config)
 {
     if (pera_portal_current_user_can_access()) {
+        pera_portal_phone_assets();
+        $config['quote_client_lookup'] = pera_portal_current_user_can_create_quotes() && apply_filters('pera_staff_action',true,'portal.desk.view') && apply_filters('pera_staff_action',true,'portal.quotes.create');
         $config['shortlist_scope'] = get_current_blog_id() . '-' . get_current_user_id();
         pera_desk_assets();
         $config['reservations'] = true;

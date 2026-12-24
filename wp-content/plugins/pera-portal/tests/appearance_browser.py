@@ -25,6 +25,12 @@ def empty_handler(route):
     args = parse_qs(path.query)
     if path.path == '/api/floors' and args.get('building_id') == ['2']:
         return route.fulfill(json=[])
+    if path.path == '/api/units' and args.get('floor_id') == ['3']:
+        rows=smoke.units_for('3')
+        rows[0]['price']=360500
+        rows[1].update(price=1234567.5,currency='EUR')
+        rows[2]['price']=None
+        return route.fulfill(json=rows)
     if path.path == '/api/units' and args.get('floor_id') == ['2']:
         return route.fulfill(json=[])
     if path.path == '/api/floor' and args.get('floor_id') == ['2']:
@@ -42,13 +48,24 @@ def check_empty_building(page):
     tip = q('.pera-portal-tooltip')
     close = tip.get_by_role('button', name='Close unit information')
     expect(tip).to_be_visible()
+    expect(tip).to_contain_text('360,500 USD')
+    price=q('.pera-portal-unit-card__price-value')
+    expect(price).to_have_text('360,500 USD')
+    expect(price).to_have_css('color','rgb(241, 245, 251)')
+    expect(q('.pera-portal-unit-card__price p').first).to_have_css('color','rgb(177, 191, 209)')
     expect(close).to_have_css('color', 'rgb(255, 255, 255)')
     page.evaluate("document.documentElement.dataset.theme='light'")
     expect(close).to_have_css('color', 'rgb(6, 21, 43)')
+    expect(price).to_have_css('color','rgb(25, 40, 62)')
+    expect(q('.pera-portal-unit-card__price p').first).to_have_css('color','rgb(83, 97, 116)')
     page.evaluate("document.documentElement.dataset.theme='dark'")
     close.click()
     expect(tip).to_be_hidden()
     expect(q('.pera-portal-unit-card')).to_contain_text('A30')
+    q('svg #A31').dispatch_event('click')
+    expect(price).to_have_text('1,234,567.5 EUR')
+    q('svg #A32').dispatch_event('click')
+    expect(price).to_have_text('—')
     # Readable captions use the same semantic muted token in both appearances.
     for theme, color in [('dark','rgb(177, 191, 209)'), ('light','rgb(83, 97, 116)')]:
         page.evaluate("(theme) => document.documentElement.dataset.theme=theme", theme)
