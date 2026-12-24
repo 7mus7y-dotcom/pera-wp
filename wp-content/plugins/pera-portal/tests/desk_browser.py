@@ -72,7 +72,7 @@ with sync_playwright() as pw:
         click('Sales desk')
         click('New lead')
         dialog.locator('[name=name]').fill('Ada')
-        dialog.get_by_label('Country code').select_option('TR')
+        dialog.get_by_label('Country code',exact=True).select_option('TR')
         dialog.locator('[name=phone]').fill('5551111111')
         dialog.locator('[name=email]').fill('existing@example.test')
         expect(dialog.get_by_role('button',name='Open Existing #23')).to_be_visible()

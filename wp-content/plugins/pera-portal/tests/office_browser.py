@@ -130,7 +130,7 @@ with sync_playwright() as playwright:
         expect(page.locator('.ps-calendar button')).to_have_count(7)
         visit('reception','Check in')
         page.locator('[name=name]').fill('Sample Visitor')
-        page.get_by_label('Country code').select_option('AE')
+        page.get_by_label('Country code',exact=True).select_option('AE')
         page.locator('[name=phone]').fill('501234567')
         page.locator('[name=advisor]').select_option('7')
         page.get_by_role('button',name='Check in',exact=True).click()
