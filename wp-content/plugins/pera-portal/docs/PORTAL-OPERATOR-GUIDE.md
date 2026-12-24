@@ -1,6 +1,6 @@
 # Pera Portal — Operatör ve Eğitim Rehberi
 
-**Sürüm:** 1.6 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 24 Aralık 2026  
+**Sürüm:** 1.7 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 24 Aralık 2026  
 **Hedef kullanıcı:** Hilal ve gelecekteki Pera Property satış ofisi çalışanları  
 **Portal:** https://www.peraproperty.com/portal/  
 **Kapsam:** Günlük kullanım, proje envanteri, kat planları, CSV dosyaları, fiyatlandırma ve satış ofisi iş akışları.
@@ -270,7 +270,7 @@ Her özelliği yalnızca mevcut sürümde görünür ve rolün tarafından izinl
 - İhtiyaç alanlarını gerçek müşteri beyanından doldur. Para birimi, bütçe, tip, kat, alan, yön ve ödeme bilgilerini doğrula.
 - Developments / Inventory üzerinden önce proje ve binayı seç; katı seç ve plan üzerinde daireyi aç. Karşılaştırmaya ekle; farklı müşteri öncesi karşılaştırmayı temizle.
 - **Create Client Quote → Find existing client** alanında yetkili olduğun Portal müşteri kayıtlarını ad, e-posta, telefon veya kayıt ID'siyle ara. Listeden seçince bilgiler otomatik dolar; paylaşılan teklif yalnızca müşteri adını gösterir, kayıtlı telefon ve e-posta paylaşılmaz. Yeni müşteri için **Use manual client details** seçeneğini kullan. CRM kayıtları ayrıca aktarılmadıkça bu aramada yer almaz.
-- Teklif, yeni müşteri, müşteri düzenleme, resepsiyon ve acente yönlendirme formlarında telefon alanının yanındaki **Country code** listesinden ülke kodunu seç ve ulusal numarayı gir. Başındaki uluslararası kodu tekrarlama; tam +numarayı da yapıştırabilirsin. Mevcut müşteri telefonunu değiştirmediysen kayıt korunur.
+- Teklif, yeni müşteri, müşteri düzenleme, resepsiyon ve acente yönlendirme formlarında telefon alanının yanındaki **Country code** listesinden ülke kodunu seç ve ulusal numarayı gir (ör. +90 TR — Türkiye, +44 GB — United Kingdom). Mevcut veya yapıştırılan tam numaranın kodu birden fazla ülkeye aitse seçenek ülke kısaltmalarını gösterir (ör. +44 GB/GG/IM/JE); sırf telefon koduna bakarak ülke seçimi yapılmaz. Başındaki uluslararası kodu tekrarlama; tam +numarayı da yapıştırabilirsin. Mevcut müşteri telefonunu değiştirmediysen kayıt korunur.
 - Compare tablosunda alan adları ve değerler açık/koyu temada okunaklı olmalı. Telefonda daire sütunlarını yatay kaydırırken soldaki alan adları sabit kalır. Tema değişiminden sonra satırlar okunamıyorsa ekran görüntüsü ile bildir.
 - Guide Price tutarı binlik ayırıcı ile görünür (ör. 360,500 USD); bu yalnızca gösterim biçimidir.
 - Teklif hazırlarken fiyat, para birimi, plan, müsaitlik, ödeme şekli ve geçerlilik süresini doğrula. Oluşturulan teklif mevcut fiyat/plan snapshot'ıdır; stok güncellemesi eski teklifi değiştirmez.
@@ -340,7 +340,7 @@ WordPress CLI, sunucu terminali, SQL, GitHub, eklenti dosyaları veya sistem aya
 Bu sürüm mevcut Pera Portal GitHub dokümanları ve Arzu test dosyalarına göre hazırlanmıştır. GitHub ana dalı her zaman canlı sitedeki sürümle aynı olmayabilir. Bu doküman eğitim ve operasyon için hazırlanmıştır; kaynak kodu veya gerçek ekran farklı davranırsa kontrol iste.
 
 - [Viewer CSS](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/assets/dist/portal-viewer.css) — 1.6 karşılaştırma tablosunun açık/koyu tema renkleri.
-- [Desk API](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/includes/desk/api.php) ve [Phone field](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/assets/dist/phone.js) — 1.5 teklif müşteri arama ve ortak ülke kodu alanı.
+- [Desk API](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/includes/desk/api.php) ve [Phone field](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/assets/dist/phone.js) — 1.5 teklif müşteri arama ve ortak ülke kodu alanı; 1.7 ülke kısaltmaları.
 - [Inventory API](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/includes/inventory/api.php) ve [Viewer](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/assets/dist/portal-viewer.js) — 1.4 stok adı düzenleme ve boş bina ekranı.
 - [INVENTORY.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/INVENTORY.md) — stok, SVG, CSV, planlar.
 - [ARCHITECTURE.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/ARCHITECTURE.md) — roller ve 3D.
