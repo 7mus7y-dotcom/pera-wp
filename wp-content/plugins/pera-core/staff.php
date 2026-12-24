@@ -3,7 +3,7 @@ namespace Pera\Core;
 
 defined('ABSPATH') || exit;
 
-/** Only accounts created with this dedicated role participate. Never edit legacy roles. */
+/** Application grants are limited to dedicated staff; legacy enrollment is explicit. */
 final class Staff
 {
     public const ROLE = 'pera_core_staff';
@@ -84,11 +84,51 @@ final class Staff
         wp_die(esc_html($message), '', ['response' => $code, 'back_link' => true]);
     }
 
-    public static function editable($user): bool
+    /** Query only known staff roles, never the public client/lead directory. */
+    public static function directoryRoles(): array
     {
-        return self::managed($user) && $user->ID !== get_current_user_id()
+        return [self::ROLE, 'administrator', 'employee', 'manager', 'advisor',
+            'pera_portal_employee', 'pera_portal_manager', 'pera_portal_admin',
+            'pera_portal_calls', 'pera_portal_reception', 'pera_portal_agent', 'pera_portal_investor'];
+    }
+
+    private static function targetAllowed($user): bool
+    {
+        return $user instanceof \WP_User && $user->ID !== get_current_user_id()
+            && !(is_multisite() && is_super_admin($user->ID))
             && !user_can($user, 'manage_options') && current_user_can('edit_user', $user->ID)
             && current_user_can('promote_user', $user->ID);
+    }
+
+    public static function editable($user): bool
+    {
+        return self::managed($user) && self::targetAllowed($user)
+            && !array_diff(array_keys((array) $user->caps), [self::ROLE]);
+    }
+
+    /** Explicit replacement only. Mixed roles, custom grants, special-purpose roles and
+     * network identities require separate review; never convert on login or discovery. */
+    public static function enrollable($user): bool
+    {
+        if (is_multisite() || !self::targetAllowed($user) || count($user->roles) !== 1) return false;
+        $role = reset($user->roles);
+        return in_array($role, ['employee', 'manager', 'pera_portal_employee',
+            'pera_portal_manager', 'pera_portal_admin'], true)
+            && !array_diff(array_keys((array) $user->caps), [$role]) && !self::record($user->ID);
+    }
+
+    public static function directoryStatus($user): string
+    {
+        if (self::managed($user)) {
+            if (!self::editable($user)) return 'protected';
+            return !empty(self::record($user->ID)['active']) ? 'active' : 'paused';
+        }
+        return self::enrollable($user) ? 'legacy' : 'protected';
+    }
+
+    private static function cleanName($value): string
+    {
+        return is_string($value) ? trim(sanitize_text_field($value)) : '';
     }
 
     public static function submit(string $url): void
@@ -99,13 +139,24 @@ final class Staff
         $data = wp_unslash($_POST);
         $op = $data['staff_action'] ?? '';
         $creating = $op === 'create';
+        $enrolling = $op === 'enroll';
         $old = [];
         if (!$creating) {
             $id = filter_var($data['staff_id'] ?? '', FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
             $user = $id ? get_userdata($id) : false;
-            if (!self::editable($user)) self::fail('Select a managed staff account.', 403);
+            if ($enrolling ? !self::enrollable($user) : !self::editable($user)) self::fail('Select an eligible staff account.', 403);
             $old = self::record($id);
             if (($data['revision'] ?? '') !== AccessPlans::revision($old)) self::fail('Reload the changed account.', 409);
+        }
+        if ($op === 'profile') {
+            if (is_multisite() && !is_super_admin()) self::fail('Network administrator required to edit a shared identity.', 403);
+            $name = self::cleanName($data['person'] ?? null);
+            if ($name === '' || strlen($name) > 250) self::fail('Enter a valid display name.');
+            // Identity/email changes are deliberately separate from application permission changes.
+            $result = wp_update_user(['ID'=>$id, 'display_name'=>$name]);
+            if (is_wp_error($result)) self::fail('Could not update staff profile.');
+            wp_safe_redirect(add_query_arg(['staff_result'=>'profile'], $url), 303);
+            exit;
         }
         if ($op==='logout') {
             if (is_multisite() && !is_super_admin()) self::fail('Network administrator required.',403);
@@ -121,7 +172,7 @@ final class Staff
         } elseif ($op === 'pause') {
             $next = $old;
             $next['active'] = false;
-        } elseif ($creating || $op === 'update') {
+        } elseif ($creating || $enrolling || $op === 'update') {
             $rules = AccessPlans::normalize(is_array($data['keys'] ?? null) ? $data['keys'] : []);
             if (!$rules || empty($data['complete'])) self::fail('Choose at least one action and submit the complete form.');
             $crm = isset($rules['crm']);
@@ -161,13 +212,21 @@ final class Staff
             }
             if (($data['confirm'] ?? '') !== 'yes') self::fail('Confirm the application permissions.');
             $next = ['active'=>true, 'rules'=>$rules, 'buildings'=>$buildings, 'invited'=>$old['invited'] ?? 0];
+            if ($creating || $enrolling) {
+                $role = get_role(self::ROLE);
+                if (!$role || array_diff(array_keys(array_filter($role->capabilities)), ['read'])) self::fail('Check the Pera staff role.', 409);
+            }
+            if ($enrolling) {
+                if (($data['replace_legacy'] ?? '') !== 'yes') self::fail('Confirm replacement of the existing role.');
+                $next['previous_role'] = reset($user->roles);
+            } elseif (!empty($old['previous_role'])) {
+                $next['previous_role'] = $old['previous_role'];
+            }
             if ($creating) {
                 if (!current_user_can('create_users') || is_multisite()) self::fail('Create a site staff account in WordPress first.', 403);
                 $email = is_string($data['email'] ?? null) ? trim($data['email']) : '';
-                $name = is_string($data['person'] ?? null) ? sanitize_text_field($data['person']) : '';
-                $role = get_role(self::ROLE);
-                if (!$role || array_diff(array_keys(array_filter($role->capabilities)), ['read'])) self::fail('Check the Pera staff role.', 409);
-                if (!$name || !is_email($email) || email_exists($email) || username_exists($email)) {
+                $name = self::cleanName($data['person'] ?? null);
+                if (!$name || strlen($name) > 250 || !is_email($email) || email_exists($email) || username_exists($email)) {
                     self::fail('Enter a name and an unused email address.');
                 }
                 $id = wp_insert_user(['user_login'=>'staff-' . wp_generate_uuid4(), 'user_email'=>$email,
@@ -186,8 +245,32 @@ final class Staff
             'scope'=>$next['buildings'] ?? [],
         ]]),-30);
         $next['version'] = wp_generate_uuid4();
+        // Recheck the identity before persisting a proposed conversion. The original
+        // role remains in place until the permission record is written successfully.
+        if ($enrolling) {
+            $user = get_userdata($id);
+            if (!self::enrollable($user) || reset($user->roles) !== $next['previous_role']) {
+                self::fail('The existing account changed. Reload before retrying.', 409);
+            }
+        }
         $written = $old ? update_user_meta($id, self::key(), $next, $old) : add_user_meta($id, self::key(), $next, true);
         if (!$written) self::fail('The account changed or could not be saved. Reload before retrying.', 409);
+        if ($enrolling) {
+            // Re-read before changing roles. If a concurrent edit is detected, remove
+            // only our exact proposed record, leaving the other account changes alone.
+            $user = get_userdata($id);
+            if (!self::targetAllowed($user) || $user->roles !== [$next['previous_role']]
+                || array_diff(array_keys((array) $user->caps), [$next['previous_role']])) {
+                delete_user_meta($id, self::key(), $next);
+                self::fail('The existing account changed. Review it before retrying.', 409);
+            }
+            $user->set_role(self::ROLE);
+            if (!self::editable(get_userdata($id)) || self::record($id) !== $next) {
+                delete_user_meta($id, self::key(), $next);
+                self::fail('Role replacement could not be verified. Review the account in WordPress before retrying.', 409);
+            }
+            \WP_Session_Tokens::get_instance($id)->destroy_all();
+        }
         if ($op === 'pause' && (!is_multisite() || is_super_admin())) \WP_Session_Tokens::get_instance($id)->destroy_all();
         wp_safe_redirect(add_query_arg(['staff_result'=>$op], $url), 303);
         exit;
