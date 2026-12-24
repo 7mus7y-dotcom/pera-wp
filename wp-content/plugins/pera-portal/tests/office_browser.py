@@ -186,6 +186,16 @@ with sync_playwright() as playwright:
         expect(page.get_by_text('Saved', exact=True)).to_be_visible()
         assert writes[-1][1]['price'] == '120'
         visit('manage', 'A12')
+        for kind, id, prior, name in [('development',7,'Park','Renamed Park'),('building',12,'Marina','Renamed Marina')]:
+            page.get_by_role('button',name='Rename '+kind,exact=True).click()
+            dialog = page.get_by_role('dialog')
+            expect(dialog.get_by_label('Name',exact=True)).to_have_value(prior)
+            dialog.get_by_label('Name',exact=True).fill(name)
+            dialog.get_by_role('button',name='Save name',exact=True).click()
+            expect(page.get_by_text('Name updated',exact=True)).to_be_visible()
+            assert writes[-1][1] == dict(op='structure',kind='rename',record_type=kind,id=id,name=name)
+            expect(page.get_by_label('Building',exact=True)).to_have_value('12')
+            expect(page.get_by_label('Floor',exact=True)).to_have_value('2')
         if os.getenv('SHOT'):
             page.screenshot(path='/tmp/inventory%d.png' % width, full_page=True)
         expect(page.get_by_label('Select A13')).to_be_disabled()

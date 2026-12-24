@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import sync_playwright,expect
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'assets/src/explorer'))
 import smoke
@@ -18,6 +19,67 @@ def handler(route):
     if key in views:
         return route.fulfill(content_type='text/html',body=views[key])
     smoke.handle(route)
+
+def empty_handler(route):
+    path = urlsplit(route.request.url)
+    args = parse_qs(path.query)
+    if path.path == '/api/floors' and args.get('building_id') == ['2']:
+        return route.fulfill(json=[])
+    if path.path == '/api/units' and args.get('floor_id') == ['2']:
+        return route.fulfill(json=[])
+    if path.path == '/api/floor' and args.get('floor_id') == ['2']:
+        return route.fulfill(status=404)
+    smoke.handle(route)
+
+def check_empty_building(page):
+    page.unroute('**/*')
+    page.route('**/*', empty_handler)
+    page.goto('https://portal.test/')
+    q = page.locator
+    page.evaluate("document.documentElement.dataset.theme='dark'")
+    expect(q('.pp-find [role=status]')).to_contain_text('16 units')
+    q('svg #A30').click()
+    tip = q('.pera-portal-tooltip')
+    close = tip.get_by_role('button', name='Close unit information')
+    expect(tip).to_be_visible()
+    expect(close).to_have_css('color', 'rgb(255, 255, 255)')
+    page.evaluate("document.documentElement.dataset.theme='light'")
+    expect(close).to_have_css('color', 'rgb(6, 21, 43)')
+    page.evaluate("document.documentElement.dataset.theme='dark'")
+    close.click()
+    expect(tip).to_be_hidden()
+    expect(q('.pera-portal-unit-card')).to_contain_text('A30')
+    # Readable captions use the same semantic muted token in both appearances.
+    for theme, color in [('dark','rgb(177, 191, 209)'), ('light','rgb(83, 97, 116)')]:
+        page.evaluate("(theme) => document.documentElement.dataset.theme=theme", theme)
+        for selector in ['[data-model-caption]', '[data-instructions]', '.pera-portal-panel__subtitle']:
+            expect(q(selector).first).to_have_css('color', color)
+    building = q('[data-building]')
+    floor = q('.pera-portal-floor-select')
+    building.select_option('2')
+    expect(building).to_have_value('2')
+    expect(building).to_be_enabled()
+    expect(floor).to_be_disabled()
+    expect(floor).to_contain_text('No floors available')
+    expect(q('.pera-portal-svg-placeholder')).to_contain_text('No inventory available yet.')
+    expect(q('.pera-portal-unit-card')).to_have_count(0)
+    expect(q('.pp-find')).to_be_hidden()
+    expect(q('[data-bookings]')).to_be_hidden()
+    assert parse_qs(urlsplit(page.url).query).get('building_id') == ['2']
+    assert not {'unit','floor_id'} & parse_qs(urlsplit(page.url).query).keys()
+    building.select_option('1')
+    expect(q('svg #A10')).to_be_attached()
+    expect(floor).to_have_value('1')
+    expect(q('.pp-find')).to_be_visible()
+    floor.select_option('2')
+    expect(q('.pera-portal-svg-placeholder')).to_contain_text('Floor plan not available yet.')
+    expect(q('.pera-portal-panel--details')).to_contain_text('No apartments added to this floor yet.')
+    # The same state is valid via a deep link with stale floor/unit parameters.
+    page.goto('https://portal.test/?building_id=2&floor_id=3&unit=A30')
+    expect(building).to_have_value('2')
+    expect(q('.pera-portal-svg-placeholder')).to_contain_text('No inventory available yet.')
+    expect(q('.pera-portal-unit-card')).to_have_count(0)
+    assert not {'unit','floor_id'} & parse_qs(urlsplit(page.url).query).keys()
 
 def check_palette(page):
     # Render all states, even if the current fixture has no reserved or sold units.
@@ -92,6 +154,8 @@ with sync_playwright() as p:
         page.evaluate("document.documentElement.dataset.theme='light'")
         expect(panel).to_have_css('background-color','rgb(255, 255, 255)')
         check_palette(page)
+        if width in (1440,390):
+            check_empty_building(page)
         assert not errors,errors
         page.close()
         print('Appearance passed',width)

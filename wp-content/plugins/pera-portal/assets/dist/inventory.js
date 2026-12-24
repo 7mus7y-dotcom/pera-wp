@@ -108,6 +108,17 @@
             if (kind==='floor') field(form,'number','Floor number','',null,'number').required=true;
         }
     }
+    function rename(kind,id) {
+        const record = tree['pera_'+kind].find(row=>row.id===id);
+        if (!record) return;
+        const form = modal('Rename '+kind,'Save name',async data=>{
+            await api({}, {op:'structure',kind:'rename',record_type:kind,id,name:data.get('name')});
+            await load('Name updated');
+        });
+        const name = field(form,'name','Name',record.name);
+        name.required=true;
+        name.maxLength=160;
+    }
     async function load(message='') {
         const ticket = ++serial;
         note.textContent='Loading inventory…';
@@ -133,9 +144,9 @@
             picker('Building',building,buildings,v=>building=v);
             picker('Floor',floor,floors,v=>floor=v);
             const actions = box('po-row',button('New development',()=>structure('development')));
-            if (project) actions.append(button('New building',()=>structure('building',project)));
+            if (project) actions.append(button('New building',()=>structure('building',project)),button('Rename development',()=>rename('development',project)));
             if (tree.pera_development.length && tree.pera_building.length) actions.append(button('Assign building',()=>structure('assign')));
-            if (building) actions.append(button('New floor',()=>structure('floor',building)));
+            if (building) actions.append(button('New floor',()=>structure('floor',building)),button('Rename building',()=>rename('building',building)));
             if (building && floor) actions.append(button('3D geometry',geometry),button('Project history',()=>history()));
             panel.append(box('po-card pi-context',select,actions));
             if (floor) {

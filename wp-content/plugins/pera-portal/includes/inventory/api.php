@@ -40,6 +40,19 @@ function pera_inventory_structure($data)
     $kind = $data['kind'] ?? '';
     $parent = absint($data['parent'] ?? 0);
     $name = pera_portal_booking_text($data,'name',160);
+    if ($kind==='rename') {
+        $type = $data['record_type'] ?? '';
+        if (!$name || !in_array($type,['development','building'],true)) throw new InvalidArgumentException('Enter a name and record type.');
+        $id = absint($data['id'] ?? 0);
+        pera_inventory_require($id,'pera_'.$type);
+        $old = (string)get_post_field('post_title',$id);
+        if ($old!==$name) {
+            $saved = wp_update_post(['ID'=>$id,'post_title'=>wp_slash($name)],true);
+            if (is_wp_error($saved) || !$saved) throw new RuntimeException('Unable to rename record.');
+            pera_inventory_log($id,'Rename '.$type,['name'=>$old],['name'=>$name]);
+        }
+        return ['id'=>$id];
+    }
     if ($kind==='assign') {
         $id = absint($data['id'] ?? 0);
         pera_inventory_require($id,'pera_building');
