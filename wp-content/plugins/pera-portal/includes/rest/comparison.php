@@ -20,7 +20,7 @@ function pera_portal_comparison_unit($id, $mode)
         return null;
     }
     $offers = pera_portal_payment_offers($building_id, $id);
-    return pera_portal_unit_with_plan($id, true) + [
+    return pera_portal_unit_with_plan($id) + [
         'payment_plans' => is_wp_error($offers) ? [] : $offers,
         'payment_error' => is_wp_error($offers) ? $offers->get_error_message() : '',
         'payment_options' => sanitize_text_field((string) get_post_meta($id, '_pera_payment_options', true)),

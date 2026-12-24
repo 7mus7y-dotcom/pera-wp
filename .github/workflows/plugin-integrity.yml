@@ -37,11 +37,16 @@ jobs:
           done
           node wp-content/plugins/peracrm/tests/task-type-filter-ui-test.js
           php wp-content/plugins/peracrm/tests/crm-overview-mobile-view-panel-test.php
+          find wp-content/plugins/pera-portal -name '*.php' -print0 | xargs -0 -n1 php -l
+          php wp-content/plugins/pera-portal/tests/unit-search.php
+          php wp-content/plugins/pera-portal/tests/unit-plans.php
+          node --check wp-content/plugins/pera-portal/assets/dist/portal-viewer.js
       - name: Test plugin layouts, appearance, contrast and fallbacks
         run: |
           python -m pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
           bash tools/plugin-checks/browser.sh
+          (cd wp-content/plugins/pera-portal && python tests/unit-plan-viewer.py)
 
   standalone:
     name: Portal standalone WordPress

@@ -4,6 +4,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+require_once __DIR__ . '/../helpers/unit-plan.php';
+
 function pera_portal_quote_get_field($field, $post_id)
 {
     return function_exists('get_field') ? get_field($field, $post_id) : get_post_meta($post_id, $field, true);
@@ -138,9 +140,8 @@ function pera_portal_quote_build_snapshot($unit_id, array $request)
 
     $floor_unit_codes = pera_portal_quote_get_floor_unit_codes($floor_id);
 
-    $plan = pera_portal_quote_get_field('unit_detail_plan', $unit_id);
-    $source_attachment_id = is_array($plan) && !empty($plan['ID']) ? (int) $plan['ID'] : (is_numeric($plan) ? (int) $plan : 0);
-    $copied_attachment_id = pera_portal_quote_copy_attachment($source_attachment_id, 'quote-apartment-plan');
+    $plan = pera_portal_resolve_unit_plan($unit_id);
+    $copied_attachment_id = pera_portal_quote_copy_attachment($plan['attachment_id'], 'quote-apartment-plan');
 
     $snapshot = [
         'office_style'=>function_exists('pera_office_brand')?array_intersect_key(pera_office_brand(),array_flip(['logo','accent','secondary','highlight','heading','font'])):[],

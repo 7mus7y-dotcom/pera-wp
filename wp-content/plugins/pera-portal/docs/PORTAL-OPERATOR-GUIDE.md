@@ -1,6 +1,6 @@
 # Pera Portal — Operatör ve Eğitim Rehberi
 
-**Sürüm:** 1.2 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 21 Aralık 2026  
+**Sürüm:** 1.3 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 24 Aralık 2026  
 **Hedef kullanıcı:** Hilal ve gelecekteki Pera Property satış ofisi çalışanları  
 **Portal:** https://www.peraproperty.com/portal/  
 **Kapsam:** Günlük kullanım, proje envanteri, kat planları, CSV dosyaları, fiyatlandırma ve satış ofisi iş akışları.
@@ -187,7 +187,9 @@ SVG kat planını yüklemek tek başına daireye ait ayrıntılı planı göster
 - Kaynak mimari dokümandan yalnızca ilgili daireyi net biçimde kırp veya onaylı ayrı planı kullan. Oda sınırları, etiket ve metrekareler okunmalı; komşu daire bilgileri karışmamalı.
 - Görseli aynı daire koduyla JPG, PNG veya PDF olarak kaydet. Örn. ARZU-001.jpg.
 - Manage stock altında doğru daireyi seç ve individual apartment plan alanına doğru dosyayı ekle. Ekranda bir toplu yükleme özelliği görünmüyorsa tek tek yükle; ZIP'in otomatik eşleştiğini varsayma.
-- Portal görüntüleyicisinde daireyi seç; ilgili iç planın açıldığını ve başka daireye ait plan görünmediğini kontrol et.
+- Yükleme sonrası Manage stock ekranında **Replace plan** görünse bile Inventory Viewer'da aynı daireyi seç; **Selected Unit Plan / Plan Preview** bölümünde ilgili iç planın açıldığını kontrol et. PDF için **Open Full Plan** bağlantısını doğrula.
+- Başka bir daireye (özellikle planı olmayan bir daireye) geç ve önceki planın ekranda kalmadığını kontrol et. Planı değiştirdiğinde yeni dosyanın göründüğünü doğrula.
+- Yükleme başarılı görünüyor ancak görüntüleyici planın bulunamadığını bildiriyorsa, aynı dosyayı tekrar tekrar yükleme veya SVG/CSV'yi değiştirme. Proje, bina, kat, daire kodu, dosya adı ve hata mesajını Mustafa'ya ilet. 24 Aralık 2026 tarihinde ARZU-004 örneğinde bağlantı kaydının doğru olduğu, görüntüleyicinin sayısal medya ID'sini çözümleyemediği doğrulandı. Yazılım düzeltmesinin canlı ortamda uygulanması ve ekran kontrolü henüz teyit edilmedi.
 - PDF ve resim görünümü farklı olabilir. Görsel çok küçük/okunaksızsa kaynak kalitesini artır; eksik metni uydurma.
 - Aynı tipte veya ayna simetrili dairelerin planı gerçekten farklı olabilir. Onay olmadan bir dairenin planını başka daireye kopyalama.
 

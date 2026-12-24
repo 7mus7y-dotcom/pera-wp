@@ -4,6 +4,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+require_once __DIR__ . '/../helpers/unit-plan.php';
+
 class PeraPortalDiagnosticsService
 {
     const RULE_DUPLICATE_UNIT_CODE_ON_FLOOR = 'DUPLICATE_UNIT_CODE_ON_FLOOR';
@@ -299,14 +301,7 @@ class PeraPortalDiagnosticsService
 
         foreach ($query->posts as $unit_post) {
             $unit_id = (int) $unit_post->ID;
-            $plan = self::getField('unit_detail_plan', $unit_id);
-
-            $plan_attachment_id = 0;
-            if (is_array($plan) && !empty($plan['ID'])) {
-                $plan_attachment_id = absint($plan['ID']);
-            } elseif (is_numeric($plan)) {
-                $plan_attachment_id = absint($plan);
-            }
+            $plan = pera_portal_resolve_unit_plan($unit_id);
 
             $rows[] = [
                 'id' => $unit_id,
@@ -315,7 +310,7 @@ class PeraPortalDiagnosticsService
                 'status' => sanitize_key((string) self::getField('status', $unit_id)),
                 'currency' => sanitize_text_field((string) self::getField('currency', $unit_id)),
                 'price' => self::getField('price', $unit_id),
-                'plan_attachment_id' => $plan_attachment_id,
+                'plan_attachment_id' => $plan['attachment_id'],
             ];
         }
 
