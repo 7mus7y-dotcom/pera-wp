@@ -26,7 +26,7 @@ with sync_playwright() as playwright:
             if req.url=='https://portal.test/':
                 colors = ('#fff','#172b40','#126452','#e0eaf0','#d8e5eb','#b91c1c') if mode=='light' else ('#172b40','#e6edf3','#9ad7ed','#34566c','#294456','#ff9b9b')
                 vars=';'.join('--po-'+name+':'+value for name,value in zip(['shell','ink','link','line','tint','negative'],colors))
-                return route.fulfill(body='<html><head><style>'+css+'\n:root{'+vars+';--po-muted:#778899;--po-heading:sans-serif;--po-radius:10px} body{background:var(--po-shell);color:var(--po-ink)} </style></head><body><main id="po-panel"></main><p id="po-message"></p><script>window.PeraOffice={page:"manage",rest:"https://portal.test/api/",nonce:"fixture"};</script><script>'+script+'</script></body></html>',content_type='text/html')
+                return route.fulfill(body='<html><head><style>'+css+'\n:root{'+vars+';--po-muted:#778899;--po-heading:sans-serif;--po-radius:10px} body{background:var(--po-shell);color:var(--po-ink)} </style></head><body><main id="po-panel"></main><p id="po-message"></p><script>window.PeraOffice={page:"manage",rest:"https://portal.test/api/",nonce:"fixture"};</script><script>'+script+'</script></body></html>',content_type='text/html; charset=utf-8')
             assert req.headers['x-wp-nonce']=='fixture'
             if req.method=='POST':
                 data=req.post_data_json
