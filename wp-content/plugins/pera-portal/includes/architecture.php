@@ -48,7 +48,10 @@ function pera_portal_validate_model($building, $json)
 {
     if (strlen($json)>1000000) throw new InvalidArgumentException('The geometry file exceeds 1 MB.');
     $raw = json_decode($json,true,32,JSON_THROW_ON_ERROR);
+    $source = $raw['source'] ?? 'imported';
+    if (!in_array($source,['imported','schematic'],true)) throw new InvalidArgumentException('Unknown geometry source.');
     $model = [
+        'source'=>$source,
         'latitude'=>pera_portal_model_number($raw['latitude'] ?? null,-89.99,89.99),
         'floors'=>[], 'surroundings'=>[],
     ];
@@ -70,6 +73,7 @@ function pera_portal_validate_model($building, $json)
             $seen[$uid] = true;
             $outline = pera_portal_model_outline($unit['outline'] ?? null);
             $facades = pera_portal_model_list($unit['facades'] ?? [],0,count($outline));
+            if ($source==='schematic' && $facades) throw new InvalidArgumentException('Schematic geometry cannot specify sunlight facade samples.');
             foreach ($facades as $edge) {
                 if (!is_int($edge) || !isset($outline[$edge])) throw new InvalidArgumentException('Invalid window edge on apartment ' . $uid . '.');
             }

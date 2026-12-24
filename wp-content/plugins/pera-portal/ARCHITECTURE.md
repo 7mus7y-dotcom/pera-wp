@@ -23,7 +23,7 @@ The default reuse_crm mode keeps CRM staff access to the viewer and sales desk. 
 
 In Buildings → Edit → Architectural geometry, choose a JSON file or paste its contents, then save the building. Remove geometry explicitly to restore the illustrative model. An invalid model leaves the previous geometry in place.
 
-Use [site-example.json](assets/src/explorer/site-example.json) as a format example only. Its IDs, footprints and heights are fictional. Replace the IDs with WordPress floor and unit post IDs. These are not floor numbers or marketing codes. Keep the existing 2D SVG plans and their unit code links. Model data is loaded through the staff-only architecture endpoint. Reload the page after updates.
+Use [site-example.json](assets/src/explorer/site-example.json) as a format example only. Its IDs, footprints and heights are fictional. Replace the IDs with WordPress floor and unit post IDs. These are not floor numbers or marketing codes. A model derived from unscaled selection drawings must include `"source":"schematic"`. The viewer labels it approximate, hides the compass, and rejects façade sunlight samples. Preserve the exact unit outline topology and approved IDs, disclose assumptions about alignment, scale and elevation; do not treat it as a measured survey. Keep the existing 2D SVG plans and their unit code links. Model data is loaded through the staff-only architecture endpoint. Reload the page after updates.
 
 - Coordinates are local metres. Use one origin and rotate the source survey so positive X is east and positive Z is south. Every vertex is [x,z]. Use the actual latitude in degrees.
 - Floors have an id, base elevation, floor-to-floor height, outline and units. Each unit needs an id and outline. The viewer extrudes each footprint vertically. Survey dimensions determine shape rather than price or area. Include all storeys for correct context. Unmapped units stay labelled. Missing floors use the clearly labelled demonstration viewer.
@@ -44,3 +44,4 @@ This is a direct sunlight estimate, not an interior daylight analysis. It exclud
 Use php tests/team-and-architecture.php for role and import fixtures. In assets/src/explorer, run sh build.sh to rebuild and node architecture.test.js for sunlight cases. Run python tests/architecture_browser.py with Chromium and Playwright for browser fixtures.
 
 On staging check the existing CRM bridge, a separate user in each role, direct inventory edit permissions, staff login, quote revocation, a real geometry import and media attachment permissions. Verify the 2D fallback and the alignment of the 3D model with the original survey.
+

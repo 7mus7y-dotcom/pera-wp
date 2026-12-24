@@ -71,3 +71,15 @@ try {
     check(false);
 } catch (InvalidArgumentException $expected) {}
 echo "Portal role matrix, dedicated access and geometry checks passed.\n";
+
+$schematic = $site;
+$schematic['source']='schematic';
+foreach ($schematic['floors'] as &$floor) {
+    foreach ($floor['units'] as &$unit) $unit['facades']=[];
+    unset($unit);
+}
+unset($floor);
+check(pera_portal_validate_model(1,json_encode($schematic))['source']==='schematic');
+$schematic['floors'][1]['units'][0]['facades']=[0];
+try {pera_portal_validate_model(1,json_encode($schematic));check(false);} catch (InvalidArgumentException $e) {}
+echo "Schematic source validation passed.\n";
