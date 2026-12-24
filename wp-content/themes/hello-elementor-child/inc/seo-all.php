@@ -1029,6 +1029,11 @@ add_action( 'wp_head', function () {
     case 'homepage':
     case 'static_page':
       if ( $post_id > 0 ) {
+        if ( 'page-join-our-team.php' === get_page_template_slug( $post_id ) ) {
+          $desc = pera_ml_ui( 'Explore current career opportunities at Pera Property, including four Project Sales Specialist openings in Istanbul’s European Side. Apply with your CV.', 'theme.seo.join_our_team.description', null, array( 'tr' => 'Pera Property’deki güncel kariyer fırsatlarını, İstanbul Avrupa Yakası’ndaki dört Proje Satış Uzmanı pozisyonunu inceleyin. CV’niz ile başvurun.' ) );
+          break;
+        }
+
         if ( pera_seo_all_is_rent_with_pera_page( $post_id ) ) {
           if ( current_user_can( 'manage_options' ) ) {
             $desc = 'Property management in Istanbul for overseas owners. Tenant sourcing, rental management, repairs, inspections and second-home care from Pera Property.';
