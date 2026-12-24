@@ -132,6 +132,8 @@ def check_quote_client(page):
     expect(form.locator('[name=client_phone]')).to_have_value('7700900123')
 
 def check_comparison(page, workspace):
+    page.unroute('**/*')
+    page.route('**/*',handler)
     # Load actual comparison rows, with distinct prices, plan links and payment options.
     path = 'viewer' if workspace else ''
     page.goto('https://portal.test/' + path + '?compare_ids=31,32,131')
