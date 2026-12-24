@@ -72,7 +72,14 @@
                 if (full!==null) event.formData.set(input.name,full);
             }
         });
-        const field={value,set,lock,country,input};
+        function snapshot() {return {raw:input.value,country:country.value,legacy};}
+        function restore(draft) {
+            input.value=draft.raw;
+            country.value=draft.country;
+            legacy=draft.legacy;
+            validate();
+        }
+        const field={value,set,lock,country,input,snapshot,restore};
         data.set(input,field);
         set(input.value);
         return field;

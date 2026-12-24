@@ -869,19 +869,21 @@
         privacy.hidden = true;
         privacy.textContent = 'The client name will appear on the shared quote. Desk contact details stay private.';
         phoneInput.closest('label').after(privacy);
-        const manual = {name:'',email:'',phone:''};
+        const manual = {name:'',email:'',phone:'',phoneState:null};
         function showClient(client) {
             if (!quoteClient && client) {
                 manual.name=nameInput.value;
                 manual.email=emailInput.value;
-                manual.phone=phoneField?.value() ?? phoneInput.value;
+                manual.phone=phoneInput.value;
+                manual.phoneState=phoneField?.snapshot() ?? null;
             }
             quoteClient=client;
             nameInput.value=client?.name ?? manual.name;
             emailInput.value=client?.email ?? manual.email;
             const phone=client?.phone ?? manual.phone;
             if (phoneField) {
-                phoneField.set(phone);
+                if (!client && manual.phoneState) phoneField.restore(manual.phoneState);
+                else phoneField.set(phone);
                 phoneField.lock(Boolean(client));
             } else {phoneInput.value=phone;phoneInput.readOnly=Boolean(client);}
             nameInput.readOnly=emailInput.readOnly=Boolean(client);
