@@ -102,6 +102,33 @@ jobs:
           wp rewrite structure '/%postname%/'
           wp plugin install "$RUNNER_TEMP/pera-portal.zip" --activate
           wp eval-file "$GITHUB_WORKSPACE/tools/plugin-checks/office.php" --user=office
+          PERA_EXTRACTION_AUDIT=1 wp --skip-plugins --skip-themes eval-file "$GITHUB_WORKSPACE/tools/plugin-checks/portal-extraction-inventory.php" > "$RUNNER_TEMP/portal-extraction-counts.json"
+          python3 - "$RUNNER_TEMP/portal-extraction-counts.json" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1]) as f:
+              report = json.load(f)
+          assert report["schema_version"] == 1
+          assert report["scope"] == "current_site_counts_only"
+          assert report["multisite"] is False
+          assert all(x["present"] for x in report["tables"].values())
+          assert report["tables"]["pera_desk_clients"]["rows"] == 2
+          for kind in ("pera_development", "pera_building", "pera_floor", "pera_unit", "pera_quote"):
+              assert report["post_types"][kind]["published"] == 1
+          for relationship in report["published_relationships"].values():
+              assert all(n == 0 for n in relationship.values())
+          assert report["metadata_presence"]["pera_quote._pera_quote_token"] == 1
+          assert report["metadata_presence"]["pera_unit.unit_detail_plan"] == 0
+          assert report["office_record_kinds"]["other"] == 0
+          # Values are aggregate counts/flags only; no source URLs, IDs or data values.
+          def count_only(value):
+              if isinstance(value, dict):
+                  return all(count_only(v) for v in value.values())
+              return type(value) in (int, bool) or value is None
+          assert count_only({k: v for k, v in report.items() if k != "scope"})
+          print("PASS count-only Portal extraction inventory on isolated fixture")
+          PY
           wp plugin deactivate pera-portal
           wp plugin activate pera-portal
       - name: Restore a synthetic office on another domain and database
