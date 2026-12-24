@@ -19,10 +19,13 @@ if (defined('WP_CLI') && WP_CLI) {
 require_once __DIR__ . '/access-plans.php';
 
 require_once __DIR__ . '/staff.php';
+require_once __DIR__ . '/identity-session.php';
 require_once __DIR__ . '/policy.php';
 require_once __DIR__ . '/workspace.php';
 require_once __DIR__ . '/staff-site.php';
 if (function_exists('add_action')) {
+    add_action('auth_cookie_valid', [IdentitySession::class, 'capture'], 1, 2);
+    add_filter('determine_current_user', [IdentitySession::class, 'validate'], PHP_INT_MAX);
     add_action('wp_login', [Staff::class, 'login'], 10, 2);
     add_filter('wp_authenticate_user', [Staff::class,'authenticate'], 20);
     add_filter('pera_office_login_target',static fn($unused,$url)=>Workspace::loginUrl('', $url, false), 10, 2);

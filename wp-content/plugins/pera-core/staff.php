@@ -31,6 +31,12 @@ final class Staff
         return is_array($record) ? $record : [];
     }
 
+    public static function effective(int $id): array
+    {
+        $record = self::record($id);
+        return class_exists(IdentitySession::class) ? IdentitySession::restrict($id, $record) : $record;
+    }
+
     public static function authenticate($user)
     {
         if (!is_multisite() && self::managed($user) && empty(self::record($user->ID)['active'])) {
@@ -48,7 +54,7 @@ final class Staff
     {
         if (!self::managed($user) || !empty($caps['manage_options'])) return $caps;
         if (method_exists($user, 'get_site_id') && (int) $user->get_site_id() !== (int) get_current_blog_id()) return $caps;
-        $r = self::record($user->ID);
+        $r = self::effective($user->ID);
         if (($r['active'] ?? false) !== true) return $caps;
         if (Policy::allows($r, 'crm.clients.view')) {
             foreach (self::CRM as $key) $caps[$key] = true;

@@ -10,7 +10,7 @@ final class Policy
     {
         $user = wp_get_current_user();
         if (!Staff::managed($user) || (is_multisite() && is_super_admin($user->ID))) return null;
-        $record = Staff::record($user->ID);
+        $record = Staff::effective($user->ID);
         return ($record['active'] ?? false) === true ? $record : [];
     }
 

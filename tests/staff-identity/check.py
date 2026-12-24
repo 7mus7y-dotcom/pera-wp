@@ -1,0 +1,59 @@
+import http.client, http.cookies, json, subprocess
+from urllib.parse import parse_qs, urlsplit, urlencode
+
+
+def get(path, cookies):
+    conn = http.client.HTTPConnection('127.0.0.1',8150,timeout=15)
+    conn.request('GET',path,headers={'Host':'staff.example.test','Cookie':'; '.join(k+'='+v for k,v in cookies.items())})
+    res=conn.getresponse()
+    for key,value in res.getheaders():
+        if key.lower()=='set-cookie':
+            for k,m in http.cookies.SimpleCookie(value).items():
+                cookies[k]=m.value
+    data=res.read()
+    conn.close()
+    if res.status>=500:
+        raise AssertionError((res.status,data[:400]))
+    return res.status,res.getheader('Location'),data
+
+
+def login(app,subject='511',issued=None,bad_nonce=False):
+    cookies={}
+    path='/staff-identity/'+app
+    status,location,_=get(path,cookies)
+    assert status==302 and location.startswith('https://issuer.example.test/oauth/authorize?'),status
+    params=parse_qs(urlsplit(location).query)
+    assert params['scope']==['openid'] and params['code_challenge_method']==['S256']
+    assert 'client_secret' not in params
+    code='.'.join([app, 'bad' if bad_nonce else params['nonce'][0],params['code_challenge'][0],subject,issued or app])
+    callback=path+'/callback?'+urlencode({'state':params['state'][0],'code':code})
+    prior=cookies.copy()
+    status,target,_=get(callback,cookies)
+    assert get(callback,prior)[0]==403
+    if subject!='511' or issued or bad_nonce:
+        assert status==403,status
+        return
+    assert status==303 and target=='https://staff.example.test/'+('crm' if app=='crm' else 'manage')+'/',(status,target)
+    return cookies
+
+
+def access(cookies):
+    return json.loads(get('/fixture-check',cookies)[2])
+
+
+assert b'Sign in with Pera Identity' in get('/login/',{})[2]
+login('crm',subject='999')
+login('crm',issued='website')
+login('crm',bad_nonce=True)
+crm=login('crm')
+website=login('website')
+assert access(crm)==[2,True,False,False],access(crm)
+assert access(website)==[2,False,True,True],access(website)
+subprocess.run(['wp','plugin','deactivate','pera-identity'],check=True)
+assert access(crm)[0]==0 and access(website)[0]==0
+assert b'Sign in with Pera Identity' not in get('/login/',{})[2]
+assert b'wp-submit' in get('/login/',{})[2]
+subprocess.run(['wp','plugin','activate','pera-identity'],check=True)
+subprocess.run(['wp','pera-identity','unlink','2'],check=True)
+assert access(crm)[0]==0 and access(website)[0]==0
+print('WordPress staff SSO checks passed')

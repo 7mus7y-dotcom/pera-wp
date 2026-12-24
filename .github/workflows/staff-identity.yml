@@ -1,0 +1,60 @@
+name: Staff Identity
+on:
+  push:
+    paths: ['wp-content/plugins/pera-identity/**','wp-content/plugins/pera-core/**','tests/staff-identity/**','.github/workflows/staff-identity.yml']
+  pull_request:
+    paths: ['wp-content/plugins/pera-identity/**','wp-content/plugins/pera-core/**','tests/staff-identity/**','.github/workflows/staff-identity.yml']
+permissions:
+  contents: read
+jobs:
+  wordpress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: fixture
+          MARIADB_DATABASE: staff_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli, openssl, mbstring
+          tools: wp-cli
+          coverage: none
+      - name: Core regression tests
+        run: |
+          find wp-content/plugins/{pera-core,pera-identity} -name '*.php' -exec php -l {} \; | tee "$RUNNER_TEMP/lint"
+          ! grep -q 'Errors parsing' "$RUNNER_TEMP/lint"
+          for file in wp-content/plugins/pera-core/tests/*.php; do php "$file"; done
+      - name: Native WordPress cookie and access checks
+        env:
+          PERA_FIXTURE: yes-ci-only
+        run: |
+          root="$RUNNER_TEMP/wordpress"
+          mkdir -p "$root"
+          wp core download --path="$root" --skip-content
+          mkdir -p "$root/wp-content/"{plugins,mu-plugins}
+          cp -r wp-content/plugins/{pera-core,pera-identity,peracrm,pera-manage} "$root/wp-content/plugins/"
+          cp tests/staff-identity/issuer.php "$root/wp-content/mu-plugins/"
+          cp tests/staff-identity/check.py "$root/"
+          cd "$root"
+          wp config create --dbname=staff_test --dbuser=root --dbpass=fixture --dbhost=127.0.0.1
+          wp core install --url=https://staff.example.test --title=Fixture --admin_user=owner --admin_password="$(openssl rand -hex 24)" --admin_email=owner@example.test --skip-email
+          wp plugin activate pera-core pera-identity pera-manage
+          wp eval '$id=wp_insert_user(["user_login"=>"advisor","user_pass"=>wp_generate_password(36),"role"=>"pera_core_staff"]); update_user_meta($id,"_pera_staff_v1_1",["active"=>true,"rules"=>array_fill_keys(["crm","crm.clients","crm.clients.view","website","website.properties","website.properties.view"],true)]);'
+          wp pera-identity link 2 511
+          if wp pera-identity link 1 512; then exit 1; fi
+          php -S 127.0.0.1:8150 index.php >"$RUNNER_TEMP/wp.log" 2>&1 &
+          trap 'kill $! || true' EXIT
+          sleep 1
+          python3 check.py
+          wp eval '$user=get_userdata(2); if(!user_can($user,"edit_crm_clients") || !user_can($user,"pera_access_manage_dashboard")) exit(1); echo "Local staff grants preserved.\n";'
