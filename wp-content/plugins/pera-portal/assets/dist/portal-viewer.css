@@ -629,15 +629,25 @@ body.po-workspace.pera-portal-page .page-header {
 .pera-portal-tooltip {
   position: fixed;
   z-index: 9999;
-  background: var(--po-night);
-  color: var(--po-paper);
+  background: var(--portal-surface);
+  color: var(--portal-text);
+  border: 1px solid var(--portal-border);
+  box-shadow: var(--portal-shadow);
   border-radius: 6px;
   padding: 8px 10px;
   font-size: 12px;
   line-height: 1.4;
-  max-width: 220px;
+  max-width: min(280px, calc(100vw - 24px));
   pointer-events: none;
 }
+#pera-portal-root .pera-portal-tooltip.is-pinned {pointer-events:auto;padding-right:46px}
+#pera-portal-root .pera-portal-tooltip .pera-portal-tooltip__close {
+  position:absolute;top:4px;right:4px;width:36px;height:36px;min-width:0;min-height:0;
+  display:grid;place-items:center;padding:0;border:1px solid var(--portal-border);border-radius:6px;
+  background:transparent;color:light-dark(var(--po-night),var(--po-paper));font:600 25px/1 system-ui;cursor:pointer;
+}
+#pera-portal-root .pera-portal-tooltip .pera-portal-tooltip__close:hover {background:var(--portal-surface-2)}
+#pera-portal-root .pera-portal-tooltip .pera-portal-tooltip__close:focus-visible {outline:2px solid var(--portal-focus);outline-offset:2px}
 
 #pera-portal-root.is-color-price .pera-portal-panel--svg svg .unit,
 #pera-portal-root.is-color-price .pera-portal-panel--svg svg .unit path,
@@ -1161,6 +1171,8 @@ body.po-workspace.pera-portal-page .page-header {
 #pera-portal-root .pp3-tools {margin:1rem 0;font-size:.85rem}
 #pera-portal-root .pp3 input {width:100px;accent-color:var(--po-action)}
 #pera-portal-root .pp3 p {font-size:.83rem;margin:.45rem 0}
+#pera-portal-root :is(.pp3 [data-model-caption],.pp3 [data-instructions],.pp3-switch [role=status],.pera-portal-panel__subtitle,.pera-portal-compare__hint) {color:var(--portal-text-muted)}
+#pera-portal-root .pp3-tools {color:var(--portal-text)}
 #pera-portal-root .pp3 [data-units] {margin-top:.85rem}
 #pera-portal-root .pp3 [data-units] button::before {
   content:""; display:inline-block; width:.75rem; height:.75rem;

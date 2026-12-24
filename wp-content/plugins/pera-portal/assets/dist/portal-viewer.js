@@ -169,6 +169,15 @@
     tooltip.className = 'pera-portal-tooltip';
     tooltip.hidden = true;
     root.appendChild(tooltip);
+    let tooltipPinned = false;
+    function hideTooltip() {
+        tooltip.hidden = true;
+        tooltipPinned = false;
+        tooltip.classList.remove('is-pinned');
+    }
+    root.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !tooltip.hidden) hideTooltip();
+    });
 
     function normalizeStatus(status) {
         const normalized = String(status || '').toLowerCase();
@@ -443,13 +452,11 @@
         try {
             const floors = await fetchJson('floors?building_id=' + id + '&mode=' + mode);
             if (ticket !== switchTicket) return false;
-            if (!Array.isArray(floors) || !floors.length) {
-                compareNotice.textContent = 'No published floors for this building.';
-                return false;
-            }
+            if (!Array.isArray(floors)) throw new Error('Invalid floor list');
             floorsData = floors;
             state.buildingId = id;
-            state.floorId = Number(preferredFloor || floors[0].id);
+            state.floorId = floors.some(f => Number(f.id) === Number(preferredFloor))
+                ? Number(preferredFloor) : Number(floors[0]?.id || 0);
             buildingSelect.value = String(id);
             updateDevelopmentContext();
             const building = buildings.find(b => Number(b.id) === id);
@@ -464,7 +471,7 @@
             if (restartSearch) restartSearch(Boolean(preferredFloor));
             else startSearch();
             await loadFloor();
-            return ticket === switchTicket;
+            return ticket === switchTicket && Boolean(state.floorId);
         } catch (_) {
             if (ticket === switchTicket) compareNotice.textContent = 'Unable to load this building. Please try again.';
             return false;
@@ -596,9 +603,10 @@
         return Promise.resolve();
     }
 
-    function showTooltip(unit, event) {
+    function showTooltip(unit, event, pinned = false) {
+        if (tooltipPinned && !pinned) return;
         if (!unit || !event) {
-            tooltip.hidden = true;
+            hideTooltip();
             return;
         }
 
@@ -617,6 +625,20 @@
         }
 
         tooltip.textContent = '';
+        tooltipPinned = pinned;
+        tooltip.classList.toggle('is-pinned', pinned);
+        if (pinned) {
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'pera-portal-tooltip__close';
+            close.setAttribute('aria-label', 'Close unit information');
+            close.textContent = '×';
+            close.addEventListener('click', event => {
+                event.stopPropagation();
+                hideTooltip();
+            });
+            tooltip.appendChild(close);
+        }
         const firstLineEl = document.createElement('strong');
         firstLineEl.textContent = firstLine;
         tooltip.appendChild(firstLineEl);
@@ -714,6 +736,10 @@
             return;
         }
 
+        if (!state.floorId) {
+            countsContainer.textContent = 'No inventory available yet.';
+            return;
+        }
         const enabledStatuses = getEnabledStatuses();
         const totals = {
             available: 0,
@@ -999,7 +1025,7 @@
     }
 
     async function syncBookings(force = false) {
-        if (!config.reservations || !bookingStrip || document.hidden) return;
+        if (!config.reservations || !bookingStrip || document.hidden || !state.floorId) return;
         const token = ++bookingRequest;
         const id = Number(selectedUnit?.id || 0);
         const building = state.buildingId;
@@ -1399,6 +1425,7 @@
     }
 
     function clearSelection(message) {
+        hideTooltip();
         if (selectedElement) {
             selectedElement.classList.remove('is-selected');
         }
@@ -1556,6 +1583,19 @@
         function schedule(delay = 220, autoOpen = true) {
             clearTimeout(timer);
             controller?.abort();
+            if (!floorsData.length) {
+                inventory = null;
+                matchingIds = null;
+                activeSearch = false;
+                showTower = false;
+                rows.replaceChildren();
+                list(false);
+                search.hidden = true;
+                status.textContent = '';
+                toggle.hidden = true;
+                return;
+            }
+            search.hidden = false;
             const query = new URLSearchParams({building_id:state.buildingId, mode});
             const url = new URL(location.href);
             let invalid = !search.checkValidity();
@@ -1752,6 +1792,9 @@
         }
 
         floorSelect.textContent = '';
+        if (!floorsData.length) {
+            floorSelect.add(new Option('No floors available', ''));
+        }
 
         floorsData.forEach(function (floor) {
             const option = document.createElement('option');
@@ -1766,6 +1809,7 @@
     }
 
     function selectUnit(unitCode) {
+        hideTooltip();
         if (!unitCode) {
             return;
         }
@@ -1823,6 +1867,7 @@
     }
     async function openExplorer() {
         if ((!ready && !showTower) || !host) return;
+        hideTooltip();
         const ticket = ++request;
         want3D = true;
         notice.textContent = 'Loading 3D…';
@@ -1867,6 +1912,13 @@
         ready = false;
         svgUnits = [];
         unitsData = [];
+        bookingRequest++;
+        lastClaims = null;
+        if (bookingStrip) {
+            bookingStrip.hidden = true;
+            bookingStrip.replaceChildren();
+        }
+        clearSelection('Loading floor plan and unit availability...');
         if (spatial) {
             spatial.disabled = true;
             display3D(false);
@@ -1878,12 +1930,14 @@
         }
 
         if (!state.floorId) {
-            setMessage(svgContainer, 'Select a floor to view the plan.');
-            setMessage(detailsContainer, state.buildingId ? 'No floors are currently available for this building.' : 'Select a building to continue.');
+            if (spatial) closeExplorer();
+            showTower = false;
+            setMessage(svgContainer, state.buildingId ? 'No inventory available yet.' : 'Select a floor to view the plan.');
+            setMessage(detailsContainer, state.buildingId ? 'No floors or apartments have been added to this building yet.' : 'Select a building to continue.');
+            if (planContainer) renderPlanPlaceholder('No apartment plans available yet.');
+            renderCounts();
             return;
         }
-
-        clearSelection('Loading floor plan and unit availability...');
         renderSvgWarning('');
 
         try {
@@ -1891,6 +1945,7 @@
             if (token !== generation) return;
             unitsData = (units || []).filter(unit => unit && unit.unit_code)
                 .map(unit => Object.assign({}, unit, {status:normalizeStatus(unit.status)}));
+            renderCounts();
             const selectedFloor = floorsData.find(function (floor) {
                 return Number(floor && floor.id) === state.floorId;
             }) || null;
@@ -1976,7 +2031,7 @@
             setShortlistCount();
 
             if (!svgUnits.length) {
-                setMessage(detailsContainer, 'Unit details are currently unavailable for this floor. Please try another floor.');
+                setMessage(detailsContainer, unitsData.length ? 'No apartments linked to this floor plan. Use building search to view units.' : 'No apartments added to this floor yet.');
                 renderCounts();
                 return;
             }
@@ -2011,9 +2066,12 @@
                 state.selectedUnitCode = String(match.unit.unit_code || '');
                 updateUrl(false);
                 renderDetails(match.unit);
+                if (event.isTrusted) showTooltip(match.unit, event, true);
+                else hideTooltip();
             });
 
             svg.addEventListener('mousemove', function (event) {
+                if (tooltipPinned) return;
                 const target = findUnitElement(event.target);
                 if (!target || target.classList.contains('is-hidden')) {
                     tooltip.hidden = true;
@@ -2032,11 +2090,9 @@
                 showTooltip(match.unit, event);
             });
 
-            if (svgPanel) {
-                svgPanel.addEventListener('mouseleave', function () {
-                    tooltip.hidden = true;
-                });
-            }
+            svg.addEventListener('mouseleave', function () {
+                if (!tooltipPinned) hideTooltip();
+            });
 
             applyFilters();
             applyColorMode();
@@ -2065,8 +2121,8 @@
             }
 
             if (error && error.isSvgRequest === true && error.status === 404) {
-                setMessage(svgContainer, 'Floor plan data is missing for this floor.');
-                setMessage(detailsContainer, 'Unable to load the floor plan for the selected floor.');
+                setMessage(svgContainer, 'Floor plan not available yet.');
+                setMessage(detailsContainer, unitsData.length ? 'Units are available. Use building search until the floor plan is added.' : 'No apartments added to this floor yet.');
                 return;
             }
 
@@ -2160,9 +2216,10 @@
         if (state.buildingId > 0) {
             try {
                 floorsData = await fetchJson('floors?building_id=' + encodeURIComponent(String(state.buildingId)) + '&mode=' + encodeURIComponent(mode));
-                floorsData = Array.isArray(floorsData) ? floorsData : [];
-                if (!state.floorId && floorsData.length) {
-                    state.floorId = Number(floorsData[0].id || 0);
+                if (!Array.isArray(floorsData)) throw new Error('Invalid floor list');
+                if (!floorsData.some(f => Number(f.id) === state.floorId)) {
+                    state.floorId = Number(floorsData[0]?.id || 0);
+                    state.selectedUnitCode = '';
                 }
                 populateFloorSelect();
                 startSearch();

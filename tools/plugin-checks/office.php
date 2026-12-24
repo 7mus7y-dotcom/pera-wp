@@ -29,6 +29,19 @@ foreach (['pera_building'=>'', 'pera_floor'=>'building', 'pera_unit'=>'floor'] a
     $records[$type] = $id;
 }
 update_post_meta($id,'unit_code','A12');
+$development = pera_inventory_structure(['kind'=>'development','name'=>'Initial development'])['id'];
+pera_inventory_structure(['kind'=>'assign','id'=>$records['pera_building'],'parent'=>$development]);
+$building_slug = get_post_field('post_name',$records['pera_building']);
+pera_inventory_structure(['kind'=>'rename','record_type'=>'development','id'=>$development,'name'=>'Renamed development']);
+pera_inventory_structure(['kind'=>'rename','record_type'=>'building','id'=>$records['pera_building'],'name'=>"Arzu's block"]);
+office_check(get_post_field('post_title',$development)==='Renamed development' && get_post_field('post_title',$records['pera_building'])==="Arzu's block", 'Rename development and building');
+office_check(get_post_field('post_name',$records['pera_building'])===$building_slug && (int)get_post_meta($records['pera_building'],'_pera_development',true)===$development && (int)get_post_meta($records['pera_floor'],'building',true)===$records['pera_building'], 'Rename preserves existing links and hierarchy');
+try {
+    pera_inventory_structure(['kind'=>'rename','record_type'=>'floor','id'=>$records['pera_floor'],'name'=>'Not allowed']);
+    throw new RuntimeException('Unexpected floor rename');
+} catch (InvalidArgumentException $e) {
+    office_check(true,'Rename rejects unsupported record type');
+}
 $floor = $records['pera_floor'];
 $stock = pera_inventory_units($floor);
 office_check(($stock[$id]['unit_code'] ?? null) === 'A12', 'Read inventory without ACF');

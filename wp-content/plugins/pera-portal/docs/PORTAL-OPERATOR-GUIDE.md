@@ -1,6 +1,6 @@
 # Pera Portal — Operatör ve Eğitim Rehberi
 
-**Sürüm:** 1.3 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 24 Aralık 2026  
+**Sürüm:** 1.4 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 24 Aralık 2026  
 **Hedef kullanıcı:** Hilal ve gelecekteki Pera Property satış ofisi çalışanları  
 **Portal:** https://www.peraproperty.com/portal/  
 **Kapsam:** Günlük kullanım, proje envanteri, kat planları, CSV dosyaları, fiyatlandırma ve satış ofisi iş akışları.
@@ -66,6 +66,10 @@ Kişisel müşteri bilgilerini, kimlik/pasaportları, ödeme bilgilerini ve öze
 - **Floor drawing (Kat çizimi):** Aynı kattaki dairelerin seçilebildiği interaktif SVG.
 - **Individual apartment plan (Daire planı):** Tek bir dairenin iç mekân planını gösteren ayrı JPG, PNG veya PDF.
 - **3D geometry:** Gerçek ölçülü veri varsa kullanılabilen ayrı bina modeli; SVG veya daire görselinin yerine geçmez.
+
+Bir blok henüz hazırlanmadıysa Inventory Viewer'da seçili kalır ve **No inventory available yet** mesajı gösterilir; önceki bloğun daireleri görünmez. Kat yoksa Manage stock üzerinden yetkili kullanıcı katları ekleyebilir.
+
+Manage stock ekranında mevcut proje veya blok seçiliyken **Rename development** / **Rename building** ile sadece adını güncelleyebilirsin. Katlar, daireler ve mevcut bağlantılar korunur. Daire seçildiğinde açılan bilgi kutusunu **×** ile kapatabilirsin; seçili daire değişmez.
 
 Proje gruplaması bağımsız şirketler arasında veri izolasyonu sağlamaz. Aynı site içindeki projeler, yetkili ortak yönetim alanındadır.
 
@@ -331,6 +335,7 @@ WordPress CLI, sunucu terminali, SQL, GitHub, eklenti dosyaları veya sistem aya
 
 Bu sürüm mevcut Pera Portal GitHub dokümanları ve Arzu test dosyalarına göre hazırlanmıştır. GitHub ana dalı her zaman canlı sitedeki sürümle aynı olmayabilir. Bu doküman eğitim ve operasyon için hazırlanmıştır; kaynak kodu veya gerçek ekran farklı davranırsa kontrol iste.
 
+- [Inventory API](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/includes/inventory/api.php) ve [Viewer](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/assets/dist/portal-viewer.js) — 1.4 stok adı düzenleme ve boş bina ekranı.
 - [INVENTORY.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/INVENTORY.md) — stok, SVG, CSV, planlar.
 - [ARCHITECTURE.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/ARCHITECTURE.md) — roller ve 3D.
 - [SEARCH.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/SEARCH.md) — filtreler, daire karşılaştırma.

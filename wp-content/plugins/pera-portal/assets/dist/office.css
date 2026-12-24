@@ -142,6 +142,7 @@
 #po-panel .pi-context .po-row:last-child {margin:0}
 #po-panel .pi-modal {width:min(740px,94vw)}
 #po-panel .pi-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px}
+#po-panel :is(.po-card,.pi-body)>p:not([class]) {color:var(--po-muted)}
 #po-panel .pi-body label {margin-bottom:10px;min-width:0}
 #po-panel input[type=checkbox] {inline-size:19px;block-size:19px;min-width:19px;margin:0;flex:none;cursor:pointer}
 #po-panel .pi-list .po-line {gap:10px;padding:12px 6px}
