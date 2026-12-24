@@ -13,14 +13,18 @@ require $plugins . '/pera-portal/includes/capabilities.php';
 
 class WP_User {
     public array $roles = ['pera_core_staff'];
+    public array $caps = ['pera_core_staff'=>true];
+    public string $display_name = 'Test';
     public string $user_login = 'test';
+    public function set_role($role) { $this->roles = [$role]; $this->caps = [$role=>true]; }
     public function __construct(public int $ID) {}
 }
 class WP_Session_Tokens {
     static function get_instance($id) { return new self; }
     function destroy_all() { $GLOBALS['ended'] = true; }
 }
-function is_multisite(){return false;}
+function is_multisite(){return !empty($GLOBALS['multisite']);}
+function is_super_admin($id=null){return $id===1;}
 function get_current_blog_id(){return 1;}
 function get_current_user_id(){return 1;}
 function wp_get_current_user(){return $GLOBALS['person'];}
@@ -39,6 +43,8 @@ function home_url($s){return 'https://test.local'.$s;}
 function wp_generate_uuid4(){static $n=0;return 'id-'.(++$n);}
 function wp_generate_password($length){return 'placeholder';}
 function wp_insert_user($args){check_staff($args['role']===Staff::ROLE);return 2;}
+function wp_update_user($args){check_staff($args['ID']===2);$GLOBALS['person']->display_name=$args['display_name'];return 2;}
+function delete_user_meta($id,$key,$value){if($GLOBALS['record']===$value)unset($GLOBALS['record']);return true;}
 function get_role($name){return (object)['capabilities'=>['read'=>true]];}
 function is_email($s){return true;}
 function username_exists($email){return false;}
@@ -110,4 +116,42 @@ $_POST['revision']=AccessPlans::revision($record);
 submit_staff(303);
 $admin=false;
 check_staff($ended && !peracrm_user_can_access_crm() && !pera_portal_current_user_can_access());
+// Existing identities are discoverable but remain unchanged until explicit enrollment.
+$admin=true;
+$_POST=['staff_action'=>'profile','staff_id'=>2,'nonce'=>1,'revision'=>AccessPlans::revision($record),'person'=>' Updated name '];
+submit_staff(303);
+check_staff($person->display_name==='Updated name' && !$record['active']);
+$_POST['revision']='stale';
+submit_staff(409);
+$record=[];
+$person->set_role('employee');
+check_staff(in_array('employee',Staff::directoryRoles(),true) && !in_array('lead',Staff::directoryRoles(),true));
+check_staff(Staff::directoryStatus($person)==='legacy');
+$_POST=['staff_action'=>'enroll','staff_id'=>2,'nonce'=>1,'revision'=>AccessPlans::revision([]),'confirm'=>'yes','complete'=>1,'keys'=>['crm','crm.clients','crm.clients.view']];
+submit_staff(400);
+check_staff($person->roles===['employee'] && !$record);
+$_POST['replace_legacy']='yes';
+$person->caps['edit_posts']=true;
+submit_staff(403);
+unset($person->caps['edit_posts']);
+$person->set_role('administrator');
+submit_staff(403);
+$person->set_role('lead');
+submit_staff(403);
+$person->set_role('pera_portal_reception');
+submit_staff(403);
+$person->set_role('employee');
+$multisite=true;
+submit_staff(403);
+$multisite=false;
+$admin=false;
+submit_staff(403);
+$admin=true;
+$ended=false;
+submit_staff(303);
+check_staff($person->ID===2 && $person->roles===[Staff::ROLE] && $ended);
+check_staff($record['previous_role']==='employee' && $record['active'] && $record['history'][0]['action']==='enroll');
+check_staff(Staff::directoryStatus($person)==='active');
+$admin=false;
+check_staff(peracrm_user_can_access_crm() && !pera_portal_current_user_can_access());
 echo "Staff passed\n";
