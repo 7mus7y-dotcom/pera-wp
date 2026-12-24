@@ -700,34 +700,8 @@ body.po-workspace.pera-portal-page .page-header {
   color: var(--portal-text-muted);
 }
 
-.pera-portal-compare__table a {
-  color: var(--portal-link);
-}
-
 .pera-portal-compare__wrap {
   overflow-x: auto;
-}
-
-.pera-portal-compare__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-
-.pera-portal-compare__table th,
-.pera-portal-compare__table td {
-  border-bottom: 1px solid var(--portal-border);
-  padding: 9px 11px;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.pera-portal-compare__table tbody tr:nth-child(odd) {
-  background: var(--portal-surface-2);
-}
-
-.pera-portal-compare__table tbody tr:hover {
-  background: color-mix(in srgb, var(--portal-surface-2) 75%, var(--portal-accent) 25%);
 }
 
 .pera-portal-compare__remove {
@@ -1271,9 +1245,33 @@ body.po-workspace.pera-portal-page .page-header {
 #pera-portal-root .pera-portal-compare {scroll-margin-top:110px}
 #pera-portal-root .pera-portal-compare__head h4 {margin:0 auto 0 0}
 #pera-portal-root .pera-portal-compare__hint {margin:10px 0}
-#pera-portal-root .pera-portal-compare__table {min-width:0;table-layout:auto;border-collapse:separate;border-spacing:0}
+/* Set foregrounds and opaque backgrounds on the cells, not just the rows.
+   Host themes can style th/td directly; opacity also keeps sticky labels readable
+   when the comparison scrolls horizontally. */
+#pera-portal-root .pera-portal-compare__table {
+  width:100%;min-width:0;table-layout:auto;border-collapse:separate;border-spacing:0;
+  border:0;color:var(--portal-text);background:var(--portal-surface);font-size:.875rem;
+}
+#pera-portal-root .pera-portal-compare__table > tbody > tr {
+  --compare-row-bg:var(--portal-surface);
+  background:var(--compare-row-bg);
+}
+#pera-portal-root .pera-portal-compare__table > tbody > tr:nth-child(odd) {
+  --compare-row-bg:var(--portal-surface-2);
+}
+#pera-portal-root .pera-portal-compare__table > tbody > tr:hover {
+  --compare-row-bg:var(--po-tint);
+}
+#pera-portal-root .pera-portal-compare__table > tbody > tr > :is(th,td) {
+  color:var(--portal-text);background:var(--compare-row-bg);
+  border:0;border-bottom:1px solid var(--portal-border);
+  padding:9px 11px;text-align:left;
+}
+#pera-portal-root .pera-portal-compare__table a {
+  color:var(--portal-link);
+}
 #pera-portal-root .pera-portal-compare__table th {
-  position:sticky;left:0;z-index:1;background:var(--portal-surface-2);
+  position:sticky;left:0;z-index:1;font-weight:700;
   white-space:normal;min-width:6rem;max-width:9rem;
 }
 #pera-portal-root .pera-portal-compare__table td {
@@ -1285,7 +1283,7 @@ body.po-workspace.pera-portal-page .page-header {
 @media(max-width:640px) {
   #pera-portal-root .pp-result {grid-template-columns:minmax(0,1fr);margin-bottom:.6rem}
   #pera-portal-root .pera-portal-compare {padding:8px}
-  #pera-portal-root .pera-portal-compare__table :is(td,th) {padding:7px;font-size:.8rem}
+  #pera-portal-root .pera-portal-compare__table > tbody > tr > :is(td,th) {padding:7px;font-size:.8rem}
   #pera-portal-root .pera-portal-compare__table td {min-width:10rem}
 }
 @media print { #pera-portal-root :is(.pp-buildings,[data-save-id],[data-jump]) {display:none!important} }

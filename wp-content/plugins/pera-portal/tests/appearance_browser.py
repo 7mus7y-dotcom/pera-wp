@@ -13,7 +13,7 @@ def render(view):
 
 views={'quote':render('quote'),'viewer':render('viewer').replace('VIEWER_FIXTURE',smoke.html[smoke.html.index('<script>'):])}
 def handler(route):
-    key=route.request.url.split('test/')[-1]
+    key=urlsplit(route.request.url).path.lstrip('/')
     if key.startswith('ui/assets/'):
         return route.fulfill(path=Path('../pera-ui')/key[3:])
     if key in views:
@@ -131,6 +131,98 @@ def check_quote_client(page):
     expect(form.get_by_label('Country code',exact=True)).to_have_value('GB')
     expect(form.locator('[name=client_phone]')).to_have_value('7700900123')
 
+def check_comparison(page, workspace):
+    # Load actual comparison rows, with distinct prices, plan links and payment options.
+    path = 'viewer' if workspace else ''
+    page.goto('https://portal.test/' + path + '?compare_ids=31,32,131')
+    table = page.locator('.pera-portal-compare__table')
+    expect(table).to_be_visible()
+    expect(table.locator('tbody tr')).to_have_count(15)
+    expect(table).to_contain_text('5,000 USD')
+    expect(table).to_contain_text('6,000 USD')
+    expect(table).to_contain_text('South')
+    expect(table.get_by_role('link',name='Open plan').first).to_be_attached()
+    # Reproduce generic host table rules loaded after the viewer styles. A row-only
+    # background does not override a background set directly on td/th.
+    page.add_style_tag(content="""
+        table th { color: white; background: #f5f5f5; }
+        table tbody > tr:nth-child(even) > td { background: #f5f5f5; }
+        table tbody > tr:hover > td { background: #eee; }
+        table td, table th { border: 1px solid white; }
+        table td a { color: white; }
+    """)
+    for theme in ('dark','light'):
+        if workspace:
+            page.evaluate("(theme) => document.documentElement.dataset.peraResolved=theme",theme)
+        else:
+            page.evaluate("(theme) => document.documentElement.dataset.theme=theme",theme)
+        page.mouse.move(0,0)
+        result = table.evaluate("""table => {
+            const probe = document.createElement('span');
+            table.parentElement.append(probe);
+            const color = token => {
+                probe.style.color = 'var(' + token + ')';
+                return getComputedStyle(probe).color;
+            };
+            const text = color('--portal-text'), link = color('--portal-link');
+            const border = color('--portal-border');
+            const stripe = color('--portal-surface-2'), plain = color('--portal-surface');
+            probe.remove();
+            const ctx = document.createElement('canvas').getContext('2d');
+            const luminance = color => {
+                ctx.fillStyle = color;
+                ctx.fillRect(0,0,1,1);
+                const [r,g,b] = Array.from(ctx.getImageData(0,0,1,1).data,n => n/255)
+                    .map(x => x <= .04045 ? x/12.92 : ((x+.055)/1.055)**2.4);
+                return .05 + .2126*r + .7152*g + .0722*b;
+            };
+            const contrast = (fg,bg) => {
+                const ratio = luminance(fg)/luminance(bg);
+                return Math.max(ratio,1/ratio);
+            };
+            const errors = [];
+            Array.from(table.tBodies[0].rows).forEach((row,i) => {
+                const expected = i % 2 ? plain : stripe;
+                Array.from(row.cells).forEach(cell => {
+                    const style = getComputedStyle(cell);
+                    if (style.color !== text || style.backgroundColor !== expected ||
+                        style.borderBottomColor !== border || style.borderTopWidth !== '0px' ||
+                        contrast(style.color,style.backgroundColor) < 4.5) {
+                        errors.push([i,cell.textContent,style.color,style.backgroundColor,expected]);
+                    }
+                    for (const a of cell.querySelectorAll('a')) {
+                        const fg = getComputedStyle(a).color;
+                        if (fg !== link || contrast(fg,style.backgroundColor) < 4.5)
+                            errors.push(['link',i,fg,expected]);
+                    }
+                });
+            });
+            return {errors,distinct:stripe !== plain,text};
+        }""")
+        assert not result['errors'] and result['distinct'], (theme,workspace,result)
+        assert result['text'] == ('rgb(241, 245, 251)' if theme == 'dark' else 'rgb(25, 40, 62)'),result
+        # Hover must theme all cells including the sticky row heading.
+        row = table.locator('tbody tr').nth(1)
+        row.locator('th').hover()
+        assert row.evaluate("""row => {
+            const probe = document.createElement('span');
+            probe.style.background = 'var(--po-tint)';
+            row.closest('table').parentElement.append(probe);
+            const expected = getComputedStyle(probe).backgroundColor;
+            probe.remove();
+            return Array.from(row.cells).every(cell => getComputedStyle(cell).backgroundColor === expected);
+        }"""),(theme,workspace)
+    page.mouse.move(0,0)
+    # The label column stays put while the apartment columns scroll on mobile.
+    assert page.locator('.pera-portal-compare__wrap').evaluate("""wrap => {
+        const heading = wrap.querySelector('th');
+        const before = heading.getBoundingClientRect().left;
+        wrap.scrollLeft = wrap.scrollWidth;
+        return wrap.scrollWidth <= wrap.clientWidth ||
+            (wrap.scrollLeft > 0 && Math.abs(before - heading.getBoundingClientRect().left) < 1);
+    }""")
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+
 def check_palette(page):
     # Render all states, even if the current fixture has no reserved or sold units.
     result = page.locator('#pera-portal-root').evaluate("""root => {
@@ -207,6 +299,8 @@ with sync_playwright() as p:
         if width in (1440,390):
             check_empty_building(page)
             check_quote_client(page)
+            check_comparison(page,workspace=True)
+            check_comparison(page,workspace=False)
         assert not errors,errors
         page.close()
         print('Appearance passed',width)
