@@ -7,6 +7,68 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+$project_sales = array(
+    'title' => pera_ml_ui( 'Project Sales Specialist – Istanbul European Side', 'theme.template.page_join_our_team.project_sales_specialist_title', null, array( 'tr' => 'Proje Satış Uzmanı – İstanbul Avrupa Yakası' ) ),
+    'intro' => pera_ml_ui( 'At Pera Property, we are building our sales team for a new and prestigious branded residential development for which we have taken on sales representation in Istanbul’s European Side.', 'theme.template.page_join_our_team.project_sales_intro', null, array( 'tr' => 'Pera Property olarak, İstanbul Avrupa Yakası’nda satış yetkisini üstlendiğimiz yeni ve prestijli bir markalı konut projesi için satış ekibimizi oluşturuyoruz.' ) ),
+    'openings' => pera_ml_ui( 'We will employ 4 Project Sales Specialists to work at our project sales office.', 'theme.template.page_join_our_team.project_sales_openings', null, array( 'tr' => 'Proje satış ofisimizde görev almak üzere 4 Proje Satış Uzmanı istihdam edilecektir.' ) ),
+    'qualifications_heading' => pera_ml_ui( 'Qualifications', 'theme.template.page_join_our_team.project_sales_qualifications_heading', null, array( 'tr' => 'Aranan Nitelikler' ) ),
+    'qualifications' => array(
+        pera_ml_ui( 'At least 3 years of sales experience in the real estate sector.', 'theme.template.page_join_our_team.project_sales_qualification_experience', null, array( 'tr' => 'Gayrimenkul sektöründe en az 3 yıl satış deneyimi,' ) ),
+        pera_ml_ui( 'Sales experience with upper-segment branded residential developments.', 'theme.template.page_join_our_team.project_sales_qualification_branded_residences', null, array( 'tr' => 'Üst segment markalı konut projelerinde satış deneyimi,' ) ),
+        pera_ml_ui( 'Skilled in customer relations, negotiation and sales closing.', 'theme.template.page_join_our_team.project_sales_qualification_customer_sales', null, array( 'tr' => 'Müşteri ilişkileri, müzakere ve satış kapama süreçlerinde yetkin,' ) ),
+        pera_ml_ui( 'Strong communication and representation skills.', 'theme.template.page_join_our_team.project_sales_qualification_communication', null, array( 'tr' => 'Güçlü iletişim ve temsil becerilerine sahip,' ) ),
+        pera_ml_ui( 'A target- and results-oriented work discipline.', 'theme.template.page_join_our_team.project_sales_qualification_results', null, array( 'tr' => 'Hedef ve sonuç odaklı çalışma disiplinine sahip,' ) ),
+        pera_ml_ui( 'Able to adapt to a corporate working culture.', 'theme.template.page_join_our_team.project_sales_qualification_corporate', null, array( 'tr' => 'Kurumsal çalışma kültürüne uyum sağlayabilecek.' ) ),
+    ),
+    'position_heading' => pera_ml_ui( 'Position Information', 'theme.template.page_join_our_team.project_sales_position_heading', null, array( 'tr' => 'Pozisyon Bilgileri' ) ),
+    'location_label' => pera_ml_ui( 'Work location', 'theme.template.page_join_our_team.project_sales_location_label', null, array( 'tr' => 'Çalışma lokasyonu' ) ),
+    'location' => pera_ml_ui( 'Istanbul – European Side', 'theme.template.page_join_our_team.project_sales_location', null, array( 'tr' => 'İstanbul – Avrupa Yakası' ) ),
+    'openings_label' => pera_ml_ui( 'Number of hires', 'theme.template.page_join_our_team.project_sales_openings_label', null, array( 'tr' => 'Alınacak kişi sayısı' ) ),
+    'position_label' => pera_ml_ui( 'Position', 'theme.template.page_join_our_team.project_sales_position_label', null, array( 'tr' => 'Pozisyon' ) ),
+    'application_heading' => pera_ml_ui( 'Application', 'theme.template.page_join_our_team.project_sales_application_heading', null, array( 'tr' => 'Başvuru' ) ),
+    'application' => pera_ml_ui( 'Only applications submitted with a CV will be considered.', 'theme.template.page_join_our_team.project_sales_application', null, array( 'tr' => 'Yalnızca özgeçmiş (CV) ile yapılan başvurular değerlendirmeye alınacaktır.' ) ),
+    'application_email_body' => pera_ml_ui( 'Please attach your CV to your email.', 'theme.template.page_join_our_team.project_sales_application_email_body', null, array( 'tr' => 'Lütfen e-postanıza özgeçmişinizi (CV) ekleyin.' ) ),
+    'apply_button' => pera_ml_ui( 'Apply with your CV', 'theme.template.page_join_our_team.project_sales_apply_button', null, array( 'tr' => 'CV’niz ile başvurun' ) ),
+);
+
+$project_sales_schema_description = '<p>' . esc_html( $project_sales['intro'] ) . '</p><p>' . esc_html( $project_sales['openings'] ) . '</p><h3>' . esc_html( $project_sales['qualifications_heading'] ) . '</h3><ul>';
+foreach ( $project_sales['qualifications'] as $qualification ) {
+    $project_sales_schema_description .= '<li>' . esc_html( $qualification ) . '</li>';
+}
+$project_sales_schema_description .= '</ul><h3>' . esc_html( $project_sales['position_heading'] ) . '</h3><ul><li>' . esc_html( $project_sales['location_label'] . ': ' . $project_sales['location'] ) . '</li><li>' . esc_html( $project_sales['openings_label'] . ': 4' ) . '</li><li>' . esc_html( $project_sales['position_label'] . ': ' . $project_sales['title'] ) . '</li></ul><h3>' . esc_html( $project_sales['application_heading'] ) . '</h3><p>' . esc_html( $project_sales['application'] ) . '</p>';
+
+add_action( 'wp_head', static function () use ( $project_sales, $project_sales_schema_description ) {
+    $post_id = (int) get_queried_object_id();
+    $schema = array(
+        '@context'           => 'https://schema.org',
+        '@type'              => 'JobPosting',
+        'title'              => $project_sales['title'],
+        'description'        => $project_sales_schema_description,
+        'datePosted'         => get_post_time( 'c', true, $post_id ),
+        'hiringOrganization' => array(
+            '@type' => 'Organization',
+            'name'  => 'Pera Property',
+            'sameAs' => home_url( '/' ),
+        ),
+        'jobLocation'        => array(
+            '@type'   => 'Place',
+            'address' => array(
+                '@type'           => 'PostalAddress',
+                'addressLocality' => 'Istanbul',
+                'addressRegion'   => 'European Side',
+                'addressCountry'  => 'TR',
+            ),
+        ),
+        'totalJobOpenings'   => 4,
+    );
+
+    echo '<script type="application/ld+json">' . wp_json_encode( $schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . '</script>' . "\n";
+}, 12 );
+
+add_filter( 'pre_get_document_title', static function ( $title ) use ( $project_sales ) {
+    return $project_sales['title'] . ' | Pera Property';
+}, 30 );
+
 get_header();
 ?>
 
@@ -180,24 +242,28 @@ get_header();
             <!-- PROJECT_SALES -->
             <article class="feature-card">
                 <div class="feature-card-header">
-                    <h3><?php echo esc_html( pera_ml_ui( 'Sales Office Consultant', 'theme.template.page_join_our_team.project_sales_title', null, array( 'tr' => 'Proje Satış Danışmanı' ) ) ); ?></h3>
-                    <p class="price-tag"><?php echo esc_html( pera_ml_ui( 'Full-time · Istanbul', 'theme.template.page_join_our_team.full_time_istanbul', null, array( 'tr' => 'Tam zamanlı · İstanbul' ) ) ); ?></p>
+                    <h3><?php echo esc_html( $project_sales['title'] ); ?></h3>
                 </div>
                 <div class="feature-card-body">
+                    <p><?php echo esc_html( $project_sales['intro'] ); ?></p>
+                    <p><?php echo esc_html( $project_sales['openings'] ); ?></p>
+                    <h4><?php echo esc_html( $project_sales['qualifications_heading'] ); ?></h4>
                     <ul class="checklist checklist--circle">
-                        <li>
-                            <?php echo esc_html( pera_ml_ui( 'Welcome buyers at the sales office of a new luxury residential development in Istanbul.', 'theme.template.page_join_our_team.project_sales_campaigns', null, array( 'tr' => 'İstanbul’da yeni bir lüks konut projesinin satış ofisinde alıcıları karşılayın.' ) ) ); ?>
-                        </li>
-                        <li>
-                            <?php echo esc_html( pera_ml_ui( 'Help buyers compare floor plans, views, prices and payment options.', 'theme.template.page_join_our_team.project_sales_clients', null, array( 'tr' => 'Alıcıların kat planlarını, manzaraları, fiyatları ve ödeme seçeneklerini karşılaştırmasına yardımcı olun.' ) ) ); ?>
-                        </li>
-                        <li>
-                            <?php echo esc_html( pera_ml_ui( 'Follow up after each visit and guide buyers through reservation and contract signing.', 'theme.template.page_join_our_team.project_sales_follow_up', null, array( 'tr' => 'Görüşme sonrasında alıcılarla iletişimi sürdürün ve rezervasyondan sözleşme imzasına kadar süreci takip edin.' ) ) ); ?>
-                        </li>
+                        <?php foreach ( $project_sales['qualifications'] as $qualification ) : ?>
+                            <li><?php echo esc_html( $qualification ); ?></li>
+                        <?php endforeach; ?>
                     </ul>
+                    <h4><?php echo esc_html( $project_sales['position_heading'] ); ?></h4>
+                    <ul class="checklist checklist--circle">
+                        <li><?php echo esc_html( $project_sales['location_label'] . ': ' . $project_sales['location'] ); ?></li>
+                        <li><?php echo esc_html( $project_sales['openings_label'] . ': 4' ); ?></li>
+                        <li><?php echo esc_html( $project_sales['position_label'] . ': ' . $project_sales['title'] ); ?></li>
+                    </ul>
+                    <h4><?php echo esc_html( $project_sales['application_heading'] ); ?></h4>
+                    <p><?php echo esc_html( $project_sales['application'] ); ?></p>
                 </div>
                 <div class="feature-card-footer">
-                    <a href="mailto:info@peraproperty.com?subject=Application%20-%20Sales%20Office%20Consultant" class="btn btn--solid btn--blue"><?php echo esc_html( pera_ml_ui( 'Apply for this role', 'theme.template.page_join_our_team.apply_for_this_role', null, array( 'tr' => 'Bu pozisyona başvurun' ) ) ); ?></a>
+                    <a href="mailto:info@peraproperty.com?subject=<?php echo rawurlencode( 'Application - ' . $project_sales['title'] ); ?>&amp;body=<?php echo rawurlencode( $project_sales['application_email_body'] ); ?>" class="btn btn--solid btn--blue"><?php echo esc_html( $project_sales['apply_button'] ); ?></a>
                 </div>
             </article>
 
