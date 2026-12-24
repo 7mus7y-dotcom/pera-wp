@@ -41,6 +41,12 @@ jobs:
           php wp-content/plugins/pera-portal/tests/unit-search.php
           php wp-content/plugins/pera-portal/tests/unit-plans.php
           node --check wp-content/plugins/pera-portal/assets/dist/portal-viewer.js
+      - name: Check staff access and account management
+        run: |
+          find wp-content/plugins/pera-core wp-content/plugins/pera-manage -name '*.php' -print0 | xargs -0 -n1 php -l
+          for mode in reuse_crm dedicated_cap; do
+            php wp-content/plugins/pera-core/tests/staff.php "$mode"
+          done
       - name: Test plugin layouts, appearance, contrast and fallbacks
         run: |
           python -m pip install playwright==1.56.0
