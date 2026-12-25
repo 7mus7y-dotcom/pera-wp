@@ -53,6 +53,54 @@ final class Bridge
         \WP_CLI::success('Link removed and WordPress sessions ended.');
     }
 
+    private static function bind(int $id,string $link): bool
+    {
+        if (get_user_meta($id,self::LINK,true) || !add_option($link,$id,'',false)) return false;
+        if (!add_user_meta($id,self::LINK,$link,true)) {
+            delete_option($link);
+            return false;
+        }
+        update_user_meta($id,'_pera_identity_only',1);
+        \WP_Session_Tokens::get_instance($id)->destroy_all();
+        return (bool)get_user_meta($id,'_pera_identity_only',true);
+    }
+
+    public static function adopt(int $id,string $sub,string $issuer): bool
+    {
+        $user = get_userdata($id);
+        if (!current_user_can('manage_options') || !preg_match('/^[1-9][0-9]{0,19}$/D',$sub)
+            || !self::eligible($user) || !Staff::editable($user)) return false;
+        return self::bind($id,self::option($issuer,$sub));
+    }
+
+    private static function provision(string $link,array $profile): int
+    {
+        $existing = (int)get_option($link);
+        if ($existing) return $existing;
+        $email = $profile['email'] ?? null;
+        if (!is_string($email) || !is_email($email) || strlen($email)>100 || email_exists($email)
+            || !is_string($profile['name'] ?? null) || !get_role(Staff::ROLE)) return 0;
+        $id = wp_insert_user([
+            'user_login'=>'identity_'.substr(hash('sha256',$link),0,32),
+            'user_email'=>$email,'display_name'=>sanitize_text_field($profile['name']),
+            'user_pass'=>wp_generate_password(64,true,true),'role'=>Staff::ROLE,
+            'meta_input'=>['_pera_identity_only'=>1],
+        ]);
+        if (is_wp_error($id)) return 0;
+        if (!self::bind($id,$link)) return 0;
+        update_user_meta($id,'_pera_staff_v1_'.get_current_blog_id(),['active'=>true,'rules'=>[]]);
+        return $id;
+    }
+
+    private static function level(array $config,array $data,string $sub): ?string
+    {
+        $access = $data['access'] ?? [];
+        $levels = $config['app']==='crm' ? ['own','team','manage'] : ['edit','publish','manage'];
+        if (($data['sub'] ?? null)!==$sub || ($access['version'] ?? null)!==1 ||
+            !in_array($access['level'] ?? null,$levels,true)) return null;
+        return $access['level'];
+    }
+
     public static function validSession(int $id, array $binding): bool
     {
         $app = $binding['app'] ?? '';
@@ -63,8 +111,15 @@ final class Bridge
         $option = get_user_meta($id,self::LINK,true);
         if (!$option || $option !== ($binding['link'] ?? null) || (int)get_option($option) !== $id) return false;
 
-        $subject = Provider::activeSubject($config,$binding['handle'] ?? null);
-        if (!$subject || self::option($config['issuer'],$subject) !== $option) return false;
+        $data = Provider::status($config,$binding['handle'] ?? null);
+        if (!$data || self::option($config['issuer'],$data['sub']) !== $option) return false;
+        if (!empty($config['managed'])) {
+            $level = self::level($config,$data,$data['sub']);
+            if (!$level || ($binding['level'] ?? null)!==$level || !get_user_meta($id,'_pera_identity_only',true)) return false;
+            IdentitySession::verified($id,$app,$level);
+            return true;
+        }
+        if (get_user_meta($id,'_pera_identity_only',true)) return false;
 
         return Policy::allows(Staff::record($id),$app === 'crm' ? 'crm.clients.view' : 'website');
     }
@@ -133,7 +188,7 @@ final class Bridge
             || $pending['issuer'] !== $cfg['issuer'] || time()-$pending['issued'] > 300
             || !is_string($code) || !$code || strlen($code)>16384 || isset($_GET['error'])) self::fail();
         try {
-            [$subject,$handle] = Provider::subject($cfg,$pending,wp_unslash($code));
+            [$subject,$handle,$profile] = Provider::subject($cfg,$pending,wp_unslash($code));
         } catch (\Throwable) {
             self::fail();
         }
@@ -141,10 +196,20 @@ final class Bridge
         $link = self::option($cfg['issuer'],$subject);
         $id = (int)get_option($link);
         $binding = compact('link','app','handle') + ['client'=>$cfg['id'],'issuer'=>$cfg['issuer']];
+        if (!empty($cfg['managed'])) {
+            $status = Provider::status($cfg,$handle);
+            $level = $status ? self::level($cfg,$status,$subject) : null;
+            if (!$level || !is_array($profile) || ($profile['sub'] ?? null)!==$subject ||
+                ($profile['version'] ?? null)!==1 || ($profile['level'] ?? null)!==$level) self::fail();
+            $binding['level']=$level;
+            $id = self::provision($link,$profile);
+            if (!$id) self::fail('An existing account or provisioning conflict needs review by the website administrator.');
+        }
         if (!$id || !self::validSession($id,$binding)) self::fail();
         $user = get_userdata($id);
         $apps = Workspace::apps($user);
-        if (!isset($apps[$app === 'crm' ? 'crm' : 'manage'])) self::fail();
+        $editorial = $app==='website' && !empty($cfg['managed']);
+        if (!$editorial && !isset($apps[$app === 'crm' ? 'crm' : 'manage'])) self::fail();
 
         $attach = static fn($session) => ['pera_identity'=>$binding] + $session;
         add_filter('attach_session_information',$attach,PHP_INT_MAX);
@@ -159,7 +224,7 @@ final class Bridge
         wp_set_current_user($id);
         wp_set_auth_cookie($id,false,true,$token);
         do_action('wp_login',$user->user_login,$user);
-        wp_safe_redirect(home_url($app === 'crm' ? '/crm/' : '/manage/'),303);
+        wp_safe_redirect($editorial ? admin_url() : home_url($app === 'crm' ? '/crm/' : '/manage/'),303);
         exit;
     }
 }

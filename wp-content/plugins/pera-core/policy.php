@@ -107,7 +107,7 @@ final class Policy
     {
         $r = self::current();
         if ($r === null) return;
-        if (defined('WP_ADMIN') && WP_ADMIN && !wp_doing_ajax() && !defined('WP_CLI')
+        if (defined('WP_ADMIN') && WP_ADMIN && !current_user_can('pera_identity_editorial_admin') && !wp_doing_ajax() && !defined('WP_CLI')
             && !in_array($GLOBALS['pagenow'] ?? '', ['admin-post.php','admin-ajax.php'],true)) {
             wp_safe_redirect(home_url('/workspace/'));
             exit;

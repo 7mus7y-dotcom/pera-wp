@@ -9,6 +9,7 @@ final class Provider
 {
     public static function config(string $app): ?array
     {
+        if (!defined('PERA_IDENTITY_ENABLED')) return Connections::config($app);
         if (!in_array($app,['crm','website'],true) || !defined('PERA_IDENTITY_ENABLED')
             || PERA_IDENTITY_ENABLED !== true || !defined('PERA_IDENTITY_ISSUER') || is_multisite()
             || !class_exists(\Pera\Core\IdentitySession::class)) return null;
@@ -76,17 +77,17 @@ final class Provider
         if (!is_string($handle) || !preg_match('/^[a-f0-9]{64}$/D',$handle)) {
             throw new \RuntimeException('Missing Identity session');
         }
-        return [$claims->sub, $handle];
+        return [$claims->sub, $handle, $result['pera_staff'] ?? null];
     }
 
-    public static function activeSubject(array $config, $handle): ?string
+    public static function status(array $config, $handle): ?array
     {
         if (!is_string($handle) || !preg_match('/^[a-f0-9]{64}$/D',$handle)) return null;
         try {
             $data = self::json($config['issuer'].'/oauth/session-status',['client_id'=>$config['id']],$handle);
             if (($data['active'] ?? null) === true && ($data['pera_application'] ?? null) === $config['app']
                 && is_string($data['sub'] ?? null) && preg_match('/^[1-9][0-9]{0,19}$/D',$data['sub'])) {
-                return $data['sub'];
+                return $data;
             }
         } catch (\Throwable) {
             // Deny this federated session if Identity cannot confirm access.
