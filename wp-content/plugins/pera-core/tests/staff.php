@@ -31,7 +31,7 @@ function wp_get_current_user(){return $GLOBALS['person'];}
 function get_userdata($id){return $id===2 ? wp_get_current_user() : false;}
 function user_can($user,$cap){return !empty(Staff::caps([],[],[],$user)[$cap]);}
 function current_user_can($cap){return $GLOBALS['admin'] || user_can(wp_get_current_user(),$cap);}
-function get_user_meta($id,$key,$single){return str_starts_with($key,'_pera_home_') ? ($GLOBALS['home']??'') : ($GLOBALS['record'] ?? '');}
+function get_user_meta($id,$key,$single){if($key==='_pera_identity_only')return $GLOBALS['identity_only']??'';return str_starts_with($key,'_pera_home_') ? ($GLOBALS['home']??'') : ($GLOBALS['record'] ?? '');}
 function add_user_meta($id,$key,$next,$unique){$GLOBALS['record']=$next;return true;}
 function update_user_meta($id,$key,$next,$old){
     if ($old!==$GLOBALS['record']) return false;
