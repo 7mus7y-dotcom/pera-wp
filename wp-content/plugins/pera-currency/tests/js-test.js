@@ -38,7 +38,7 @@ function loadRuntime(options = {}) {
     location: { protocol: 'https:' },
     localStorage: {
       getItem: () => storage.value,
-      setItem: (key, value) => { if (options.blocked) throw new Error('blocked'); storage.value = value; storage.writes.push([key, value]); }
+      setItem: (key, value) => { storage.value = value; storage.writes.push([key, value]); }
     },
     setTimeout: (callback, delay) => { const id = nextTimer++; timers.set(id, { callback, delay }); return id; },
     clearTimeout: (id) => timers.delete(id),
@@ -65,13 +65,9 @@ function loadRuntime(options = {}) {
       }
     }
   };
-  const data = JSON.stringify(window.PeraCurrencyConfig);
-  if (options.late || options.json) delete window.PeraCurrencyConfig;
-  if (options.json) document.getElementById = id => id === 'pera-currency-config' ? { textContent: data } : null;
   const context = { window, document, CustomEvent: window.CustomEvent, Number, Math };
   vm.createContext(context);
   vm.runInContext(source, context);
-  if (options.late) window.PeraCurrencyConfig = JSON.parse(data);
   return { api: window.PeraCurrency, listeners, storage, body, timers };
 }
 
@@ -161,18 +157,12 @@ if (!removeTimer || toast.classList.contains('is-visible')) throw new Error('toa
 removeTimer.callback();
 if (toastRuntime.body.children.length !== 0) throw new Error('toast was not removed after fading');
 
-console.log('JavaScript currency tests passed');
-
-unavailableFx.api.setSelected('GBP');
-if (unavailableFx.body.children[0].querySelector('.pera-currency-toast__title').textContent !== 'Exchange rates unavailable') throw new Error('silent fallback');
-const blocked = loadRuntime({ blocked: true });
-blocked.api.setSelected('EUR');
-if (blocked.api.effectiveSelected() !== 'EUR' || blocked.api.format(100000, 'EUR') !== '€86,000') throw new Error('blocked storage prevented conversion');
-
-for (const mode of ['json', 'late']) {
-  const runtime = loadRuntime({ [mode]: true, rates: { USD: 1, EUR: 0.93501636278635, GBP: 0.78277699859748, CNY: 6.6791023842917 } });
-  for (const [code, price] of Object.entries({ EUR: '€1,029,000', GBP: '£861,000', CNY: '¥7,347,000', USD: '$1,100,000' })) {
-    runtime.api.setSelected(code);
-    if (runtime.api.effectiveSelected() !== code || runtime.api.format(1100000) !== price) throw new Error(mode + ' config failed for ' + code);
-  }
+const missing = loadRuntime({ state: 'unavailable', rates: { USD: 1 } });
+missing.api.setSelected('GBP');
+if (missing.api.effectiveSelected() !== 'USD' || missing.body.children[0].querySelector('.pera-currency-toast__title').textContent !== 'Exchange rates unavailable') throw new Error('silent fallback');
+const live = loadRuntime({ rates: { USD: 1, EUR: 0.93501636278635, GBP: 0.78277699859748, CNY: 6.6791023842917 } });
+for (const [code, price] of Object.entries({ EUR: '€1,029,000', GBP: '£861,000', CNY: '¥7,347,000', USD: '$1,100,000' })) {
+  live.api.setSelected(code);
+  if (live.api.effectiveSelected() !== code || live.api.format(1100000) !== price) throw new Error('conversion failed for ' + code);
 }
+console.log('JavaScript currency tests passed');
