@@ -6,7 +6,7 @@ final class Pera_Currency_Assets {
 	}
 
 	public static function register() {
-		wp_register_script( 'pera-currency', plugins_url( 'assets/js/currency.js', PERA_CURRENCY_FILE ), array(), PERA_CURRENCY_VERSION, true );
+		wp_register_script( 'pera-currency', plugins_url( 'assets/js/currency.js', PERA_CURRENCY_FILE ), array(), (string) filemtime( PERA_CURRENCY_DIR . 'assets/js/currency.js' ), true );
 		wp_register_style( 'pera-currency', plugins_url( 'assets/css/currency.css', PERA_CURRENCY_FILE ), array(), (string) filemtime( PERA_CURRENCY_DIR . 'assets/css/currency.css' ) );
 	}
 
@@ -24,6 +24,10 @@ final class Pera_Currency_Assets {
 			'storageKey' => Pera_Currency_Preference::STORAGE_KEY,
 		);
 		$config['toast'] = array(
+			'unavailable' => array(
+				'title' => self::ui_text( 'Exchange rates unavailable', 'plugin.pera_currency.toast.title_unavailable' ),
+				'body'  => self::ui_text( 'Prices are still in USD. Please try again later.', 'plugin.pera_currency.toast.body_unavailable' ),
+			),
 			'USD' => array(
 				'title' => self::ui_text( 'Currency changed to USD', 'plugin.pera_currency.toast.title_usd' ),
 				'body'  => self::ui_text( 'Prices are now displayed in US dollars.', 'plugin.pera_currency.toast.body_usd' ),
