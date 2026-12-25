@@ -30,10 +30,10 @@ def login(app,subject='511',issued=None,bad_nonce=False):
     prior=cookies.copy()
     status,target,_=get(callback,cookies)
     assert get(callback,prior)[0]==403
-    if subject not in ['511','777'] or issued or bad_nonce:
+    if subject not in ['511','777','888'] or issued or bad_nonce:
         assert status==403,status
         return
-    assert status==303 and target=='https://staff.example.test/'+('crm' if app=='crm' else ('wp-admin' if subject=='777' else 'manage'))+'/',(status,target)
+    assert status==303 and target=='https://staff.example.test/'+('crm' if app=='crm' else ('wp-admin' if subject in ['777','888'] else 'manage'))+'/',(status,target)
     return cookies
 
 
@@ -89,4 +89,29 @@ assert json.loads(get('/fixture-caps',publisher)[2])==[True,True,False,False]
 assert json.loads(get('/fixture-caps',advisor)[2])==[False,False,False,False]
 subprocess.run(['wp','option','update','fixture_revoked','website'],check=True)
 assert access(publisher)[0]==0 and access(advisor)[0]==3
+# Site owners approve a scoped profile without converting their recovery login.
+subprocess.run(['wp','eval',r'''
+wp_set_password("fixture-owner-only",1);
+wp_set_current_user(1);
+update_option("fixture_owner",1);
+delete_option("fixture_revoked");
+$_SERVER["HTTPS"]="on";
+$_SERVER["REQUEST_METHOD"]="POST";
+foreach (["incorrect","fixture-owner-only"] as $password) {
+    $_POST=["_wpnonce"=>wp_create_nonce("pera_pair"),"confirm"=>"owner","subject"=>"888","local_password"=>$password];
+    $_REQUEST=$_POST;
+    ob_start();
+    \Pera\Identity\Connections::page();
+    $out=ob_get_clean();
+    if (str_contains($out,"Approved for 10 minutes") !== ($password==="fixture-owner-only")) WP_CLI::error("Unexpected owner approval");
+}
+'''],check=True)
+owner_crm=login('crm','888')
+owner_web=login('website','888')
+assert access(owner_crm)==[4,True,False,False],access(owner_crm)
+assert access(owner_web)==[4,False,True,True],access(owner_web)
+assert not json.loads(get('/fixture-caps',owner_web)[2])[2]
+subprocess.run(['wp','option','update','fixture_demoted','1'],check=True)
+assert access(owner_web)[0]==0 and access(owner_crm)[0]==0
+subprocess.run(['wp','eval',r'if(!user_can(1,"manage_options") || get_user_meta(1,"_pera_identity_only",true)) WP_CLI::error("Admin changed");'],check=True)
 print('WordPress staff SSO checks passed')
