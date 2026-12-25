@@ -76,7 +76,19 @@ final class Pera_Currency_Rates {
 			return new WP_Error( 'pera_currency_base', 'USD rate must equal one.' );
 		}
 		$identity = array( 'base' => 'USD', 'rates' => $normalized, 'provider' => (string) $provider, 'provider_date' => (string) $provider_date );
-		return $identity + array( 'fetched_at' => null === $fetched_at ? time() : (int) $fetched_at, 'snapshot_id' => hash( 'sha256', wp_json_encode( $identity ) ) );
+		// CLI and web PHP can use different serialize_precision settings. Use
+		// round-trip float encoding for the ID, then restore the caller's setting.
+		$precision = ini_get( 'serialize_precision' );
+		$changed = '-1' !== $precision && function_exists( 'ini_set' ) && false !== ini_set( 'serialize_precision', '-1' );
+		try {
+			$encoded = wp_json_encode( $identity );
+		} finally {
+			if ( $changed ) ini_set( 'serialize_precision', $precision );
+		}
+		if ( false === $encoded ) {
+			return new WP_Error( 'pera_currency_encoding', 'Cannot encode rate snapshot.' );
+		}
+		return $identity + array( 'fetched_at' => null === $fetched_at ? time() : (int) $fetched_at, 'snapshot_id' => hash( 'sha256', $encoded ) );
 	}
 
 	public static function refresh( $provider = null ) {

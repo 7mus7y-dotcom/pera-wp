@@ -23,6 +23,7 @@ require dirname( __DIR__ ) . '/includes/class-preference.php';
 require dirname( __DIR__ ) . '/includes/class-rates.php';
 require dirname( __DIR__ ) . '/includes/class-ecb-provider.php';
 require dirname( __DIR__ ) . '/includes/functions.php';
+require dirname( __DIR__ ) . '/includes/class-assets.php';
 function ok( $condition, $message ) { if ( ! $condition ) { fwrite( STDERR, "FAIL: $message\n" ); exit( 1 ); } }
 $now = time();
 $snapshot = Pera_Currency_Rates::make_snapshot( array( 'USD' => 1, 'EUR' => .86, 'GBP' => .75, 'CNY' => 7.0 ), 'test', '2026-09-02', $now );
@@ -77,4 +78,22 @@ Pera_Currency_Rates::maybe_schedule_upgrade_refresh();
 ok( ! isset( $GLOBALS['transients'][ Pera_Currency_Rates::CACHE ] ), 'upgrade clears the incompatible cached snapshot' );
 ok( ! empty( $GLOBALS['scheduled'][ Pera_Currency_Rates::UPGRADE_CRON ] ), 'upgrade schedules a background CNY refresh' );
 ok( 2 === $GLOBALS['options'][ Pera_Currency_Rates::DATA_VERSION_OPTION ], 'upgrade data version recorded after scheduling' );
+// A CLI-created snapshot must remain usable when the web SAPI encodes floats differently.
+$precision = ini_set( 'serialize_precision', '-1' );
+$rates = array( 'USD' => 1, 'EUR' => 1 / 1.0695, 'GBP' => .83718 / 1.0695, 'CNY' => 7.1433 / 1.0695 );
+$cli = Pera_Currency_Rates::make_snapshot( $rates, 'ecb', '2026-12-24', $now );
+ok( '57a28a2816ffb78752156a1056554122bc9b5f9edd1cde1f489f0a70f20dcb35' === $cli['snapshot_id'], 'existing CLI identity is preserved' );
+$GLOBALS['options'][ Pera_Currency_Rates::OPTION ] = $cli;
+foreach ( array( '14', '17', '100' ) as $web_precision ) {
+	ini_set( 'serialize_precision', $web_precision );
+	delete_transient( Pera_Currency_Rates::CACHE );
+	$ref->setValue( null, null );
+	$config = Pera_Currency_Assets::config();
+	ok( 'fresh' === $config['state'] && $rates === $config['rates'] && $config['snapshotId'] === $cli['snapshot_id'], 'web settings retain all CLI rates' );
+	ok( $web_precision === ini_get( 'serialize_precision' ), 'restore web precision' );
+}
+ini_set( 'serialize_precision', $precision );
+$bad = $cli;
+$bad['rates']['GBP'] += .01;
+ok( ! Pera_Currency_Rates::validate_snapshot( $bad ), 'changed rates are still rejected' );
 echo "PHP currency tests passed\n";
