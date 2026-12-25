@@ -77,7 +77,8 @@ if ( ! function_exists( 'pera_current_user_can_access_wp_admin' ) ) {
    * Capability gate for real wp-admin access.
    */
   function pera_current_user_can_access_wp_admin( int $user_id = 0 ): bool {
-    return user_can( $user_id > 0 ? $user_id : get_current_user_id(), 'manage_options' );
+    $id = $user_id > 0 ? $user_id : get_current_user_id();
+    return user_can( $id, 'manage_options' ) || user_can( $id, 'pera_identity_editorial_admin' );
   }
 }
 

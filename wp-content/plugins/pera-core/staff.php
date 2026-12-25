@@ -39,6 +39,9 @@ final class Staff
 
     public static function authenticate($user)
     {
+        if ($user instanceof \WP_User && get_user_meta($user->ID,'_pera_identity_only',true)) {
+            return new \WP_Error('identity_required','Use Pera Identity to sign in.');
+        }
         if (!is_multisite() && self::managed($user) && empty(self::record($user->ID)['active'])) {
             return new \WP_Error('staff_inactive','Sign-in unavailable. Contact your administrator.');
         }
@@ -56,6 +59,15 @@ final class Staff
         if (method_exists($user, 'get_site_id') && (int) $user->get_site_id() !== (int) get_current_blog_id()) return $caps;
         $r = self::effective($user->ID);
         if (($r['active'] ?? false) !== true) return $caps;
+        $web = class_exists(IdentitySession::class) ? IdentitySession::website($user->ID) : null;
+        if ($web) {
+            $caps['pera_identity_editorial_admin']=true;
+            $caps['edit_posts']=$caps['upload_files']=true;
+            if ($web!=='edit') $caps['publish_posts']=$caps['edit_published_posts']=true;
+            if ($web==='manage') {
+                foreach (['edit_others_posts','edit_pages','edit_others_pages','edit_published_pages','publish_pages','manage_categories'] as $cap) $caps[$cap]=true;
+            }
+        }
         if (Policy::allows($r, 'crm.clients.view')) {
             foreach (self::CRM as $key) $caps[$key] = true;
         }

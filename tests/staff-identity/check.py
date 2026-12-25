@@ -30,10 +30,10 @@ def login(app,subject='511',issued=None,bad_nonce=False):
     prior=cookies.copy()
     status,target,_=get(callback,cookies)
     assert get(callback,prior)[0]==403
-    if subject!='511' or issued or bad_nonce:
+    if subject not in ['511','777'] or issued or bad_nonce:
         assert status==403,status
         return
-    assert status==303 and target=='https://staff.example.test/'+('crm' if app=='crm' else 'manage')+'/',(status,target)
+    assert status==303 and target=='https://staff.example.test/'+('crm' if app=='crm' else ('wp-admin' if subject=='777' else 'manage'))+'/',(status,target)
     return cookies
 
 
@@ -63,4 +63,30 @@ crm=login('crm')
 website=login('website')
 subprocess.run(['wp','pera-identity','unlink','2'],check=True)
 assert access(crm)[0]==0 and access(website)[0]==0
+# Use the private CI copy only. No DNS requests or production clients.
+from pathlib import Path
+Path('managed.fixture').touch()
+subprocess.run(['wp','eval',r'''
+wp_set_current_user(1);
+$_SERVER["HTTPS"]="on";
+$_SERVER["REQUEST_METHOD"]="POST";
+foreach (["crm","website"] as $app) {
+    $_POST=["_wpnonce"=>wp_create_nonce("pera_pair"),"app"=>$app,"pairing"=>str_repeat("a",48)];
+    $_REQUEST=$_POST;
+    ob_start();
+    \Pera\Identity\Connections::page();
+    $out=ob_get_clean();
+    if (!str_contains($out,'Saved.')) WP_CLI::error('Pairing did not save.');
+    if (!\Pera\Identity\Connections::config($app)) exit(1);
+}
+'''],check=True)
+subprocess.run(['wp','eval',r'if(!\Pera\Identity\Provider::config("crm")) WP_CLI::error("Cannot reload CRM client");'],check=True)
+advisor=login('crm','777')
+publisher=login('website','777')
+assert access(advisor)==[3,True,False,False],access(advisor)
+assert access(publisher)==[3,False,True,True],access(publisher)
+assert json.loads(get('/fixture-caps',publisher)[2])==[True,True,False,False]
+assert json.loads(get('/fixture-caps',advisor)[2])==[False,False,False,False]
+subprocess.run(['wp','option','update','fixture_revoked','website'],check=True)
+assert access(publisher)[0]==0 and access(advisor)[0]==3
 print('WordPress staff SSO checks passed')

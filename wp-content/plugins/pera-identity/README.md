@@ -1,4 +1,14 @@
-# Pera Identity for WordPress
+# Pera Identity
+
+## Browser connections for Pera Property
+
+Deploy matching Core, Identity and theme updates. Activate Pera Core and Pera Identity through Plugins. On the single www.peraproperty.com site use Settings → Pera Identity with the two separate codes generated under Identity → Connections. Requires HTTPS, Sodium and no legacy PERA_IDENTITY_ENABLED constant. The first-party pairing stores encrypted credentials under the site's salts. Changing salts requires re-pairing. Disconnect centrally before replacing clients.
+
+Approve each employee in Identity. Dedicated SSO-only Pera staff are provisioned at first sign-in. An existing address stops provisioning. Independently verify the WP ID and Identity subject. Only active dedicated Pera Core staff can be explicitly adopted by the local administrator. Adoption ends local sessions and disables local access, including the legacy Portal for that employee. Do not adopt a legacy user who still needs independent access. Never convert site administrators, mixed roles or public clients. Keep an independent admin for recovery.
+
+CRM own enables the normal advisor desk. Team adds assignment and reporting. Manage adds operational logs and export permissions. Website edit opens WP Admin with own post editing and uploads. Publish adds own publishing. Manage adds pages, categories and others’ content. Site settings, plugins, themes, users and security stay with independent WordPress administrators. No global administrator role is granted. End a WordPress session before switching between applications. An unverified session, changed level, disconnect or revocation denies the next request.
+
+## Legacy installation
 
 Phase 3C is an opt-in adapter for a single HTTPS WordPress installation with Pera Core's dedicated staff role. It does not enroll users, copy passwords, edit roles or import records. Keep the emergency administrator local. Public clients, leads, legacy roles and multisite installations cannot be linked. WordPress staff password login remains independent.
 
