@@ -5,9 +5,31 @@
   var toastHideTimer = null, toastRemoveTimer = null;
   function validAmount(value) { return (typeof value === 'number' || /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(value)) && Number.isFinite(Number(value)) && Number(value) >= 0; }
   function validCode(code) { return typeof code === 'string' && Object.prototype.hasOwnProperty.call(supported, code.toUpperCase()); }
-  function selected() { var value = 'USD'; try { value = window.localStorage.getItem(config.storageKey) || 'USD'; } catch (e) {} return validCode(value) ? value.toUpperCase() : 'USD'; }
+  var sessionCode = null;
+  function selected() {
+    if (sessionCode) return sessionCode;
+    var value;
+    try { value = window.localStorage.getItem(config.storageKey); } catch (e) {}
+    return validCode(value) ? value.toUpperCase() : 'USD';
+  }
   function effectiveSelected() { var requested = selected(); return requested === 'USD' || rate(requested) !== null ? requested : 'USD'; }
-  function setSelected(code) { var previous = selected(); code = validCode(code) ? code.toUpperCase() : 'USD'; try { window.localStorage.setItem(config.storageKey, code); } catch (e) {} var secure = window.location.protocol === 'https:' ? '; Secure' : ''; document.cookie = config.storageKey + '=' + encodeURIComponent(code) + '; Path=/; Max-Age=31536000; SameSite=Lax' + secure; render(document); window.dispatchEvent(new CustomEvent('pera:currency-change', { detail: { currency: code } })); if (code !== previous && effectiveSelected() === code) showToast(code); return code; }
+  function setSelected(code) {
+    var previous = selected();
+    code = validCode(code) ? code.toUpperCase() : 'USD';
+    try {
+      window.localStorage.setItem(config.storageKey, code);
+      sessionCode = window.localStorage.getItem(config.storageKey) === code ? null : code;
+    } catch (e) { sessionCode = code; }
+    try {
+      var secure = window.location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = config.storageKey + '=' + encodeURIComponent(code) + '; Path=/; Max-Age=31536000; SameSite=Lax' + secure;
+    } catch (e) { /* A blocked cookie must not interrupt rendering. */ }
+    render(document);
+    window.dispatchEvent(new CustomEvent('pera:currency-change', { detail: { currency: code } }));
+    if (effectiveSelected() !== code) showToast('unavailable');
+    else if (code !== previous) showToast(code);
+    return code;
+  }
   function rate(code) { code = validCode(code) ? code.toUpperCase() : ''; if (code === 'USD') return 1; var value = config.rates && Number(config.rates[code]); return Number.isFinite(value) && value > 0 && config.state !== 'expired' ? value : null; }
   function roundHalfUp(value, increment) { return Math.floor((value / increment) + 0.5 + Number.EPSILON) * increment; }
   function convert(amount, code) { if (!validAmount(amount) || !validCode(code || selected())) return null; var requested = (code || selected()).toUpperCase(), fx = rate(requested), fallback = fx === null; var currency = fallback ? 'USD' : requested, raw = Number(amount) * (fallback ? 1 : fx), increment = Number((config.rounding || {})[currency] || supported[currency].rounding); return { amount: roundHalfUp(raw, increment), raw: raw, currency: currency, requestedCurrency: requested, fallback: fallback, snapshotId: currency === 'USD' ? null : config.snapshotId }; }
