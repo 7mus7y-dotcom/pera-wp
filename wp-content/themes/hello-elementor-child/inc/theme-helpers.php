@@ -878,7 +878,7 @@ function pera_render_header_language_switcher( $context = 'desktop' ) {
   <nav class="header-language-switcher header-language-switcher--<?php echo esc_attr( $context ); ?>" aria-label="<?php echo esc_attr( pera_ml_ui( 'Select language', 'theme.inc.theme-helpers.select_language' ) ); ?>">
     <button class="header-language-switcher__toggle" type="button" aria-expanded="false" aria-controls="<?php echo esc_attr( $list_id ); ?>" aria-label="<?php echo esc_attr( $is_offcanvas ? $label . ': ' . $current_name : $label ); ?>">
       <svg class="icon" aria-hidden="true">
-        <use href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg#icon-language' ); ?>"></use>
+        <use href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg?ver=lucide-languages-1#icon-language' ); ?>"></use>
       </svg>
       <?php if ( $is_offcanvas ) : ?>
         <bdi lang="<?php echo esc_attr( $current_code ); ?>"><?php echo esc_html( $current_name ); ?></bdi>
