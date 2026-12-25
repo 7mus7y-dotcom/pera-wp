@@ -915,7 +915,7 @@ function pera_render_currency_selector( $context = 'header' ) {
   <div class="pera-currency-selector pera-currency-selector--<?php echo esc_attr( $context ); ?>" data-pera-currency-selector data-pera-currency-label="<?php echo esc_attr( pera_ml_ui( 'Currency', 'theme.inc.theme-helpers.currency' ) ); ?>">
     <button class="pera-currency-selector__trigger" type="button" aria-expanded="false" aria-controls="<?php echo esc_attr( $list_id ); ?>" aria-label="<?php echo esc_attr( pera_ml_ui( 'Select currency', 'theme.inc.theme-helpers.select_currency' ) ); ?>" data-pera-currency-trigger>
       <svg class="icon" aria-hidden="true">
-        <use href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg#icon-currency' ); ?>"></use>
+        <use data-pera-currency-symbol href="<?php echo esc_url( get_stylesheet_directory_uri() . '/logos-icons/icons.svg?ver=currency-1#icon-currency-USD' ); ?>"></use>
       </svg>
       <?php if ( $is_offcanvas ) : ?>
         <bdi data-pera-currency-code>USD</bdi>
