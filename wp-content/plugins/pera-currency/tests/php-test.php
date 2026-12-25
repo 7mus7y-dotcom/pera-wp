@@ -84,7 +84,7 @@ $rates = array( 'USD' => 1, 'EUR' => 1 / 1.0695, 'GBP' => .83718 / 1.0695, 'CNY'
 $cli = Pera_Currency_Rates::make_snapshot( $rates, 'ecb', '2026-12-24', $now );
 ok( '57a28a2816ffb78752156a1056554122bc9b5f9edd1cde1f489f0a70f20dcb35' === $cli['snapshot_id'], 'existing CLI identity is preserved' );
 $GLOBALS['options'][ Pera_Currency_Rates::OPTION ] = $cli;
-foreach ( array( '14', '17' ) as $web_precision ) {
+foreach ( array( '14', '17', '100' ) as $web_precision ) {
 	ini_set( 'serialize_precision', $web_precision );
 	delete_transient( Pera_Currency_Rates::CACHE );
 	$ref->setValue( null, null );
