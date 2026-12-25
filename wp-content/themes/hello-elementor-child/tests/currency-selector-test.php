@@ -48,7 +48,7 @@ foreach ( array( 'header', 'offcanvas' ) as $context ) {
 	preg_match( '/<button class="pera-currency-selector__trigger".*?<\/button>/s', $html, $trigger_match );
 	$trigger = $trigger_match[0] ?? '';
 	selector_expect( false !== strpos( $trigger, 'aria-label="Select currency"' ), "{$context}: trigger has an accessible label" );
-	selector_expect( false !== strpos( $trigger, '#icon-currency' ), "{$context}: trigger reuses the currency sprite icon" );
+	selector_expect( false !== strpos( $trigger, '#icon-currency-USD' ) && false !== strpos( $trigger, 'data-pera-currency-symbol' ), "{$context}: trigger starts with the dynamic USD symbol" );
 	selector_expect( false !== strpos( $trigger, 'pera-currency-selector__chevron' ), "{$context}: trigger has a chevron" );
 	selector_expect( false !== strpos( $trigger, 'aria-controls="pera-currency-options-' . $context . '"' ), "{$context}: trigger points to its own options" );
 	selector_expect( ( 'offcanvas' === $context ) === ( false !== strpos( $trigger, 'data-pera-currency-code>USD</bdi>' ) ), "{$context}: only the drawer displays the currency code in the trigger" );
@@ -68,6 +68,9 @@ selector_expect( false !== strpos( $css_source, '.pera-currency-selector__list b
 selector_expect( false === strpos( $css_source, '.pera-currency-selector__icon' ), 'currency icon CSS is absent' );
 selector_expect( false === strpos( $css_source, '.pera-currency-selector__code,' ), 'mobile CSS does not hide the currency code' );
 selector_expect( false === strpos( $css_source, 'min-width: 30px; width: 30px;' ), 'mobile CSS has no icon-only fixed trigger' );
+foreach ( array( 'USD', 'EUR', 'GBP', 'CNY' ) as $code ) {
+	selector_expect( 1 === substr_count( $sprite_source, 'id="icon-currency-' . $code . '"' ), "sprite includes one {$code} symbol" );
+}
 selector_expect( 1 === substr_count( $sprite_source, 'id="icon-currency"' ), 'sprite retains one icon-currency symbol' );
 selector_expect( false !== strpos( $sprite_source, 'd="M5 8h12m0 0-3-3m3 3-3 3M19 16H7m0 0 3 3m-3-3 3-3"' ), 'icon-currency uses the exchange-arrow path' );
 selector_expect( false !== strpos( $sprite_source, 'id="icon-language"' ), 'sprite includes icon-language' );

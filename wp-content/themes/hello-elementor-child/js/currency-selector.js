@@ -19,6 +19,12 @@
     Array.prototype.forEach.call(selectors(), function (selector) {
       var trigger = selector.querySelector('[data-pera-currency-trigger]');
       if (trigger) trigger.setAttribute('aria-label', (selector.getAttribute('data-pera-currency-label') || 'Currency') + ': ' + code);
+      var symbol = selector.querySelector('[data-pera-currency-symbol]');
+      if (symbol) {
+        var sprite = symbol.getAttribute('href').split('#')[0];
+        var icon = /^(USD|EUR|GBP|CNY)$/.test(code) ? 'icon-currency-' + code : 'icon-currency';
+        symbol.setAttribute('href', sprite + '#' + icon);
+      }
       var visibleCode = selector.querySelector('[data-pera-currency-code]');
       if (visibleCode) visibleCode.textContent = code;
       Array.prototype.forEach.call(selector.querySelectorAll('[data-pera-currency-option]'), function (option) {
