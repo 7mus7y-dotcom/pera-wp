@@ -11,6 +11,11 @@ function get_transient( $k ) { return $GLOBALS['transients'][ $k ] ?? false; }
 function set_transient( $k, $v ) { $GLOBALS['transients'][ $k ] = $v; return true; }
 function delete_transient( $k ) { unset( $GLOBALS['transients'][ $k ] ); }
 function wp_next_scheduled( $hook ) { return $GLOBALS['scheduled'][ $hook ] ?? false; }
+function wp_schedule_event( $timestamp, $interval, $hook ) {
+	ok( ! isset( $GLOBALS['scheduled'][ $hook ] ), 'recurring event is not duplicated' );
+	$GLOBALS['scheduled'][ $hook ] = $timestamp;
+	return true;
+}
 function wp_schedule_single_event( $timestamp, $hook ) { $GLOBALS['scheduled'][ $hook ] = $timestamp; return true; }
 function sanitize_text_field( $v ) { return preg_replace( '/[^A-Za-z]/', '', $v ); }
 function wp_unslash( $v ) { return $v; }
@@ -77,4 +82,9 @@ Pera_Currency_Rates::maybe_schedule_upgrade_refresh();
 ok( ! isset( $GLOBALS['transients'][ Pera_Currency_Rates::CACHE ] ), 'upgrade clears the incompatible cached snapshot' );
 ok( ! empty( $GLOBALS['scheduled'][ Pera_Currency_Rates::UPGRADE_CRON ] ), 'upgrade schedules a background CNY refresh' );
 ok( 2 === $GLOBALS['options'][ Pera_Currency_Rates::DATA_VERSION_OPTION ], 'upgrade data version recorded after scheduling' );
+ok( wp_next_scheduled( Pera_Currency_Rates::CRON ), 'upgrade also schedules recurring refresh' );
+unset( $GLOBALS['scheduled'][ Pera_Currency_Rates::CRON ], $GLOBALS['scheduled'][ Pera_Currency_Rates::UPGRADE_CRON ] );
+Pera_Currency_Rates::maybe_schedule_upgrade_refresh();
+ok( wp_next_scheduled( Pera_Currency_Rates::CRON ) && wp_next_scheduled( Pera_Currency_Rates::CRON ) <= time() + 60, 'missing recurring refresh is restored promptly' );
+Pera_Currency_Rates::maybe_schedule_upgrade_refresh();
 echo "PHP currency tests passed\n";
