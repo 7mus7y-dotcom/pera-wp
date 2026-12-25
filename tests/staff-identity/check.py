@@ -65,8 +65,6 @@ subprocess.run(['wp','pera-identity','unlink','2'],check=True)
 assert access(crm)[0]==0 and access(website)[0]==0
 # Use the private CI copy only. No DNS requests or production clients.
 from pathlib import Path
-plugin=Path('wp-content/plugins/pera-identity/connections.php')
-plugin.write_text(plugin.read_text().replace('www.peraproperty.com','staff.example.test').replace('account.peraproperty.com','issuer.example.test'))
 Path('managed.fixture').touch()
 subprocess.run(['wp','eval',r'''
 wp_set_current_user(1);
@@ -77,10 +75,12 @@ foreach (["crm","website"] as $app) {
     $_REQUEST=$_POST;
     ob_start();
     \Pera\Identity\Connections::page();
-    ob_end_clean();
+    $out=ob_get_clean();
+    if (!str_contains($out,'Saved.')) WP_CLI::error('Pairing did not save.');
     if (!\Pera\Identity\Connections::config($app)) exit(1);
 }
 '''],check=True)
+subprocess.run(['wp','eval',r'if(!\Pera\Identity\Provider::config("crm")) WP_CLI::error("Cannot reload CRM client");'],check=True)
 advisor=login('crm','777')
 publisher=login('website','777')
 assert access(advisor)==[3,True,False,False],access(advisor)

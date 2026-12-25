@@ -53,6 +53,7 @@ jobs:
           wp eval '$id=wp_insert_user(["user_login"=>"advisor","user_pass"=>wp_generate_password(36),"role"=>"pera_core_staff"]); update_user_meta($id,"_pera_staff_v1_1",["active"=>true,"rules"=>array_fill_keys(["crm","crm.clients","crm.clients.view","website","website.properties","website.properties.view"],true)]);'
           wp pera-identity link 2 511
           if wp pera-identity link 1 512; then exit 1; fi
+          sed -i -e 's/www\.peraproperty\.com/staff.example.test/g' -e 's/account\.peraproperty\.com/issuer.example.test/g' wp-content/plugins/pera-identity/connections.php
           php -S 127.0.0.1:8150 index.php >"$RUNNER_TEMP/wp.log" 2>&1 &
           trap 'kill $! || true' EXIT
           sleep 1
