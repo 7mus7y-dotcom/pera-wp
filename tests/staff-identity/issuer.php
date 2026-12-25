@@ -23,7 +23,9 @@ add_filter('pre_http_request',static function($pre,$args,$url){
     $issuer = PERA_IDENTITY_ISSUER;
     if (!str_starts_with($url,$issuer.'/')) return new WP_Error('blocked');
     $reply = fn ($data)=>['response'=>['code'=>200,'message'=>'OK'],'body'=>wp_json_encode($data),'headers'=>[],'cookies'=>[]];
-    $level = fn($app)=>$app==='crm'?'own':'publish';
+    $owner = (bool)get_option('fixture_owner');
+    $super = $owner && !get_option('fixture_demoted');
+    $level = fn($app)=>$owner ? 'manage' : ($app==='crm'?'own':'publish');
     if ($url===$issuer.'/oauth/pair') {
         $app=$args['body']['app'];
         return $reply(['app'=>$app,'client_id'=>$app==='crm'?'11111111-1111-4111-8111-111111111111':'22222222-2222-4222-8222-222222222222','client_secret'=>str_repeat('x',40)]);
@@ -42,7 +44,7 @@ add_filter('pre_http_request',static function($pre,$args,$url){
     if ($url===$issuer.'/oauth/session-status') {
         $app = FIXTURE_MANAGED ? ($args['body']['client_id'][0]==='1'?'crm':'website') : explode('-',$args['body']['client_id'])[0];
         if (($args['headers']['Authorization'] ?? '') !== 'Bearer '.hash('sha256',$app)) return new WP_Error('handle');
-        return $reply(['active'=>get_option('fixture_revoked')!==$app,'sub'=>FIXTURE_MANAGED?'777':'511','pera_application'=>$app,'access'=>['version'=>1,'level'=>$level($app)]]);
+        return $reply(['active'=>get_option('fixture_revoked')!==$app,'sub'=>$owner ? '888' : (FIXTURE_MANAGED?'777':'511'),'pera_application'=>$app,'access'=>['super_admin'=>$super,'version'=>1,'level'=>$level($app)]]);
     }
     if ($url!==$issuer.'/oauth/token') return new WP_Error('unknown');
     $body=$args['body'];
@@ -55,5 +57,5 @@ add_filter('pre_http_request',static function($pre,$args,$url){
     require_once $dir.'JWT.php';
     $jwt=\Pera\Identity\Vendor\JWT\JWT::encode(['iss'=>$issuer,'sub'=>$subject,'aud'=>$body['client_id'],
         'iat'=>time(),'exp'=>time()+3600,'nonce'=>$nonce],$key,'RS256','test');
-    return $reply(['pera_staff'=>['version'=>1,'name'=>'Demo','email'=>'new@example.test','sub'=>$subject,'level'=>$level($app)],'id_token'=>$jwt,'pera_application'=>$issued,'pera_session'=>hash('sha256',$app)]);
+    return $reply(['pera_staff'=>['version'=>1,'name'=>'Demo','super_admin'=>$super,'email'=>$owner ? get_userdata(1)->user_email : 'new@example.test','sub'=>$subject,'level'=>$level($app)],'id_token'=>$jwt,'pera_application'=>$issued,'pera_session'=>hash('sha256',$app)]);
 },10,3);
