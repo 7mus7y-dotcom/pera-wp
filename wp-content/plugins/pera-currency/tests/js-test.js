@@ -38,7 +38,7 @@ function loadRuntime(options = {}) {
     location: { protocol: 'https:' },
     localStorage: {
       getItem: () => storage.value,
-      setItem: (key, value) => { storage.value = value; storage.writes.push([key, value]); }
+      setItem: (key, value) => { if (options.blocked) throw new Error('blocked'); storage.value = value; storage.writes.push([key, value]); }
     },
     setTimeout: (callback, delay) => { const id = nextTimer++; timers.set(id, { callback, delay }); return id; },
     clearTimeout: (id) => timers.delete(id),
@@ -57,6 +57,7 @@ function loadRuntime(options = {}) {
       rates: options.rates || { USD: 1, EUR: .86, GBP: .75, CNY: 7.0 },
       rounding: { USD: 1, EUR: 1000, GBP: 1000, CNY: 1000 },
       toast: {
+        unavailable: { title: 'Exchange rates unavailable', body: 'Prices remain in USD.' },
         USD: { title: 'Currency changed to USD', body: 'Prices are now displayed in US dollars.' },
         EUR: { title: 'Currency changed to EUR', body: 'Prices are now displayed in euros.' },
         GBP: { title: 'Currency changed to GBP', body: 'Prices are now displayed in British pounds.' },
@@ -157,3 +158,9 @@ removeTimer.callback();
 if (toastRuntime.body.children.length !== 0) throw new Error('toast was not removed after fading');
 
 console.log('JavaScript currency tests passed');
+
+unavailableFx.api.setSelected('GBP');
+if (unavailableFx.body.children[0].querySelector('.pera-currency-toast__title').textContent !== 'Exchange rates unavailable') throw new Error('silent fallback');
+const blocked = loadRuntime({ blocked: true });
+blocked.api.setSelected('EUR');
+if (blocked.api.effectiveSelected() !== 'EUR' || blocked.api.format(100000, 'EUR') !== '€86,000') throw new Error('blocked storage prevented conversion');
