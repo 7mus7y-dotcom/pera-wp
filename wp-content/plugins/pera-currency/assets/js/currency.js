@@ -1,12 +1,26 @@
 (function (window, document) {
   'use strict';
-  var config = window.PeraCurrencyConfig || {};
-  var supported = config.supported || { USD: { symbol: '$', rounding: 1 } };
+  var config, supported;
+  function readConfig() {
+    if (config && config.supported && config.rates) return;
+    // Cached pages can still supply the previous inline configuration.
+    config = window.PeraCurrencyConfig || {};
+    var data = document.getElementById && document.getElementById('pera-currency-config');
+    if (data) {
+      try {
+        var parsed = JSON.parse(data.textContent);
+        if (parsed && parsed.supported && parsed.rates) config = window.PeraCurrencyConfig = parsed;
+      } catch (e) { /* Keep the legacy config or the safe USD fallback. */ }
+    }
+    supported = config.supported || { USD: { symbol: '$', rounding: 1 } };
+  }
+  readConfig();
   var toastHideTimer = null, toastRemoveTimer = null;
   function validAmount(value) { return (typeof value === 'number' || /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(value)) && Number.isFinite(Number(value)) && Number(value) >= 0; }
-  function validCode(code) { return typeof code === 'string' && Object.prototype.hasOwnProperty.call(supported, code.toUpperCase()); }
+  function validCode(code) { readConfig(); return typeof code === 'string' && Object.prototype.hasOwnProperty.call(supported, code.toUpperCase()); }
   var sessionCode = null;
   function selected() {
+    readConfig();
     if (sessionCode) return sessionCode;
     var value;
     try { value = window.localStorage.getItem(config.storageKey); } catch (e) {}
@@ -64,7 +78,7 @@
       toastRemoveTimer = window.setTimeout(function () { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 250);
     }, 5000);
   }
-  window.PeraCurrency = { supported: function () { return supported; }, selected: selected, effectiveSelected: effectiveSelected, setSelected: setSelected, getRate: rate, convert: convert, convertInputFromUsd: convertInputFromUsd, convertInputToUsd: convertInputToUsd, format: format, formatInput: formatInput, formatRange: formatRange, render: render };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { render(document); });
+  window.PeraCurrency = { supported: function () { readConfig(); return supported; }, selected: selected, effectiveSelected: effectiveSelected, setSelected: setSelected, getRate: rate, convert: convert, convertInputFromUsd: convertInputFromUsd, convertInputToUsd: convertInputToUsd, format: format, formatInput: formatInput, formatRange: formatRange, render: render };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { readConfig(); render(document); });
   else render(document);
 }(window, document));
