@@ -30,20 +30,12 @@ final class Pera_Currency_Rates {
 	}
 
 	public static function maybe_schedule_upgrade_refresh() {
-		if ( (int) get_option( self::DATA_VERSION_OPTION, 0 ) >= self::DATA_VERSION ) {
-			// Deployments can skip activation, or the recurring event can be lost.
-			self::activate();
-			return;
-		}
+		if ( (int) get_option( self::DATA_VERSION_OPTION, 0 ) >= self::DATA_VERSION ) return;
 		delete_transient( self::CACHE );
 		self::$runtime = null;
 		$scheduled = wp_next_scheduled( self::UPGRADE_CRON );
 		if ( ! $scheduled ) {
 			$scheduled = wp_schedule_single_event( time() + 60, self::UPGRADE_CRON );
-		}
-		if ( ! wp_next_scheduled( self::CRON ) ) {
-			// The upgrade event handles the immediate fetch.
-			wp_schedule_event( time() + self::FRESH_FOR, self::SCHEDULE, self::CRON );
 		}
 		if ( $scheduled ) update_option( self::DATA_VERSION_OPTION, self::DATA_VERSION, false );
 	}
