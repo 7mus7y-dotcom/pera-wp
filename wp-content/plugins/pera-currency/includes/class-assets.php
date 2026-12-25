@@ -6,7 +6,8 @@ final class Pera_Currency_Assets {
 	}
 
 	public static function register() {
-		wp_register_script( 'pera-currency', plugins_url( 'assets/js/currency.js', PERA_CURRENCY_FILE ), array(), (string) filemtime( PERA_CURRENCY_DIR . 'assets/js/currency.js' ), true );
+		// Keep the dependency handle so the theme selector runs after the runtime.
+		wp_register_script( 'pera-currency', false, array(), null, true );
 		wp_register_style( 'pera-currency', plugins_url( 'assets/css/currency.css', PERA_CURRENCY_FILE ), array(), (string) filemtime( PERA_CURRENCY_DIR . 'assets/css/currency.css' ) );
 	}
 
@@ -59,6 +60,17 @@ final class Pera_Currency_Assets {
 		self::register();
 		wp_enqueue_script( 'pera-currency' );
 		wp_enqueue_style( 'pera-currency' );
-		wp_add_inline_script( 'pera-currency', 'window.PeraCurrencyConfig=' . wp_json_encode( self::config() ) . ';', 'before' );
+		// Serve the small runtime from the installed plugin in the same response
+		// as its configuration. A separate public plugin asset URL is not required.
+		$config = wp_json_encode( self::config(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+		$path = PERA_CURRENCY_DIR . 'assets/js/currency.js';
+		$runtime = is_readable( $path ) ? file_get_contents( $path ) : false;
+		$script = 'window.PeraCurrencyConfig=' . ( $config ?: '{}' ) . ';';
+		if ( $runtime ) {
+			$script .= "\n" . $runtime;
+		} else {
+			error_log( 'Pera Currency: assets/js/currency.js is missing or unreadable.' );
+		}
+		wp_add_inline_script( 'pera-currency', $script, 'before' );
 	}
 }
