@@ -59,6 +59,14 @@ final class Pera_Currency_Assets {
 		self::register();
 		wp_enqueue_script( 'pera-currency' );
 		wp_enqueue_style( 'pera-currency' );
-		wp_add_inline_script( 'pera-currency', 'window.PeraCurrencyConfig=' . wp_json_encode( self::config() ) . ';', 'before' );
+		// Print inert data before footer scripts, independent of inline JS execution order.
+		add_action( 'wp_footer', array( __CLASS__, 'print_config' ), 1 );
+	}
+
+	public static function print_config() {
+		$json = wp_json_encode( self::config(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+		if ( false !== $json ) {
+			echo '<script type="application/json" id="pera-currency-config">' . $json . '</script>';
+		}
 	}
 }
