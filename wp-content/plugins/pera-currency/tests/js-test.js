@@ -65,9 +65,13 @@ function loadRuntime(options = {}) {
       }
     }
   };
+  const data = JSON.stringify(window.PeraCurrencyConfig);
+  if (options.late || options.json) delete window.PeraCurrencyConfig;
+  if (options.json) document.getElementById = id => id === 'pera-currency-config' ? { textContent: data } : null;
   const context = { window, document, CustomEvent: window.CustomEvent, Number, Math };
   vm.createContext(context);
   vm.runInContext(source, context);
+  if (options.late) window.PeraCurrencyConfig = JSON.parse(data);
   return { api: window.PeraCurrency, listeners, storage, body, timers };
 }
 
@@ -164,3 +168,11 @@ if (unavailableFx.body.children[0].querySelector('.pera-currency-toast__title').
 const blocked = loadRuntime({ blocked: true });
 blocked.api.setSelected('EUR');
 if (blocked.api.effectiveSelected() !== 'EUR' || blocked.api.format(100000, 'EUR') !== '€86,000') throw new Error('blocked storage prevented conversion');
+
+for (const mode of ['json', 'late']) {
+  const runtime = loadRuntime({ [mode]: true, rates: { USD: 1, EUR: 0.93501636278635, GBP: 0.78277699859748, CNY: 6.6791023842917 } });
+  for (const [code, price] of Object.entries({ EUR: '€1,029,000', GBP: '£861,000', CNY: '¥7,347,000', USD: '$1,100,000' })) {
+    runtime.api.setSelected(code);
+    if (runtime.api.effectiveSelected() !== code || runtime.api.format(1100000) !== price) throw new Error(mode + ' config failed for ' + code);
+  }
+}
