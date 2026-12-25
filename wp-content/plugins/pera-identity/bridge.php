@@ -65,26 +65,57 @@ final class Bridge
         return (bool)get_user_meta($id,'_pera_identity_only',true);
     }
 
-    public static function adopt(int $id,string $sub,string $issuer): bool
+    // Only a local administrator may approve a collision. The signed callback must
+    // independently prove the selected subject, address and current application level.
+    public static function approve(int $id,string $sub,string $issuer,string $password,bool $owner): bool
     {
+        $actor = wp_get_current_user();
         $user = get_userdata($id);
-        if (!current_user_can('manage_options') || !preg_match('/^[1-9][0-9]{0,19}$/D',$sub)
-            || !self::eligible($user) || !Staff::editable($user)) return false;
-        return self::bind($id,self::option($issuer,$sub));
+        if (!$user || !current_user_can('manage_options') || !current_user_can('promote_users')
+            || !preg_match('/^[1-9][0-9]{0,19}$/D',$sub) || !is_email($user->user_email)
+            || !$password || strlen($password)>4096 || !wp_check_password($password,$actor->user_pass,$actor->ID)
+            || get_user_meta($id,self::LINK,true)) return false;
+        if ($owner ? $id !== $actor->ID : (!self::eligible($user) || !Staff::editable($user))) return false;
+        $link = self::option($issuer,$sub);
+        if (get_option($link)) return false;
+        $approval = ['id'=>$id,'actor'=>$actor->ID,'owner'=>$owner,'email'=>strtolower($user->user_email),
+            'expires'=>time()+600,'stamp'=>wp_hash($actor->user_pass.'|'.$user->user_pass)];
+        return set_transient('pending_'.$link,$approval,600);
     }
 
-    private static function provision(string $link,array $profile): int
+    private static function provision(string $link,array $profile,bool $super): int
     {
         $existing = (int)get_option($link);
         if ($existing) return $existing;
         $email = $profile['email'] ?? null;
-        if (!is_string($email) || !is_email($email) || strlen($email)>100 || email_exists($email)
+        if (!is_string($email) || !is_email($email) || strlen($email)>100
             || !is_string($profile['name'] ?? null) || !get_role(Staff::ROLE)) return 0;
+        $approval = get_transient('pending_'.$link);
+        $collision = (int)email_exists($email);
+        $meta = ['_pera_identity_only'=>1];
+        if ($collision || $approval) {
+            if (!$collision || !is_array($approval) || $approval['id'] !== $collision
+                || $approval['expires'] < time() || $approval['email'] !== strtolower($email)) return 0;
+            $actor = get_userdata($approval['actor']);
+            $user = get_userdata($collision);
+            if (!$user || !$actor || !user_can($actor,'manage_options') || !user_can($actor,'promote_users')
+                || !hash_equals($approval['stamp'],wp_hash($actor->user_pass.'|'.$user->user_pass))) return 0;
+            if (!$approval['owner']) {
+                if (!self::eligible($user) || !user_can($actor,'edit_user',$collision)
+                    || !user_can($actor,'promote_user',$collision) || !delete_transient('pending_'.$link)) return 0;
+                return self::bind($collision,$link) ? $collision : 0;
+            }
+            // Never issue a federated cookie for a WP administrator. Use a scoped
+            // staff profile with no mailbox or independent password recovery.
+            if (!$super || $actor->ID !== $collision || !delete_transient('pending_'.$link)) return 0;
+            $meta['_pera_recovery_owner'] = $collision;
+            $email = '';
+        }
         $id = wp_insert_user([
             'user_login'=>'identity_'.substr(hash('sha256',$link),0,32),
             'user_email'=>$email,'display_name'=>sanitize_text_field($profile['name']),
             'user_pass'=>wp_generate_password(64,true,true),'role'=>Staff::ROLE,
-            'meta_input'=>['_pera_identity_only'=>1],
+            'meta_input'=>$meta,
         ]);
         if (is_wp_error($id)) return 0;
         if (!self::bind($id,$link)) return 0;
@@ -116,6 +147,9 @@ final class Bridge
         if (!empty($config['managed'])) {
             $level = self::level($config,$data,$data['sub']);
             if (!$level || ($binding['level'] ?? null)!==$level || !get_user_meta($id,'_pera_identity_only',true)) return false;
+            $owner = (int)get_user_meta($id,'_pera_recovery_owner',true);
+            if ($owner && (($data['access']['super_admin'] ?? false)!==true || $level!=='manage'
+                || !user_can($owner,'manage_options'))) return false;
             IdentitySession::verified($id,$app,$level);
             return true;
         }
@@ -202,8 +236,10 @@ final class Bridge
             if (!$level || !is_array($profile) || ($profile['sub'] ?? null)!==$subject ||
                 ($profile['version'] ?? null)!==1 || ($profile['level'] ?? null)!==$level) self::fail();
             $binding['level']=$level;
-            $id = self::provision($link,$profile);
-            if (!$id) self::fail('An existing account or provisioning conflict needs review by the website administrator.');
+            $super = ($profile['super_admin'] ?? false) === true
+                && ($status['access']['super_admin'] ?? false) === true && $level === 'manage';
+            $id = self::provision($link,$profile,$super);
+            if (!$id) self::fail('Existing account or conflicting link. Ask the site administrator to verify the account in Settings → Pera Identity.');
         }
         if (!$id || !self::validSession($id,$binding)) self::fail();
         $user = get_userdata($id);
