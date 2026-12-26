@@ -113,6 +113,12 @@ $new_leads_count            = $show_new_leads_pill && function_exists( 'pera_crm
         </a>
       <?php endif; ?>
 
+      <?php if ( defined( 'PERA_CLIENT_ACCOUNTS' ) && ( ! is_user_logged_in() || pera_accounts_public_user( wp_get_current_user() ) ) ) : ?>
+        <a class="pera-account-link" href="<?php echo esc_url( home_url( is_user_logged_in() ? '/client-portal/' : '/client-login/' ) ); ?>" aria-label="<?php echo esc_attr( pera_ml_ui( 'My Pera', 'accounts.name' ) ); ?>">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>
+        </a>
+      <?php endif; ?>
+
       <a href="<?php echo esc_url( get_post_type_archive_link( 'property' ) ); ?>"
          class="header-search-toggle"
          aria-label="<?php echo esc_attr( pera_ml_ui( 'Browse Istanbul properties', 'theme.template.header.aria_label.browse_istanbul_properties' ) ); ?>">
@@ -164,6 +170,17 @@ $new_leads_count            = $show_new_leads_pill && function_exists( 'pera_crm
       <?php pera_render_currency_selector( 'offcanvas' ); ?>
     </div>
 
+    <?php if ( defined( 'PERA_CLIENT_ACCOUNTS' ) ) : ?>
+      <div class="pera-account-nav">
+      <?php if ( ! is_user_logged_in() ) : ?>
+        <a href="<?php echo esc_url( home_url( '/client-login/' ) ); ?>"><?php echo esc_html( pera_ml_ui( 'Sign in', 'accounts.login' ) ); ?></a>
+        <a href="<?php echo esc_url( home_url( '/register/' ) ); ?>"><?php echo esc_html( pera_ml_ui( 'Create an account', 'accounts.create' ) ); ?></a>
+      <?php elseif ( pera_accounts_public_user( wp_get_current_user() ) ) : ?>
+        <a href="<?php echo esc_url( home_url( '/client-portal/' ) ); ?>"><?php echo esc_html( pera_ml_ui( 'My Pera', 'accounts.name' ) ); ?></a>
+        <a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>"><?php echo esc_html( pera_ml_ui( 'Sign out', 'accounts.logout' ) ); ?></a>
+      <?php endif; ?>
+      </div>
+    <?php endif; ?>
     <div class="offcanvas-main">
 
       <div class="offcanvas-main-left">

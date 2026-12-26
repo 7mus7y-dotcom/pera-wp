@@ -1,0 +1,11 @@
+.pera-account-link { display:inline-flex; align-items:center; justify-content:center; color:inherit; min-width:32px; min-height:40px; }
+.pera-account-nav { display:flex; flex-wrap:wrap; gap:1.25rem; align-items:center; margin-block:1rem; font-weight:600; }
+.pera-account-nav:empty { display:none; }
+.pera-account-nav a:not(.btn) { color:inherit; text-decoration:underline; text-underline-offset:4px; }
+#pera-save-prompt:not([hidden]) { position:fixed; z-index:1001; bottom:6rem; inset-inline:1rem; margin:auto; width:fit-content; max-width:calc(100% - 2rem); background:var(--brand); padding:1rem 1.25rem; border-radius:12px; box-shadow:var(--shadow-panel-soft); }
+#pera-save-prompt a { color:var(--inverse); text-decoration:underline; }
+.pera-account-nav ~ #security { margin-top:2rem; padding-top:1rem; border-top:1px solid currentColor; }
+.pera-account-nav ~ #security input { display:block; width:100%; padding:.75rem; margin-top:.4rem; box-sizing:border-box; }
+#pera-save-prompt:not([hidden]) { animation:pera-dismiss 9s forwards; }
+#pera-save-prompt:focus-within, #pera-save-prompt:hover { animation-play-state:paused; }
+@keyframes pera-dismiss { 0%,95% { opacity:1; } 100% { opacity:0; visibility:hidden; } }

@@ -203,3 +203,19 @@ body.client-login-standalone .client-login-wrapper {
 .client-login-branding .site-logo__since {
   color: var(--brand);
 }
+
+.pera-register-intro { display:none; }
+.client-login-container summary { cursor:pointer; margin-block:1rem; }
+.client-login-container #resend input { width:100%; margin-block:.75rem; }
+.client-register-standalone .client-login-container { box-sizing:border-box; }
+.client-register-standalone .cf-turnstile { overflow:auto; }
+@media (min-width: 900px) {
+  .client-register-standalone .client-login-shell {
+    max-width:1080px; display:grid; grid-template-columns:1fr minmax(420px,480px);
+    align-items:center; gap:clamp(40px,7vw,110px);
+  }
+  .client-register-standalone .client-login-branding { text-align:start; }
+  .pera-register-intro { display:block; max-width:28rem; text-shadow:0 1px 8px #0008; }
+  .pera-register-intro h2 { font-size:clamp(2rem,4vw,3.5rem); line-height:1.1; letter-spacing:-.04em; color:white; margin:2.5rem 0 1rem; }
+  .pera-register-intro p { font-size:1.125rem; line-height:1.65; color:white; }
+}

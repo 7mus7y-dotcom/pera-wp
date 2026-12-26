@@ -87,18 +87,15 @@ $background_image = function_exists( 'pera_get_login_background_image_url' )
 
                 <?php else : ?>
                     <p class="client-login-subtitle">
-                        <?php echo esc_html( pera_ml_ui( 'Sign in to access your reserved project documents and reports.', 'theme.template.page_client_login.sign_in_intro' ) ); ?>
+                        <?php echo esc_html( pera_ml_ui( 'Sign in to My Pera to manage your profile and saved properties.', 'accounts.login.intro' ) ); ?>
                     </p>
 
-                    <?php if ( isset( $_GET['registered'] ) && '1' === sanitize_key( wp_unslash( $_GET['registered'] ) ) ) : ?>
-                        <?php $crm_sync = isset( $_GET['crm_sync'] ) ? sanitize_key( wp_unslash( $_GET['crm_sync'] ) ) : 'ok'; ?>
-                        <div class="client-login-success" role="status">
-                            <?php if ( 'pending' === $crm_sync ) : ?>
-                                <?php echo esc_html( pera_ml_ui( 'Your account has been created. Please sign in. If account linking is still processing, our team will complete it shortly.', 'theme.template.page_client_login.registration_pending' ) ); ?>
-                            <?php else : ?>
-                                <?php echo esc_html( pera_ml_ui( 'Your account has been created. Please sign in.', 'theme.template.page_client_login.registration_success' ) ); ?>
-                            <?php endif; ?>
-                        </div>
+                    <?php if ( isset( $_GET['registered'] ) || isset( $_GET['resent'] ) ) : ?>
+                        <p role="status"><?php echo esc_html( pera_ml_ui( 'Check your inbox and spam folder. If your account needs verification, open the latest link before signing in.', 'accounts.check' ) ); ?></p>
+                    <?php elseif ( isset( $_GET['mail_failed'] ) ) : ?>
+                        <p role="alert"><?php echo esc_html( pera_ml_ui( 'We could not send your email. Request another link below.', 'accounts.failed' ) ); ?></p>
+                    <?php elseif ( isset( $_GET['changed'] ) ) : ?>
+                        <p role="status"><?php echo esc_html( pera_ml_ui( 'Password changed. Sign in again on each device.', 'accounts.changed' ) ); ?></p>
                     <?php endif; ?>
                     <?php $verify_status = isset( $_GET['verify_status'] ) ? sanitize_key( wp_unslash( $_GET['verify_status'] ) ) : ''; ?>
                     <?php if ( 'success' === $verify_status ) : ?>
@@ -145,11 +142,25 @@ $background_image = function_exists( 'pera_get_login_background_image_url' )
                     ?>
 
                     <div class="client-login-links">
-                        <a href="<?php echo esc_url( get_permalink( get_page_by_path( 'client-forgot-password' ) ) ); ?>">
+                        <?php if ( defined( 'PERA_CLIENT_ACCOUNTS' ) ) : ?>
+                          <a href="<?php echo esc_url( home_url( '/register/' ) ); ?>"><?php echo esc_html( pera_ml_ui( 'Create an account', 'accounts.create' ) ); ?></a>
+                        <?php endif; ?>
+                        <a href="<?php echo esc_url( home_url( '/client-forgot-password/' ) ); ?>">
                           <?php echo esc_html( pera_ml_ui( 'Lost your password?', 'theme.template.page_client_login.lost_password' ) ); ?>
                         </a>
                     </div>
 
+                    <?php if ( defined( 'PERA_CLIENT_ACCOUNTS' ) ) : ?>
+                    <details id="resend" <?php echo isset( $_GET['mail_failed'] ) || in_array( $verify_status, array( 'expired', 'invalid', 'required' ), true ) ? 'open' : ''; ?>>
+                        <summary><?php echo esc_html( pera_ml_ui( 'Resend verification email', 'accounts.resend' ) ); ?></summary>
+                        <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+                            <input type="hidden" name="action" value="pera_resend">
+                            <?php wp_nonce_field( 'pera_resend' ); ?>
+                            <label><?php echo esc_html( pera_ml_ui( 'Email', 'accounts.email' ) ); ?><input name="email" type="email" autocomplete="email" required></label>
+                            <button class="button button-primary"><?php echo esc_html( pera_ml_ui( 'Send verification link', 'accounts.send' ) ); ?></button>
+                        </form>
+                    </details>
+                    <?php endif; ?>
                 <?php endif; ?>
                 </div>
             </div>

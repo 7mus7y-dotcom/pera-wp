@@ -84,11 +84,15 @@ $terms_url          = home_url( '/terms-and-conditions/' );
                         <?php
                     }
                     ?>
+                    <div class="pera-register-intro">
+                        <h2><?php echo esc_html( pera_ml_ui( 'Your Istanbul property shortlist', 'accounts.shortlist' ) ); ?></h2>
+                        <p><?php echo esc_html( pera_ml_ui( 'Save homes as you browse. Pick up where you left off on your phone or computer, and choose what to share with your advisor.', 'accounts.description' ) ); ?></p>
+                    </div>
                 </div>
 
                 <div class="client-login-container">
                     <h1 class="client-login-title"><?php echo esc_html( pera_ml_ui( 'Create your account', 'theme.template.page_register.create_your_account' ) ); ?></h1>
-                    <p class="client-login-subtitle"><?php echo esc_html( pera_ml_ui( 'Register to access your client portal.', 'theme.template.page_register.register_to_access_your_client_portal' ) ); ?></p>
+                    <p class="client-login-subtitle"><?php echo esc_html( pera_ml_ui( 'Save your favourite Istanbul properties and find them on any device.', 'accounts.register.intro' ) ); ?></p>
 
                     <?php if ( $register_error && isset( $error_messages[ $register_error ] ) ) : ?>
                         <div class="client-login-error" role="alert">
@@ -96,7 +100,10 @@ $terms_url          = home_url( '/terms-and-conditions/' );
                         </div>
                     <?php endif; ?>
 
-                    <form id="pera-client-register-form" action="<?php echo esc_url( home_url( '/wp-admin/admin-post.php' ) ); ?>" method="post">
+                    <?php if ( ! $turnstile_site_key || ! pera_public_register_turnstile_secret_key() ) : ?>
+                        <p role="alert"><?php echo esc_html( $error_messages['turnstile_not_configured'] ); ?></p>
+                    <?php else : ?>
+                    <form id="pera-client-register-form" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
                         <input type="hidden" name="action" value="pera_public_register" />
                         <?php wp_nonce_field( 'pera_public_register_action', 'pera_public_register_nonce' ); ?>
 
@@ -147,6 +154,7 @@ $terms_url          = home_url( '/terms-and-conditions/' );
                             </label>
                         </p>
 
+                        <p><label><input type="checkbox" name="marketing" value="1"> <?php echo esc_html( pera_ml_ui( 'Email me property opportunities and market updates.', 'accounts.marketing' ) ); ?></label></p>
                         <?php if ( '' !== $turnstile_site_key ) : ?>
                             <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
                             <div class="cf-turnstile" data-sitekey="<?php echo esc_attr( $turnstile_site_key ); ?>"></div>
@@ -156,6 +164,7 @@ $terms_url          = home_url( '/terms-and-conditions/' );
                             <button type="submit" class="button button-primary"><?php echo esc_html( pera_ml_ui( 'Create account', 'theme.template.page_register.create_account' ) ); ?></button>
                         </p>
                     </form>
+                    <?php endif; ?>
 
                     <div class="client-login-links">
                         <a href="<?php echo esc_url( home_url( '/client-login/' ) ); ?>">

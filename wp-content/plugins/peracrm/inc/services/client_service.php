@@ -202,6 +202,9 @@ function peracrm_client_get_wp_user_by_email($email)
     }
 
     $user = get_user_by('email', $email);
+    if ($user instanceof WP_User && function_exists('pera_accounts_pending') && pera_accounts_pending($user->ID)) {
+        return null;
+    }
     return $user instanceof WP_User ? $user : null;
 }
 
@@ -214,6 +217,12 @@ function peracrm_client_sync_user_link($client_id, $user_id)
         return;
     }
 
+    if (function_exists('peracrm_get_client_linked_user_id')) {
+        $owner = (int) peracrm_get_client_linked_user_id($client_id);
+        if ($owner && $owner !== $user_id) {
+            return;
+        }
+    }
     update_user_meta($user_id, 'crm_client_id', $client_id);
 
     if (function_exists('peracrm_update_client_linked_user_id')) {
