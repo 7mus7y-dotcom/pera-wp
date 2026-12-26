@@ -68,10 +68,12 @@ expect_completion( false === strpos( $where_filter( ' AND 1=1', new WP_Query() )
 expect_completion( ' AND 1=1' === $where_filter( ' AND 1=1', new WP_Query( array( 'pera_completion_date_until' => 'bad' ) ) ), 'invalid cutoff does not add SQL' );
 
 $archive = file_get_contents( $theme . '/archive-property.php' );
+expect_completion( false !== strpos( $archive, "setCompletionTimeframe('any')" ), 'reset restores default pill' );
+expect_completion( false !== strpos( $archive, "fd.set('completion_timeframe', getCompletionTimeframe())" ), 'AJAX reads the selected pill' );
 $ajax = file_get_contents( $theme . '/inc/ajax-property-archive.php' );
-expect_completion( false !== strpos( $archive, 'name="completion_timeframe"' ), 'server-rendered filter includes the selector' );
+expect_completion( false !== strpos( $archive, 'type="radio" name="completion_timeframe"' ), 'server-rendered filter uses radio pills' );
 expect_completion( false !== strpos( $archive, "params.set('completion_timeframe', completionTimeframe)" ), 'share URLs retain the selected timeframe' );
-expect_completion( false !== strpos( $archive, "completionTimeframeInput.value = params.get('completion_timeframe')" ), 'browser history restores timeframe state' );
+expect_completion( false !== strpos( $archive, "setCompletionTimeframe(params.get('completion_timeframe')" ), 'browser history restores timeframe state' );
 expect_completion( false !== strpos( $ajax, "'completion_timeframe'     => \$completion_timeframe" ), 'AJAX search sends the timeframe to the shared query' );
 expect_completion( false !== strpos( $ajax, "\$add_args['completion_timeframe'] = \$completion_timeframe" ), 'AJAX pagination retains the timeframe' );
 expect_completion( false !== strpos( $ajax, '$facet_args = $args;' ), 'AJAX facet counts use the same filtered query' );

@@ -953,23 +953,23 @@ if ( ! $is_filtered_search && ( $qo instanceof WP_Term ) && ! is_wp_error( $qo )
                               </div>
                             </div>
 
-                            <div class="filter-group">
-                              <label class="filter-group__label" for="completion-timeframe">
-                                <?php echo esc_html( pera_ml_ui( 'Completion timeframe', 'theme.template.archive_property.completion_timeframe' ) ); ?>
-                              </label>
-                              <div class="filter-select-wrap">
-                                <select id="completion-timeframe" name="completion_timeframe">
-                                  <?php foreach ( $completion_timeframe_options as $timeframe_value => $timeframe_label ) : ?>
-                                    <option value="<?php echo esc_attr( $timeframe_value ); ?>" <?php selected( $current_completion_timeframe, $timeframe_value ); ?>><?php echo esc_html( $timeframe_label ); ?></option>
-                                  <?php endforeach; ?>
-                                </select>
-                              </div>
-                            </div>
-
                         </div>
 
-                    <!-- ===== SECOND ROW: LOCATION + TAGS ===== -->
+                    <!-- ===== SECOND ROW: COMPLETION + LOCATION + TAGS ===== -->
                     <div class="filter-row filter-row--stacked">
+                        <div class="filter-group filter-group--full">
+                            <div class="filter-group__label" id="completion-timeframe-label"><?php echo esc_html( pera_ml_ui( 'Completion timeframe', 'theme.template.archive_property.completion_timeframe' ) ); ?></div>
+                            <div class="filter-pill-row" role="radiogroup" aria-labelledby="completion-timeframe-label">
+                                <?php foreach ( $completion_timeframe_options as $timeframe_value => $timeframe_label ) :
+                                    $is_active = $current_completion_timeframe === $timeframe_value;
+                                ?>
+                                    <label class="pill pill--outline filter-pill <?php echo $is_active ? 'pill--active' : ''; ?>">
+                                        <input type="radio" name="completion_timeframe" value="<?php echo esc_attr( $timeframe_value ); ?>" <?php checked( $is_active ); ?>>
+                                        <span><?php echo esc_html( $timeframe_label ); ?></span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
 
                         <!-- LOCATION (district pills) -->
                         <div class="filter-group filter-group--full">
@@ -1471,7 +1471,19 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
   const propertyTagsCsvInput = document.getElementById('property-tags-csv');
 	const hideSoldInput = document.getElementById('hide-sold-input');
   const keywordInput = form ? form.querySelector('input[name="s"]') : null;
-  const completionTimeframeInput = form ? form.querySelector('select[name="completion_timeframe"]') : null;
+  const completionTimeframeInputs = form ? Array.from(form.querySelectorAll('input[name="completion_timeframe"]')) : [];
+  function getCompletionTimeframe() {
+    const selected = completionTimeframeInputs.find(input => input.checked);
+    return selected ? selected.value : 'any';
+  }
+  function setCompletionTimeframe(value) {
+    const next = completionTimeframeInputs.some(input => input.value === value) ? value : 'any';
+    completionTimeframeInputs.forEach(input => {
+      input.checked = input.value === next;
+      const pill = input.closest('.filter-pill');
+      if (pill) pill.classList.toggle('pill--active', input.checked);
+    });
+  }
   const adminSearchForm = document.getElementById('property-admin-search-form');
   const adminSearchInput = document.getElementById('property-admin-search-input');
   const draftSearchNonce = <?php echo wp_json_encode( pera_property_archive_can_search_drafts() ? wp_create_nonce( 'pera_property_draft_search' ) : '' ); ?>;
@@ -1740,9 +1752,7 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
     fd.set('pera_ml_nonce', peraMlNonce);
     if (draftSearchNonce) fd.set('pera_draft_search_nonce', draftSearchNonce);
     fd.set('paged', String(paged));
-    if (completionTimeframeInput) {
-      fd.set('completion_timeframe', String(completionTimeframeInput.value || 'any'));
-    }
+    fd.set('completion_timeframe', getCompletionTimeframe());
 
     const basePath = window.location.pathname
         .replace(/\/page\/\d+\/?$/, '/')
@@ -1816,7 +1826,7 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
           const keywordVal = keywordInput ? String(keywordInput.value || '').trim() : '';
           if (keywordVal !== '') params.set('s', keywordVal);
 
-          const completionTimeframe = completionTimeframeInput ? String(completionTimeframeInput.value || 'any') : 'any';
+          const completionTimeframe = getCompletionTimeframe();
           if (completionTimeframe !== '' && completionTimeframe !== 'any') params.set('completion_timeframe', completionTimeframe);
 
 		  if (hideSoldInput && hideSoldInput.checked) params.set('hide_sold', '1');
@@ -2132,7 +2142,7 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
       if (sortInput) sortInput.value = DEFAULT_SORT;
 	  if (hideSoldInput) hideSoldInput.checked = false;
       if (keywordInput) keywordInput.value = '';
-      if (completionTimeframeInput) completionTimeframeInput.value = 'any';
+      setCompletionTimeframe('any');
       if (adminSearchInput) adminSearchInput.value = '';
       sortOptions.forEach(btn => {
         const isActive = String(btn.dataset.sort || '') === DEFAULT_SORT;
@@ -2204,11 +2214,6 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
 		runAjaxFilter(1, false);
 	  });
 	}
-	if (completionTimeframeInput) {
-	  completionTimeframeInput.addEventListener('change', function () {
-	    runAjaxFilter(1, false);
-	  });
-	}
 
   // Initial UI sync: if URL had price params, hidden inputs should be populated
   renderPriceUi();
@@ -2228,7 +2233,7 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
 	if (hideSoldInput) hideSoldInput.checked = params.get('hide_sold') === '1';
     if (keywordInput) keywordInput.value = params.get('s') || '';
     if (adminSearchInput) adminSearchInput.value = params.get('s') || '';
-	if (completionTimeframeInput) completionTimeframeInput.value = params.get('completion_timeframe') || 'any';
+	setCompletionTimeframe(params.get('completion_timeframe') || 'any');
     priceTouched = minRaw !== null || maxRaw !== null;
     canonicalMinUsd = minRaw && /^\d+$/.test(minRaw) ? Math.max(GLOBAL_MIN_PRICE, Math.min(GLOBAL_MAX_PRICE, parseInt(minRaw, 10))) : (priceTouched ? GLOBAL_MIN_PRICE : null);
     canonicalMaxUsd = maxRaw && /^\d+$/.test(maxRaw) ? Math.max(GLOBAL_MIN_PRICE, Math.min(GLOBAL_MAX_PRICE, parseInt(maxRaw, 10))) : (priceTouched ? GLOBAL_MAX_PRICE : null);
@@ -2244,7 +2249,7 @@ $property_archive_faq_items = ( function_exists( 'pera_property_archive_is_index
     (getSelectedV2Bed() !== '') ||
     (getSelectedPropertyType() !== '') ||
     (keywordVal !== '') ||
-    (completionTimeframeInput && completionTimeframeInput.value !== 'any') ||
+    (getCompletionTimeframe() !== 'any') ||
     !!form.querySelector('input[type="checkbox"][data-tax-filter="district"]:checked') ||
     !!form.querySelector('input[type="checkbox"][data-tax-filter="property_tags"]:checked') ||
 	(hideSoldInput && hideSoldInput.checked) ||
