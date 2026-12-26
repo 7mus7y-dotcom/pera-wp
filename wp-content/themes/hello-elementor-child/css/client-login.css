@@ -1,3 +1,23 @@
+/* Standalone account pages do not load main.css. Use the same local body and heading fonts. */
+@font-face {
+  font-family: 'Montserrat';
+  src: url('../fonts/Montserrat-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Montserrat';
+  src: url('../fonts/Montserrat-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+.client-login-standalone :is(input, select, textarea, button, option) {
+  font-family: inherit;
+}
+
 html.client-login-standalone-html,
 body.client-login-standalone {
   --brand: #002d72;
