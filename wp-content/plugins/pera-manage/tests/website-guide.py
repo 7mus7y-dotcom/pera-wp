@@ -36,6 +36,10 @@ with sync_playwright() as pw:
         page.evaluate('document.fonts.ready')
         q = page.locator
         assert q('[data-site-sheet]').count() == 3
+        assert q('.pmg-index a').count() == 6
+        assert q('.pmg-rail').evaluate('(el) => getComputedStyle(el).position') == ('sticky' if width > 940 else 'static')
+        assert q('.pmg-index').evaluate('(el) => getComputedStyle(el).flexDirection') == ('column' if width > 940 else 'row')
+        assert q('.pmg-section').count() == 6
         for mode in ('light','dark','system'):
             q('#pmg-mode').select_option(mode)
             expect(q('[data-site-token=bg] code')).to_have_text('#0e0e12' if mode=='dark' else '#ffffff')
