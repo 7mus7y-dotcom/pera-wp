@@ -2030,13 +2030,24 @@ button.pill:focus-visible {
 
 /* Glass shell on scroll */
 #site-header.is-scrolled .header-icons {
-  /* padding intentionally unchanged to avoid forced reflow */
+  /* Centre the controls within the glass pill without changing its padding. */
+  align-items: center;
   background: var(--glass-bg);
   backdrop-filter: blur(var(--glass-blur-md)) saturate(var(--glass-saturate));
   -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(var(--glass-saturate));
   box-shadow:
     inset 0 0 0 1px var(--glass-border-soft),
     var(--glass-shadow-soft);
+}
+
+/* Switcher buttons must not leave inline baseline space below their glyphs. */
+#site-header.is-scrolled .header-icons :is(.header-language-switcher__toggle, .pera-currency-selector__trigger) {
+  display: flex;
+}
+
+/* The account link has a taller touch target; centre its glyph within it. */
+#site-header.is-scrolled .header-icons .pera-account-link .icon {
+  align-self: center;
 }
 
 /* Hover in scrolled state – keep it subtle */
