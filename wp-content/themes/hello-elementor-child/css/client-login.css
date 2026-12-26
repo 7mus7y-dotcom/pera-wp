@@ -204,6 +204,16 @@ body.client-login-standalone .client-login-wrapper {
   color: var(--brand);
 }
 
+.pera-register-phone {
+  display:grid;
+  grid-template-columns:minmax(0, 2fr) minmax(0, 3fr);
+  gap:8px;
+}
+.pera-register-phone select,
+.pera-register-phone input { min-width:0; width:100%; }
+@media (max-width: 400px) {
+  .pera-register-phone { grid-template-columns:minmax(0, 1fr); }
+}
 .pera-register-intro { display:none; }
 .client-login-container summary { cursor:pointer; margin-block:1rem; }
 .client-login-container #resend input { width:100%; margin-block:.75rem; }
