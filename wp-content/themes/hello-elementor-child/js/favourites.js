@@ -3,7 +3,8 @@
   const ajaxUrl = data.ajax_url || '';
   const nonce = data.nonce || '';
   const isLoggedIn = Boolean(data.is_logged_in);
-  const storageKey = 'pera_favourites';
+  // The former key also contained signed-in data. Never silently import it into a different account.
+  const storageKey = 'pera_guest_favourites_v2';
   const favouritesGrid = document.getElementById('favourites-grid');
   const favouritesHeroSubtext = document.getElementById('favourites-hero-subtext');
   const favouritesCountLabel = document.querySelector('[data-favourites-count]');
@@ -24,9 +25,9 @@
       .filter((id) => Number.isFinite(id) && id > 0);
   };
 
-  const readLocal = () => {
+  const readLocal = (key = storageKey) => {
     try {
-      const raw = window.localStorage.getItem(storageKey);
+      const raw = window.localStorage.getItem(key);
       if (!raw) {
         return [];
       }
@@ -38,6 +39,7 @@
   };
 
   const writeLocal = (ids) => {
+    if (isLoggedIn) return;
     try {
       window.localStorage.setItem(storageKey, JSON.stringify(Array.from(ids)));
     } catch (err) {
@@ -52,7 +54,21 @@
     favouritesIdsInput.value = Array.from(favourites).join(',');
   };
 
-  let favourites = new Set(readLocal());
+  let favourites = new Set(isLoggedIn ? [] : readLocal());
+  let busy = isLoggedIn && !!ajaxUrl;
+  const legacy = document.getElementById('pera-import-old');
+  if (legacy && readLocal('pera_favourites').length) {
+    legacy.hidden = false;
+    legacy.addEventListener('click', () => {
+      if (busy) return;
+      const ids = new Set([...readLocal(), ...readLocal('pera_favourites')]);
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify([...ids]));
+        window.localStorage.removeItem('pera_favourites');
+        window.location.reload();
+      } catch (err) { legacy.disabled = true; }
+    });
+  }
   let undoTimer = null;
   let lastRemoval = null;
 
@@ -83,7 +99,7 @@
   };
 
   const undoLastRemoval = () => {
-    if (!lastRemoval) {
+    if (busy || !lastRemoval) {
       return;
     }
 
@@ -119,7 +135,9 @@
       updateFavouritesHero(favourites.size);
     }
 
+    busy = isLoggedIn;
     persistServerToggle(postId, true).then((result) => {
+      busy = false;
       if (result.ok) {
         if (isFavouritesPage) {
           updateFavouritesHero(favourites.size);
@@ -337,6 +355,8 @@
     }
 
     const body = new URLSearchParams();
+    const guest = readLocal();
+    guest.slice(0, 100).forEach(id => body.append('guest[]', String(id)));
     body.set('action', 'pera_get_favourites');
     body.set('nonce', nonce);
 
@@ -356,8 +376,17 @@
       }
 
       const serverFavs = parseIds(payload.data && payload.data.favourites);
-      serverFavs.forEach((id) => favourites.add(id));
-      writeLocal(favourites);
+      favourites = new Set(serverFavs);
+      if (payload.data.merged && JSON.stringify(guest) === JSON.stringify(readLocal())) {
+        if (guest.length > 100) {
+          window.localStorage.setItem(storageKey, JSON.stringify(guest.slice(100)));
+          return fetchServerFavourites();
+        }
+        window.localStorage.removeItem(storageKey);
+      }
+      if (favouritesGrid && payload.data.merged) await renderFavouritesGrid(serverFavs);
+      const count = document.querySelector('[data-account-count]');
+      if (count) count.textContent = String(favourites.size);
       updateFavouritesIdsInput();
       updateAllButtons();
     } catch (err) {
@@ -411,6 +440,7 @@
 
     event.preventDefault();
 
+    if (busy) return;
     const postId = parseInt(button.dataset.postId, 10);
     if (!Number.isFinite(postId) || postId <= 0) {
       return;
@@ -425,6 +455,11 @@
 
     if (nextIsFav) {
       favourites.add(postId);
+      const prompt = document.getElementById('pera-save-prompt');
+      if (!isLoggedIn && prompt && favourites.size === 1) {
+        prompt.hidden = false;
+        window.setTimeout(() => { prompt.hidden = true; }, 9000);
+      }
       if (lastRemoval && lastRemoval.postId === postId) {
         lastRemoval = null;
         hideUndoToast();
@@ -459,7 +494,9 @@
     }
     updateGuestOffcanvas();
 
+    busy = isLoggedIn;
     persistServerToggle(postId, nextIsFav).then((result) => {
+      busy = false;
       if (result.ok) {
         if (isFavouritesPage) {
           updateFavouritesHero(favourites.size);
@@ -504,7 +541,7 @@
   });
 
   updateAllButtons();
-  fetchServerFavourites();
+  fetchServerFavourites().finally(() => { busy = false; });
   updateFavouritesIdsInput();
   updateGuestOffcanvas();
 

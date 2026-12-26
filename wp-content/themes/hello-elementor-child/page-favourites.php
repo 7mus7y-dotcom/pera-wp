@@ -148,6 +148,13 @@ get_header();
       <p class="lead">
         <span data-favourites-count><?php echo esc_html( (string) $rendered_count ); ?></span> <?php echo esc_html( pera_ml_ui( 'saved', 'theme.template.page_favourites.saved' ) ); ?>
       </p>
+      <?php if ( defined( 'PERA_CLIENT_ACCOUNTS' ) ) : ?>
+        <?php if ( ! $logged_in ) : ?>
+          <a class="btn btn--solid btn--green" href="<?php echo esc_url( home_url( '/register/' ) ); ?>"><?php echo esc_html( pera_ml_ui( 'Create an account', 'accounts.create' ) ); ?></a>
+          <a class="btn btn--solid btn--black" href="<?php echo esc_url( pera_get_public_client_login_url( '/my-favourites/' ) ); ?>"><?php echo esc_html( pera_ml_ui( 'Sign in', 'accounts.login' ) ); ?></a>
+        <?php endif; ?>
+        <button type="button" id="pera-import-old" hidden><?php echo esc_html( pera_ml_ui( 'Import older favourites from this device', 'accounts.import' ) ); ?></button>
+      <?php endif; ?>
     </div>
 
   </section>

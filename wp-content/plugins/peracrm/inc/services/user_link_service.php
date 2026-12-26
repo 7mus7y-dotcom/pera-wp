@@ -151,6 +151,10 @@ function peracrm_autolink_user_to_client($user)
         return 0;
     }
 
+    // Public registration has its own verification and duplicate checks.
+    if (function_exists('pera_accounts_pending') && get_user_meta($user->ID, 'pera_registered_via_public_form', true) === '1') {
+        return 0;
+    }
     $is_staff = peracrm_membership_user_is_protected($user);
     if ($is_staff) {
         peracrm_userlink_debug_log('autolink_skipped_staff_user', [
@@ -226,7 +230,9 @@ function peracrm_autolink_user_to_client($user)
         'email_hash' => $email_hash,
     ]);
 
-    peracrm_sync_theme_favourites_to_client((int) $user->ID, $client_id, 50);
+    if (!defined('PERA_CLIENT_ACCOUNTS') || get_user_meta($user->ID, 'pera_share_shortlist', true) === '1') {
+        peracrm_sync_theme_favourites_to_client((int) $user->ID, $client_id, 50);
+    }
 
     return $client_id;
 }
@@ -283,6 +289,14 @@ function peracrm_sync_public_registration_to_client($user_id, array $context = [
     $source_url = isset($context['source_url']) ? esc_url_raw((string) $context['source_url']) : '';
 
     $result = peracrm_with_target_blog(static function () use ($user_id, $email, $first_name, $last_name, $source_url) {
+        // Avoid the normal enquiry deduplication path for ambiguous registrations.
+        $matches = peracrm_find_all_client_ids_by_email($email);
+        $previous = (int) get_user_meta($user_id, 'crm_client_id', true);
+        $candidate = (int) ($matches[0] ?? 0);
+        $owner = $candidate ? (int) peracrm_get_client_linked_user_id($candidate) : 0;
+        if (count($matches) > 1 || ($previous && $previous !== $candidate) || ($owner && $owner !== $user_id)) {
+            return ['ok' => false, 'client_id' => 0, 'error' => 'link_conflict'];
+        }
         $client_id = (int) peracrm_find_or_create_client_by_email($email, [
             'first_name' => $first_name,
             'last_name' => $last_name,
