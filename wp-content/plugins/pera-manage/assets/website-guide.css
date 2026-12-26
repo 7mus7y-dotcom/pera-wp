@@ -1,20 +1,30 @@
 /* Guide layout only. All samples are rendered by the active theme. */
-.pm-guide .pmg-wrap {max-width:1160px;padding-inline:clamp(16px,4vw,48px);margin-inline:auto}
+.pm-guide {margin:0;display:grid;grid-template-columns:244px minmax(0,1fr);min-height:100vh;background:var(--bg-soft);color:var(--text)}
+.pm-guide .pmg-wrap {box-sizing:border-box;width:100%;min-width:0;max-width:1300px;padding:clamp(18px,3vw,46px);margin:0 auto}
 .pm-guide .pmg-row {display:flex;align-items:center;flex-wrap:wrap;gap:14px}
-.pm-guide .pmg-top {background:var(--bg-soft);font-size:var(--fs-ui-sm);font-weight:700;padding-block:12px}
-.pm-guide .pmg-top label {margin-inline-start:auto}
-.pm-guide .pmg-top select,.pm-guide #pmg-source button {color:var(--text);background:var(--bg);border:1px solid var(--border-neutral);border-radius:var(--radius);padding:8px;font:inherit}
-.pm-guide .pmg-top a,.pm-guide .pmg-index a {transition:none;color:var(--text);text-decoration:underline;text-underline-offset:4px}
-.pm-guide .pmg-hero {--header-height:0px}
-.pm-guide .pmg-hero .hero-content {width:100%;max-width:1160px;padding:clamp(26px,4vw,48px)}
-.pm-guide .pmg-hero .pill {background:var(--brand-yellow);color:var(--brand)}
-.pm-guide .pmg-index {padding-block:22px;font-size:var(--fs-ui-md);font-weight:700}
-.pm-guide .pmg-section {padding-block:32px;border-top:1px solid var(--border-neutral);display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.pm-guide .pmg-rail {box-sizing:border-box;position:sticky;top:0;height:100dvh;overflow:auto;display:flex;flex-direction:column;gap:24px;padding:22px 14px;background:#20212a;color:#fff}
+.pm-guide .pmg-brand {display:flex;align-items:center;gap:12px;padding:8px 10px 24px;border-bottom:1px solid #ffffff33}
+.pm-guide .pmg-brand img {width:80px;height:auto}
+.pm-guide .pmg-brand strong {font-size:16px;border-inline-start:1px solid #ffffff66;padding-inline-start:12px}
+.pm-guide .pmg-index {display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.pm-guide .pmg-rail a {color:inherit;text-decoration:none;display:block;padding:10px 12px;border-radius:var(--radius)}
+.pm-guide .pmg-rail a:is(:hover,:focus-visible) {background:#ffffff20;color:#fff}
+.pm-guide .pmg-back {margin-top:auto;font-size:13px}
+.pm-guide .pmg-heading {justify-content:space-between;align-items:flex-start;gap:20px;padding-bottom:24px;border-bottom:1px solid var(--border-neutral)}
+.pm-guide .pmg-heading h1 {margin:4px 0 8px;font-size:clamp(26px,3vw,36px);line-height:1.2}
+.pm-guide .pmg-heading p {margin:0;color:var(--text-soft)}
+.pm-guide .pmg-kicker {font-size:13px;font-weight:700;display:flex;align-items:center;gap:9px}
+.pm-guide .pmg-kicker::before {content:"";width:22px;height:4px;background:var(--accent)}
+.pm-guide .pmg-heading label {display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.pm-guide .pmg-heading select,.pm-guide #pmg-source button {color:var(--text);background:var(--bg);border:1px solid var(--border-neutral);border-radius:var(--radius);padding:8px;font:inherit}
+.pm-guide .pmg-section {padding:clamp(14px,2vw,24px);margin-block:24px;background:var(--bg);border:1px solid var(--border-neutral);border-radius:var(--radius-lg);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;scroll-margin-top:24px}
+.pm-guide .pmg-skip {position:fixed;top:-200px;z-index:100;background:var(--bg);color:var(--text);padding:10px}
+.pm-guide .pmg-skip:focus {top:8px;left:8px}
 .pm-guide .pmg-section > .pmg-row:first-child {justify-content:space-between}
 .pm-guide .pmg-section > .pmg-row:first-child h2 {margin:0}
 .pm-guide .pmg-section code {font-size:13px;overflow-wrap:anywhere;color:var(--text-soft)}
-.pm-guide .pmg-swatches {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
-.pm-guide .pmg-swatches button {color:var(--text);display:grid;gap:6px;text-align:start;padding:0;background:none;border:none;font:inherit;font-size:13px;overflow-wrap:anywhere;cursor:pointer}
+.pm-guide .pmg-swatches {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:12px}
+.pm-guide .pmg-swatches button {color:var(--text);display:grid;gap:6px;text-align:start;padding:10px;background:var(--bg-soft);border:1px solid var(--border-neutral);border-radius:var(--radius-md);font:inherit;font-size:13px;overflow-wrap:anywhere;cursor:pointer}
 .pm-guide .pmg-swatches span {height:64px;border-radius:var(--radius-md);border:1px solid var(--border-neutral)}
 .pm-guide .pmg-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:20px}
 .pm-guide .pmg-cards > div {min-width:0}
@@ -24,10 +34,20 @@
 .pm-guide #pmg-source::backdrop {background:color-mix(in srgb,var(--brand) 48%,transparent)}
 .pm-guide #pmg-source textarea {width:100%;font:14px/1.5 monospace;margin-block:12px}
 .pm-guide output {position:fixed;inset-inline-end:20px;bottom:20px;padding:12px;background:var(--brand);color:var(--inverse);border-radius:var(--radius)}
-.pm-guide :is(.pmg-code,.pmg-swatches button,.pmg-top select):focus-visible {outline:3px solid var(--accent);outline-offset:4px}
-@media(max-width:940px){.pm-guide .pmg-swatches {grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:540px){
+.pm-guide :is(.pmg-code,.pmg-swatches button,.pmg-heading select):focus-visible {outline:3px solid var(--accent);outline-offset:4px}
+@media(min-width:1300px) {.pm-guide .pmg-swatches {grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:940px) {
+    .pm-guide {display:block}
+    .pm-guide .pmg-rail {height:auto;position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px}
+    .pm-guide .pmg-brand {padding:0 8px;border:none}
+    .pm-guide .pmg-brand img {width:56px}
+    .pm-guide .pmg-back {margin:auto 0;font-size:12px;display:flex;flex-wrap:wrap}
+    .pm-guide .pmg-index {grid-column:1/-1;flex-direction:row;overflow:auto;white-space:nowrap;padding:4px;font-size:13px}
+}
+@media(max-width:540px) {
     .pm-guide .pmg-swatches {grid-template-columns:repeat(2,minmax(0,1fr))}
-    .pm-guide .pmg-top label {margin-inline-start:0}
-    .pm-guide .pmg-hero .hero-content {padding-inline:16px}
+    .pm-guide .pmg-rail {grid-template-columns:1fr}
+    .pm-guide .pmg-back {grid-row:2}
+    .pm-guide .pmg-index {grid-row:3}
+    .pm-guide .pmg-heading {gap:12px}
 }

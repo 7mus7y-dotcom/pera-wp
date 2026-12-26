@@ -28,29 +28,33 @@ $groups = array( 'palette' => 'Colours', 'type' => 'Typography', 'actions' => 'B
 <script defer src="<?php echo esc_url( $assets . 'website-guide.js?ver=' . filemtime( dirname( __DIR__ ) . '/assets/website-guide.js' ) ); ?>"></script>
 </head>
 <body class="pm-guide">
-<header class="pmg-top"><div class="pmg-wrap pmg-row">
-<a href="<?php echo esc_url( home_url( '/manage/' ) ); ?>">← Manage</a>
-<?php if ( function_exists( 'pera_ui_gallery_url' ) ) : ?>
-<a href="<?php echo esc_url( pera_ui_gallery_url() ); ?>">Plugin design system ↗</a>
-<?php endif; ?>
-<label>Preview <select id="pmg-mode"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-</div></header>
-<main>
-<div class="pmg-hero">
-    <div class="hero hero--short hero--left">
-        <div class="hero-content container">
-            <span class="pill pill--subtle">Pera Property · Website</span>
-            <h1>Website design system</h1>
-            <p class="lead">The public website’s typography, colours and components, rendered with the active theme.</p>
-        </div>
+<a class="pmg-skip" href="#pmg-main">Skip to examples</a>
+<aside class="pmg-rail">
+    <div class="pmg-brand">
+        <img src="<?php echo esc_url( $theme . '/logos-icons/logo-white.svg' ); ?>" alt="Pera Property">
+        <strong>Website</strong>
     </div>
-</div>
-<div class="pmg-wrap">
-<nav class="pmg-row pmg-index" aria-label="Website examples">
-<?php foreach ( $groups as $key => $name ) : ?>
-<a href="#<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $name ); ?></a>
-<?php endforeach; ?>
-</nav>
+    <nav class="pmg-index" aria-label="Website examples">
+    <?php foreach ( $groups as $key => $name ) : ?>
+        <a href="#<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $name ); ?></a>
+    <?php endforeach; ?>
+    </nav>
+    <div class="pmg-back">
+        <?php if ( function_exists( 'pera_ui_gallery_url' ) ) : ?>
+        <a href="<?php echo esc_url( pera_ui_gallery_url() ); ?>">Plugin design system ↗</a>
+        <?php endif; ?>
+        <a href="<?php echo esc_url( home_url( '/manage/' ) ); ?>">← Manage</a>
+    </div>
+</aside>
+<main id="pmg-main" class="pmg-wrap" tabindex="-1">
+<header class="pmg-heading pmg-row">
+    <div>
+        <p class="pmg-kicker">Pera Property</p>
+        <h1>Website design system</h1>
+        <p>The public website’s typography, colours and components, rendered with the active theme.</p>
+    </div>
+    <label>Preview <select id="pmg-mode"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+</header>
 <p id="pmg-note" hidden></p>
 <?php foreach ( $groups as $key => $name ) : ?>
 <section id="<?php echo esc_attr( $key ); ?>" class="pmg-section">
@@ -140,7 +144,7 @@ $groups = array( 'palette' => 'Colours', 'type' => 'Typography', 'actions' => 'B
     <?php endif; ?>
 </section>
 <?php endforeach; ?>
-</div></main>
+</main>
 <dialog id="pmg-source" aria-labelledby="pmg-title">
 <h3 id="pmg-title">Example markup</h3>
 <textarea readonly rows="10" aria-label="Code"></textarea>

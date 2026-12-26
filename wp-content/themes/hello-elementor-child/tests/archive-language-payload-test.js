@@ -53,10 +53,17 @@ function testProperty(lang) {
   const start = property.indexOf('  function buildPayload(paged) {');
   const end = property.indexOf('\n  // ---------------------------', start);
   let paginationClick;
-  const context = { URL, document: { addEventListener: (event, callback) => { paginationClick = callback; }, getElementById: () => null }, FormData: Payload, form: {}, completionTimeframeInput: { value: 'within_12_months' }, peraMlLanguage: lang, peraMlNonce: 'property-nonce', draftSearchNonce: '',
+  const completionTimeframeInputs = ['any', 'key_ready', 'within_6_months', 'within_12_months', 'within_24_months'].map(value => ({
+    value, checked: value === 'within_12_months', closest: () => null
+  }));
+  const context = { URL, document: { addEventListener: (event, callback) => { paginationClick = callback; }, getElementById: () => null }, FormData: Payload, form: { querySelectorAll: () => completionTimeframeInputs }, peraMlLanguage: lang, peraMlNonce: 'property-nonce', draftSearchNonce: '',
     renderPriceUi() {}, syncTaxCsvInputs() {}, getSelectedV2Bed: () => '2', getSelectedPropertyType: () => 'apartment',
     getSortValue: () => 'price_asc', hideSoldInput: { checked: false }, debugParam: '', window: { location: { origin: 'https://example.org', pathname: `/${lang}/property/page/2/` } } };
   vm.createContext(context);
+  const pillStart = property.indexOf('  const completionTimeframeInputs =');
+  const pillEnd = property.indexOf('\n  }', property.indexOf('function setCompletionTimeframe(value)', pillStart)) + '\n  }'.length;
+  assert.ok(pillStart >= 0 && pillEnd > pillStart);
+  vm.runInContext(property.slice(pillStart, pillEnd), context);
   vm.runInContext(property.slice(start, end), context);
   const handlerStart = property.indexOf("  document.addEventListener('click'", property.indexOf('// SEO pagination links: enhance with AJAX'));
   const handlerEnd = property.indexOf('\n});', handlerStart) + '\n});'.length;
@@ -82,6 +89,10 @@ function testProperty(lang) {
     assert.equal(body.has('hide_sold'), false);
   }
 
+  context.setCompletionTimeframe('key_ready');
+  assert.equal(context.buildPayload(1).get('completion_timeframe'), 'key_ready');
+  context.setCompletionTimeframe('any');
+  assert.equal(context.buildPayload(1).get('completion_timeframe'), 'any');
   context.draftSearchNonce = 'authorized-draft-nonce';
   for (const page of [1, 2, 3]) {
     assert.equal(context.buildPayload(page).get('pera_draft_search_nonce'), 'authorized-draft-nonce');

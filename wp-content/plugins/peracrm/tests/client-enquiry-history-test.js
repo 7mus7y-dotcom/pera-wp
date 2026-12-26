@@ -30,4 +30,8 @@ assert.match(view, /peracrm-linked-properties-grid/, 'property grid retained');
 assert.match(css, /crm-enquiries-submissions__header/, 'history styling present');
 assert.match(ingester, /'citizenship_enquiry'/, 'citizenship ingestion source retained');
 assert.match(ingester, /'sr_enquiry'/, 'seller-renter ingestion source retained');
+assert.match(view, /\$visible_enquiries = 2;/, 'two newest submissions are always visible');
+assert.match(view, /<details class="crm-enquiries-submissions__more">/, 'older enquiries are collapsed by default');
+assert.match(view, /\$enquiry_index > \$visible_enquiries/, 'disclosure closes only when opened');
+assert.match(css, /crm-enquiries-submissions__more\[open\]/, 'disclosure label changes when expanded');
 console.log('PASS CRM client enquiry history structural regression.');
