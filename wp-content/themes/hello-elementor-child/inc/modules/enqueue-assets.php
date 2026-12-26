@@ -114,7 +114,7 @@ add_action( 'wp_enqueue_scripts', function () {
     $is_single_land ||
     is_singular( 'bodrum-property' );
 
-  if ( ! $is_crm_route && defined( 'PERACRM_URL' ) && $is_enquiry_page ) {
+  if ( ! $is_crm_route && defined( 'PERACRM_URL' ) && ( $is_enquiry_page || is_page( 'register' ) ) ) {
     wp_enqueue_script(
       'pera-phone-country-picker',
       trailingslashit( PERACRM_URL ) . 'assets/frontend/phone-country-picker.js',

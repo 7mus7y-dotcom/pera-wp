@@ -31,7 +31,9 @@ $background_image = function_exists( 'pera_get_login_background_image_url' )
 
 $register_error = isset( $_GET['register_error'] ) ? sanitize_key( wp_unslash( $_GET['register_error'] ) ) : '';
 
+$phone_options = function_exists( 'peracrm_phone_dial_code_options' ) ? peracrm_phone_dial_code_options() : array();
 $error_messages = array(
+    'invalid_phone' => pera_ml_ui( 'Check the country code and phone number, or leave the phone number blank.', 'theme.template.page_register.invalid_phone' ),
     'invalid_request'          => pera_ml_ui( 'Invalid request. Please try again.', 'theme.template.page_register.invalid_request_please_try_again' ),
     'invalid_nonce'            => pera_ml_ui( 'Your session expired. Please submit the form again.', 'theme.template.page_register.your_session_expired_please_submit_the_form_again' ),
     'validation'               => pera_ml_ui( 'Please complete all required fields correctly.', 'theme.template.page_register.please_complete_all_required_fields_correctly' ),
@@ -121,6 +123,20 @@ $terms_url          = home_url( '/terms-and-conditions/' );
                             <label for="pera_register_email"><?php echo esc_html( pera_ml_ui( 'Email', 'theme.template.page_register.email' ) ); ?></label>
                             <input type="email" name="email" id="pera_register_email" required autocomplete="email" />
                         </p>
+
+                        <?php if ( $phone_options ) : ?>
+                            <p>
+                                <label for="pera_register_phone"><?php echo esc_html( pera_ml_ui( 'Mobile / WhatsApp (optional)', 'theme.template.page_register.phone' ) ); ?></label>
+                                <span class="pera-register-phone">
+                                    <select name="phone_country" autocomplete="tel-country-code" aria-label="<?php echo esc_attr( pera_ml_ui( 'Country code', 'theme.enquiry_form.country_code' ) ); ?>" data-phone-country-select="1">
+                                        <?php foreach ( $phone_options as $option ) : ?>
+                                            <option value="<?php echo esc_attr( $option['dial_code'] ); ?>" data-country-iso="<?php echo esc_attr( $option['iso'] ); ?>" data-country-search="<?php echo esc_attr( $option['search_tokens'] ); ?>" <?php selected( '+90', $option['dial_code'] ); ?>><?php echo esc_html( $option['label'] ); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <input class="input" type="tel" id="pera_register_phone" name="phone_national" inputmode="tel" autocomplete="tel-national" maxlength="40" placeholder="<?php echo esc_attr( pera_ml_ui( 'Phone number', 'theme.template.page_register.phone_number' ) ); ?>">
+                                </span>
+                            </p>
+                        <?php endif; ?>
 
                         <p>
                             <label for="pera_register_password"><?php echo esc_html( pera_ml_ui( 'Password', 'theme.template.page_register.password' ) ); ?></label>

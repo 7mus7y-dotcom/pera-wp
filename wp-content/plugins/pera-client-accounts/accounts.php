@@ -92,6 +92,47 @@ function pera_public_register_get_redirect( $path, $args = array() ) {
     return wp_validate_redirect( $url, home_url( '/' ) );
 }
 
+// Empty means omitted. False means an invalid number was supplied.
+function pera_accounts_registration_phone( array $source ) {
+    $raw = $source['phone_national'] ?? '';
+    $country = $source['phone_country'] ?? '';
+    if ( ! is_string( $raw ) || ! is_string( $country ) ) {
+        return false;
+    }
+    $raw = trim( wp_unslash( $raw ) );
+    if ( '' === $raw ) {
+        return '';
+    }
+    if ( ! function_exists( 'peracrm_phone_country_dial_codes' )
+        || ! function_exists( 'peracrm_phone_canonical_from_components' )
+        || ! function_exists( 'peracrm_phone_match_key' )
+        || strlen( $raw ) > 40 || ! preg_match( '/^\\+?[0-9 ().-]+$/D', $raw ) ) {
+        return false;
+    }
+
+    $codes = peracrm_phone_country_dial_codes();
+    $number = preg_replace( '/[ ().-]/', '', $raw );
+    // A pasted international prefix takes precedence over the default picker value.
+    if ( str_starts_with( $number, '00' ) ) {
+        $number = '+' . substr( $number, 2 );
+    }
+    if ( str_starts_with( $number, '+' ) ) {
+        $country = '';
+        foreach ( $codes as $code ) {
+            if ( str_starts_with( $number, $code ) ) {
+                $country = $code;
+                $number = substr( $number, strlen( $code ) );
+                break;
+            }
+        }
+    }
+    if ( ! in_array( $country, $codes, true ) ) {
+        return false;
+    }
+    $phone = peracrm_phone_canonical_from_components( $country, $number );
+    return '' !== peracrm_phone_match_key( $phone ) ? $phone : false;
+}
+
 function pera_public_register_handle_submission() {
     if ( is_user_logged_in() ) {
         wp_safe_redirect( pera_public_register_get_redirect( '/client-portal/' ) );
@@ -149,6 +190,12 @@ function pera_public_register_handle_submission() {
     }
 
 
+    $phone = pera_accounts_registration_phone( $_POST );
+    if ( false === $phone ) {
+        wp_safe_redirect( pera_public_register_get_redirect( '/register/', array( 'register_error' => 'invalid_phone' ) ) );
+        exit;
+    }
+
     $client_ip      = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
     $email_key      = 'pera_public_register_email_' . md5( strtolower( $email ) );
     $ip_key         = 'pera_public_register_ip_' . md5( $client_ip );
@@ -193,6 +240,7 @@ function pera_public_register_handle_submission() {
         'last_name'  => $last_name,
         'role'       => 'lead',
         'meta_input' => array(
+            'phone' => $phone,
             'pera_registered_via_public_form' => '1',
             'pera_email_verified' => '0',
             'pera_terms_accepted_at' => time(),
@@ -404,6 +452,7 @@ function pera_handle_client_portal_profile_update() {
 
     update_user_meta( $user_id, 'first_name', $first_name );
     update_user_meta( $user_id, 'last_name', $last_name );
+    $previous_phone = (string) get_user_meta( $user_id, 'phone', true );
     update_user_meta( $user_id, 'phone', $phone );
 
     update_user_meta( $user_id, 'pera_share_shortlist', '1' === ( $_POST['share'] ?? '' ) ? '1' : '0' );
@@ -418,12 +467,16 @@ function pera_handle_client_portal_profile_update() {
         $old_profile = peracrm_with_target_blog( static fn() => peracrm_client_get_profile( $client_id ) );
 
         $data = array(
-            'phone'             => $phone,
             'email'             => $user->user_email,
             'preferred_contact' => $preferred_contact,
             'budget_min_usd'    => $budget_min,
             'budget_max_usd'    => $budget_max,
         );
+
+        // Saving unrelated preferences must not replace an established CRM number.
+        if ( $phone !== $previous_phone ) {
+            $data['phone'] = $phone;
+        }
 
         peracrm_with_target_blog( static fn() => peracrm_client_update_profile( $client_id, $data ) );
 
