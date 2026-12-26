@@ -115,7 +115,7 @@ $new_leads_count            = $show_new_leads_pill && function_exists( 'pera_crm
 
       <?php if ( defined( 'PERA_CLIENT_ACCOUNTS' ) && ( ! is_user_logged_in() || pera_accounts_public_user( wp_get_current_user() ) ) ) : ?>
         <a class="pera-account-link" href="<?php echo esc_url( home_url( is_user_logged_in() ? '/client-portal/' : '/client-login/' ) ); ?>" aria-label="<?php echo esc_attr( pera_ml_ui( 'My Pera', 'accounts.name' ) ); ?>">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>
         </a>
       <?php endif; ?>
 
@@ -170,17 +170,6 @@ $new_leads_count            = $show_new_leads_pill && function_exists( 'pera_crm
       <?php pera_render_currency_selector( 'offcanvas' ); ?>
     </div>
 
-    <?php if ( defined( 'PERA_CLIENT_ACCOUNTS' ) ) : ?>
-      <div class="pera-account-nav">
-      <?php if ( ! is_user_logged_in() ) : ?>
-        <a href="<?php echo esc_url( home_url( '/client-login/' ) ); ?>"><?php echo esc_html( pera_ml_ui( 'Sign in', 'accounts.login' ) ); ?></a>
-        <a href="<?php echo esc_url( home_url( '/register/' ) ); ?>"><?php echo esc_html( pera_ml_ui( 'Create an account', 'accounts.create' ) ); ?></a>
-      <?php elseif ( pera_accounts_public_user( wp_get_current_user() ) ) : ?>
-        <a href="<?php echo esc_url( home_url( '/client-portal/' ) ); ?>"><?php echo esc_html( pera_ml_ui( 'My Pera', 'accounts.name' ) ); ?></a>
-        <a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>"><?php echo esc_html( pera_ml_ui( 'Sign out', 'accounts.logout' ) ); ?></a>
-      <?php endif; ?>
-      </div>
-    <?php endif; ?>
     <div class="offcanvas-main">
 
       <div class="offcanvas-main-left">
@@ -251,6 +240,11 @@ $new_leads_count            = $show_new_leads_pill && function_exists( 'pera_crm
           <?php if ( is_user_logged_in() ) : ?>
             <h2 class="offcanvas-director-title"><?php echo esc_html( pera_ml_ui( 'Welcome back', 'theme.template.header.welcome_back' ) ); ?></h2>
             <div class="offcanvas-contact-details">
+              <?php if ( defined( 'PERA_CLIENT_ACCOUNTS' ) && pera_accounts_public_user( wp_get_current_user() ) ) : ?>
+                <a href="<?php echo esc_url( home_url( '/client-portal/' ) ); ?>" class="btn btn--solid btn--blue">
+                  <?php echo esc_html( pera_ml_ui( 'My Pera', 'accounts.name' ) ); ?>
+                </a>
+              <?php endif; ?>
               <a href="<?php echo esc_url( $logout_url ); ?>" class="btn btn--solid btn--green" rel="nofollow">
                 <?php echo esc_html( pera_ml_ui( 'Log out', 'theme.template.header.log_out' ) ); ?>
               </a>
@@ -294,12 +288,12 @@ $new_leads_count            = $show_new_leads_pill && function_exists( 'pera_crm
               <a href="<?php echo esc_url( $login_url ); ?>" class="btn btn--solid btn--green">
                 <?php echo esc_html( pera_ml_ui( 'Client login', 'theme.template.header.client_login' ) ); ?>
               </a>
-              <a
-                href="<?php echo esc_url( $favourites_url ); ?>"
-                class="btn btn--solid btn--black offcanvas-fav-link"
-                data-guest-fav-link
-                hidden
-              >
+              <?php if ( defined( 'PERA_CLIENT_ACCOUNTS' ) ) : ?>
+                <a href="<?php echo esc_url( home_url( '/register/' ) ); ?>" class="btn btn--solid btn--blue">
+                  <?php echo esc_html( pera_ml_ui( 'Register', 'theme.template.header.register' ) ); ?>
+                </a>
+              <?php endif; ?>
+              <a href="<?php echo esc_url( $favourites_url ); ?>" class="btn btn--solid btn--black offcanvas-fav-link">
                 <?php echo esc_html( pera_ml_ui( 'Favourites', 'theme.template.header.favourites' ) ); ?>
               </a>
             </div>

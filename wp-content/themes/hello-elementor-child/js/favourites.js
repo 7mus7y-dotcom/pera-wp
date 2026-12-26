@@ -12,7 +12,6 @@
   const undoToast = document.getElementById('fav-undo-toast');
   const undoButton = undoToast ? undoToast.querySelector('[data-fav-undo]') : null;
   const favouritesIdsInput = document.getElementById('fav_post_ids');
-  const guestFavLink = document.querySelector('[data-guest-fav-link]');
   const guestLatestFavs = document.querySelector('[data-guest-latest-favs]');
   const guestLatestFavsList = document.querySelector('[data-guest-latest-favs-list]');
 
@@ -222,22 +221,12 @@
       return;
     }
 
-    if (!guestFavLink && !guestLatestFavs) {
-      return;
-    }
-
-    const ids = Array.from(favourites);
-    const hasFavs = ids.length > 0;
-
-    if (guestFavLink) {
-      guestFavLink.hidden = !hasFavs;
-    }
-
     if (!guestLatestFavs || !guestLatestFavsList) {
       return;
     }
 
-    if (!hasFavs) {
+    const ids = Array.from(favourites);
+    if (!ids.length) {
       guestLatestFavs.hidden = true;
       guestLatestFavsList.innerHTML = '';
       return;

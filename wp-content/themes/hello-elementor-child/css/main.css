@@ -1976,6 +1976,11 @@ button.pill:focus-visible {
   transition: color 0.35s ease, opacity 0.2s ease;
 }
 
+/* Keep the account glyph level with search inside its taller touch target. */
+#site-header .pera-account-link .icon {
+  align-self: flex-start;
+}
+
 #site-header .header-icons .header-crm-toggle {
   position: relative;
 }
