@@ -9575,6 +9575,12 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-shell-date-pill .crm-p
 .crm-page--client-view .crm-enquiries-linked-properties > h4 { margin:0 0 10px; }
 .crm-page--client-view .crm-enquiries-count { color:var(--text-muted,var(--pera-ui-link));font-size:.8em;font-weight:400; }
 .crm-page--client-view .crm-enquiries-submissions__list { display:grid;gap:10px; }
+.crm-page--client-view .crm-enquiries-submissions__more > summary { display:inline-flex;cursor:pointer;list-style:none; }
+.crm-page--client-view .crm-enquiries-submissions__more > summary::-webkit-details-marker { display:none; }
+.crm-page--client-view .crm-enquiries-submissions__more > .crm-enquiries-submissions__list { margin-top:10px; }
+.crm-page--client-view .crm-enquiries-submissions__hide,
+.crm-page--client-view .crm-enquiries-submissions__more[open] .crm-enquiries-submissions__show { display:none; }
+.crm-page--client-view .crm-enquiries-submissions__more[open] .crm-enquiries-submissions__hide { display:inline; }
 .crm-page--client-view .crm-enquiries-submissions__item { padding:12px;border:1px solid var(--crm-border,var(--pera-ui-line));border-radius:var(--crm-section-radius,10px);min-width:0; }
 .crm-page--client-view .crm-enquiries-submissions__header { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:5px; }
 .crm-page--client-view .crm-enquiries-submissions__header time { font-size:.8rem;color:var(--text-muted,var(--pera-ui-link)); }

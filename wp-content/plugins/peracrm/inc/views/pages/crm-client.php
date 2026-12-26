@@ -869,7 +869,21 @@ peracrm_frontend_render_shell_header();
                       <p class="crm-section__description"><?php esc_html_e( 'No website form submissions recorded for this client.', 'peracrm' ); ?></p>
                     <?php else : ?>
                       <div class="crm-enquiries-submissions__list">
-                      <?php foreach ( $enquiry_submissions as $submission ) :
+                      <?php
+                      $visible_enquiries = 2;
+                      $enquiry_index = 0;
+                      foreach ( $enquiry_submissions as $submission ) :
+                        if ( $enquiry_index === $visible_enquiries ) :
+                          ?>
+                          <details class="crm-enquiries-submissions__more">
+                            <summary class="btn btn--solid btn--blue mini-btn">
+                              <span class="crm-enquiries-submissions__show"><?php echo esc_html( sprintf( __( 'See more (%d)', 'peracrm' ), count( $enquiry_submissions ) - $visible_enquiries ) ); ?></span>
+                              <span class="crm-enquiries-submissions__hide"><?php esc_html_e( 'See less', 'peracrm' ); ?></span>
+                            </summary>
+                            <div class="crm-enquiries-submissions__list">
+                          <?php
+                        endif;
+                        ++$enquiry_index;
                         $payload = function_exists( 'pera_crm_client_view_decode_payload' ) ? pera_crm_client_view_decode_payload( $submission['event_payload'] ?? array() ) : array();
                         $category = function_exists( 'pera_crm_client_view_enquiry_category' ) ? pera_crm_client_view_enquiry_category( $payload ) : __( 'Website enquiry', 'peracrm' );
                         $submitted_at = (string) ( $payload['submitted_at'] ?? $submission['created_at'] ?? '' );
@@ -895,6 +909,10 @@ peracrm_frontend_render_shell_header();
                           <?php endif; ?>
                         </div>
                       <?php endforeach; ?>
+                      <?php if ( $enquiry_index > $visible_enquiries ) : ?>
+                            </div>
+                          </details>
+                      <?php endif; ?>
                       </div>
                     <?php endif; ?>
                   </div>
