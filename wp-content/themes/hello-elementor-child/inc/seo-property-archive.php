@@ -184,19 +184,7 @@ if ( ! function_exists( 'pera_property_archive_schema_description' ) ) {
         return '';
       }
 
-      $manual = pera_get_property_archive_term_manual_meta_description( $term );
-      if ( $manual !== '' ) {
-        return $manual;
-      }
-
-      $fallback = pera_get_property_archive_term_excerpt_fallback( $term );
-      if ( $fallback !== '' ) {
-        return $fallback;
-      }
-
-      return function_exists( 'pera_get_property_archive_generated_term_description' )
-        ? pera_get_property_archive_generated_term_description( $term )
-        : '';
+      return pera_get_property_archive_term_meta_description( $term );
     }
 
     if ( is_post_type_archive( 'property' ) ) {
@@ -625,7 +613,13 @@ add_action( 'wp_head', function () {
     class_exists( 'WPSEO_Frontend' ) ||
     class_exists( 'RankMath\\Frontend\\Frontend' );
 
-  $meta_desc = pera_property_archive_schema_description( $is_filtered, $has_seo_plugin );
+  $paged = function_exists( 'pera_property_archive_get_paged' )
+    ? (int) pera_property_archive_get_paged()
+    : max( 1, (int) get_query_var( 'paged' ) );
+  $meta_desc = pera_property_archive_paginated_meta_description(
+    pera_property_archive_schema_description( $is_filtered, $has_seo_plugin ),
+    $paged
+  );
   $is_clean_main_property_archive = pera_property_archive_is_clean_main_archive();
 
   echo "\n<!-- Pera SEO: Property archive -->\n";

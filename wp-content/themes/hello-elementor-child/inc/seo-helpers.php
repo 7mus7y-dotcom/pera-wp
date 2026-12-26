@@ -497,6 +497,33 @@ if ( ! function_exists( 'pera_get_property_archive_generated_term_description' )
   }
 }
 
+if ( ! function_exists( 'pera_get_property_archive_term_meta_description' ) ) {
+  /** Shared precedence for the archive head and the read-only SEO audit. */
+  function pera_get_property_archive_term_meta_description( WP_Term $term ): string {
+    $manual = pera_get_property_archive_term_manual_meta_description( $term );
+    if ( $manual !== '' ) {
+      return $manual;
+    }
+
+    $fallback = pera_get_property_archive_term_excerpt_fallback( $term );
+    return $fallback !== '' ? $fallback : pera_get_property_archive_generated_term_description( $term );
+  }
+}
+
+if ( ! function_exists( 'pera_property_archive_paginated_meta_description' ) ) {
+  /** Keep page one and empty (e.g. filtered/noindex) descriptions unchanged. */
+  function pera_property_archive_paginated_meta_description( string $description, int $page ): string {
+    if ( $description === '' || $page <= 1 ) {
+      return $description;
+    }
+
+    $format = function_exists( 'pera_ml_ui' )
+      ? pera_ml_ui( 'Page %1$d – %2$s', 'theme.seo.property_archive.paginated_description' )
+      : 'Page %1$d – %2$s';
+    return sprintf( $format, $page, $description );
+  }
+}
+
 if ( ! function_exists( 'pera_get_property_archive_generated_description' ) ) {
   function pera_get_property_archive_generated_description(): string {
     return 'Browse property for sale in Istanbul, including apartments, villas and investment opportunities in Beşiktaş, Şişli, Kadıköy and prime districts.';
@@ -519,6 +546,7 @@ if ( ! function_exists( 'pera_property_archive_is_filtered_request' ) ) {
       'max_price',
       'property_tags',
       'v2_beds',
+      'completion_timeframe',
       'bedrooms',
       'sort',
       'region',
