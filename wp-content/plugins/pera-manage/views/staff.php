@@ -1,6 +1,7 @@
 <?php
 use Pera\Core\Staff;
 use Pera\Core\AccessPlans;
+use Pera\Core\Workspace;
 
 defined('ABSPATH') || exit;
 if (!current_user_can('manage_options') || !current_user_can('pera_access_manage_dashboard')) {
@@ -62,7 +63,7 @@ $hidden = static function ($user, $record) {
     <p class="pera-notice" role="status"><?php echo esc_html($messages[$result]); ?></p>
 <?php endif; ?>
 <?php if (!$new) : ?>
-<div class="pera-row pm-filters">
+<div class="pera-row pm-staff-title">
     <h2 class="pera-heading">Staff accounts</h2>
     <?php if ($canCreate) : ?>
         <a class="pera-btn pera-btn--primary" href="<?php echo esc_url(self::url('users', ['new'=>1])); ?>">+ Add user</a>
@@ -70,11 +71,11 @@ $hidden = static function ($user, $record) {
         <p>Account creation requires user-creation permission on a single-site installation. Existing accounts can be reviewed below.</p>
     <?php endif; ?>
 </div>
-<form method="get" action="<?php echo esc_url(self::url('users')); ?>" class="pera-row pm-filters">
+<form method="get" action="<?php echo esc_url(self::url('users')); ?>" class="pera-card pera-row pm-filters pm-staff-filter">
     <label class="pera-field">Search staff
         <input class="pera-input" type="search" name="staff_search" value="<?php echo esc_attr($search); ?>" placeholder="Name, email or username">
     </label>
-    <label class="pera-field">Account status
+    <label class="pera-field">Local account status
         <select class="pera-input" name="staff_status">
             <option value="">All staff</option>
             <?php foreach ($statuses as $key=>$label) : ?>
@@ -85,87 +86,117 @@ $hidden = static function ($user, $record) {
     <button class="pera-btn pera-btn--secondary">Filter</button>
     <?php if ($search !== '' || $status !== '') : ?><a href="<?php echo esc_url(self::url('users')); ?>">Clear filters</a><?php endif; ?>
 </form>
-<p>Staff accounts include existing staff roles and managed Pera accounts. Public Lead and Client accounts are not shown. Existing roles retain their current permissions until explicitly enrolled.</p>
+<p>Manage local WordPress staff accounts and permissions here. Public Lead and Client accounts are not shown. Existing roles retain their permissions until explicitly enrolled. Central application grants and Account sign-in are managed separately in the <a href="<?php echo esc_url(Workspace::ACCOUNT_URL); ?>">Account app</a>.</p>
 <?php if (!$staff) : ?><p>No matching staff accounts.</p><?php endif; ?>
+<div class="pm-staff-directory">
 <?php foreach ($staff as $person) :
     $record = Staff::record($person->ID);
     $accountStatus = Staff::directoryStatus($person);
-    if (!Staff::editable($person)) :
-        $roles = array_map(static fn($role)=>wp_roles()->roles[$role]['name'] ?? $role, $person->roles);
-        ?>
-        <details class="pera-card">
-            <summary><?php echo esc_html($person->display_name . ' · ' . $statuses[$accountStatus]); ?></summary>
-            <p><?php echo esc_html($person->user_email . ' · ' . implode(', ', $roles)); ?></p>
-            <?php if ($accountStatus === 'legacy') : ?>
-                <p>This account still uses its existing WordPress role. To manage individual application permissions, enroll it below. The account, email, password and user ID are retained, but its role and all previous role-based permissions are replaced. Existing manager and specialist workflows may no longer be available.</p>
-                <form method="post" class="pera-stack" data-policy>
-                    <?php $hidden($person, $record); $fields([]); ?>
-                    <label><input type="checkbox" name="confirm" value="yes" required> Confirm the selected application permissions</label>
-                    <label><input type="checkbox" name="replace_legacy" value="yes" required> Replace the existing role and sign out all devices</label>
-                    <button class="pera-btn pera-btn--primary" name="staff_action" value="enroll">Enroll existing account</button>
-                </form>
-            <?php else : ?>
-                <p>Protected account or unsupported role. Its permissions cannot be changed here.</p>
-            <?php endif; ?>
-        </details>
-        <?php
-        continue;
-    endif;
+    $roles = array_map(static fn($role)=>wp_roles()->roles[$role]['name'] ?? $role, $person->roles);
+    $editable = Staff::editable($person);
+    $identityOnly = (bool) get_user_meta($person->ID, '_pera_identity_only', true);
     $active = !empty($record['active']);
     $access = [];
-    if ($active && !empty($record['rules']['crm'])) $access[] = 'CRM';
-    if ($active && !empty($record['rules']['portal'])) $access[] = 'Portal';
-    if ($active && !empty($record['rules']['website'])) $access[] = 'Website';
+    if (!empty($record['rules']['website'])) $access[] = 'Website';
+    if (!empty($record['rules']['crm'])) $access[] = 'CRM';
+    if (!empty($record['rules']['portal'])) $access[] = 'Portal';
+    $last = $editable ? get_user_meta($person->ID, '_pera_login_'.get_current_blog_id(), true) : false;
     ?>
-    <details class="pera-card">
-        <summary><?php echo esc_html($person->display_name . ' · ' . ($active ? implode(' + ', $access) : 'Paused')); ?></summary>
-        <p><?php echo esc_html($person->user_email); ?> · <?php echo !empty($record['invited']) ? 'Last setup request ' . esc_html(wp_date('j M Y H:i', $record['invited'])) : 'No setup link sent from Manage'; ?></p>
-        <?php $last = get_user_meta($person->ID,'_pera_login_'.get_current_blog_id(),true); ?>
-        <p>Last sign-in · <?php echo $last ? esc_html(wp_date('j M Y H:i',(int)$last)) : 'None recorded'; ?></p>
-        <?php if (!empty($record['previous_role'])) : ?><p>Enrolled from <?php echo esc_html($record['previous_role']); ?></p><?php endif; ?>
-        <?php if (!is_multisite() || is_super_admin()) : ?>
-            <form method="post" class="pera-row pm-filters">
-                <?php $hidden($person, $record); ?>
-                <label class="pera-field">Display name<input class="pera-input" name="person" required maxlength="250" value="<?php echo esc_attr($person->display_name); ?>"></label>
-                <button class="pera-btn pera-btn--secondary" name="staff_action" value="profile">Save name</button>
-            </form>
-        <?php endif; ?>
-        <?php if (!is_multisite() || is_super_admin()) : ?>
-            <form method="post" class="pera-row pm-filters">
-                <?php $hidden($person,$record); ?>
-                <span>Sessions · <?php echo count(WP_Session_Tokens::get_instance($person->ID)->get_all()); ?></span>
-                <button class="pera-btn pera-btn--secondary" name="staff_action" value="logout">Sign out all devices</button>
-            </form>
-        <?php endif; ?>
-        <details><summary>Recent access changes</summary>
-            <?php foreach (array_reverse($record['history'] ?? []) as $event) : ?>
-                <p><?php echo esc_html(wp_date('j M Y H:i',$event['time']).' · '.$event['action'].' · Admin #'.$event['actor']);
-                if ($event['added']) echo esc_html(' · Granted '.implode(', ',$event['added']));
-                if ($event['removed']) echo esc_html(' · Removed '.implode(', ',$event['removed']));
-                if (!empty($event['scope'])) echo esc_html(' · Buildings '.implode(', ',(array)$event['scope'])); ?></p>
-            <?php endforeach; ?>
-        </details>
-        <form class="pera-stack" method="post" data-policy>
-            <?php $hidden($person, $record); $fields($record); ?>
-            <label><input type="checkbox" name="confirm" value="yes" required> Confirm employee permissions</label>
-            <button class="pera-btn pera-btn--primary" name="staff_action" value="update"><?php echo $active ? 'Update access' : 'Resume access'; ?></button>
-        </form>
-        <?php if ($active) : ?>
-            <?php if (!is_multisite() || is_super_admin()) : ?>
-            <form class="pera-row pm-filters" method="post">
-                <?php $hidden($person, $record); ?>
-                <label><input type="checkbox" name="confirm" value="yes" required> Email a new password setup link to this account</label>
-                <button class="pera-btn pera-btn--secondary" name="staff_action" value="invite">Send password setup / reset link</button>
-            </form>
+    <article class="pera-card pm-staff-card">
+        <header class="pm-staff-header">
+            <div class="pm-staff-identity">
+                <h3><?php echo esc_html($person->display_name); ?></h3>
+                <p><?php echo esc_html($person->user_email); ?></p>
+            </div>
+            <span class="pm-staff-badge" data-status="<?php echo esc_attr($accountStatus); ?>"><?php echo esc_html($statuses[$accountStatus]); ?></span>
+            <dl class="pm-staff-meta">
+                <div><dt>WordPress role</dt><dd><?php echo esc_html(implode(', ', $roles)); ?></dd></div>
+                <div><dt>Sign-in</dt><dd><?php if ($identityOnly) : ?>Account sign-in · <a href="<?php echo esc_url(Workspace::ACCOUNT_URL); ?>">Manage Account access</a><?php else : ?>Local WordPress<?php endif; ?></dd></div>
+                <?php if ($editable) : ?>
+                    <div><dt>Last local sign-in</dt><dd><?php echo $last ? esc_html(wp_date('j M Y H:i', (int)$last)) : 'None recorded'; ?></dd></div>
+                <?php endif; ?>
+            </dl>
+        </header>
+        <?php if (!$editable) : ?>
+            <?php if ($accountStatus === 'legacy') : ?>
+                <details class="pm-staff-actions">
+                    <summary>Enroll existing account</summary>
+                    <div class="pm-staff-body">
+                        <p>This account still uses its existing WordPress role. To manage individual application permissions, enroll it below. The account, email, password and user ID are retained, but its role and all previous role-based permissions are replaced. Existing manager and specialist workflows may no longer be available.</p>
+                        <form method="post" class="pera-stack" data-policy>
+                            <?php $hidden($person, $record); $fields([]); ?>
+                            <label><input type="checkbox" name="confirm" value="yes" required> Confirm the selected application permissions</label>
+                            <label><input type="checkbox" name="replace_legacy" value="yes" required> Replace the existing role and sign out all devices</label>
+                            <button class="pera-btn pera-btn--primary" name="staff_action" value="enroll">Enroll existing account</button>
+                        </form>
+                    </div>
+                </details>
+            <?php else : ?>
+                <div class="pm-staff-body"><p>Protected account or unsupported role. Its permissions cannot be changed here.</p></div>
             <?php endif; ?>
-            <form method="post">
-                <?php $hidden($person, $record); ?>
-                <p>Pausing removes these application grants. <?php if (!is_multisite() || is_super_admin()) echo 'All WordPress sessions for this user will end.'; ?> The account and records are retained. Single-site WordPress password sign-in is paused.</p>
-                <button class="pera-btn pera-btn--secondary" name="staff_action" value="pause">Pause access</button>
-            </form>
-        <?php endif; ?>
-    </details>
+        </article>
+        <?php continue; endif; ?>
+        <div class="pm-staff-body pm-staff-access">
+            <h4>Local saved application grants</h4>
+            <?php if ($access) : ?>
+                <ul class="pm-staff-grants">
+                    <?php foreach ($access as $label) : ?><li><?php echo esc_html($label); ?></li><?php endforeach; ?>
+                </ul>
+            <?php else : ?><p>No local grants saved.</p><?php endif; ?>
+            <?php if (!$active) : ?><p>Local grants are paused.</p><?php endif; ?>
+            <?php if ($identityOnly) : ?><p>Account sign-in also requires an approved central grant. These local grants do not establish effective Account access.</p><?php endif; ?>
+        </div>
+        <details class="pm-staff-actions">
+            <summary>Manage local account</summary>
+            <div class="pm-staff-body pera-stack">
+                <p><?php echo !empty($record['invited']) ? 'Last setup request ' . esc_html(wp_date('j M Y H:i', $record['invited'])) : 'No setup link sent from Manage'; ?></p>
+                <?php if (!empty($record['previous_role'])) : ?><p>Enrolled from <?php echo esc_html($record['previous_role']); ?></p><?php endif; ?>
+                <?php if (!is_multisite() || is_super_admin()) : ?>
+                    <form method="post" class="pera-row pm-filters">
+                        <?php $hidden($person, $record); ?>
+                        <label class="pera-field">Display name<input class="pera-input" name="person" required maxlength="250" value="<?php echo esc_attr($person->display_name); ?>"></label>
+                        <button class="pera-btn pera-btn--secondary" name="staff_action" value="profile">Save name</button>
+                    </form>
+                <?php endif; ?>
+                <?php if (!is_multisite() || is_super_admin()) : ?>
+                    <form method="post" class="pera-row pm-filters">
+                        <?php $hidden($person,$record); ?>
+                        <span>Sessions · <?php echo count(WP_Session_Tokens::get_instance($person->ID)->get_all()); ?></span>
+                        <button class="pera-btn pera-btn--secondary" name="staff_action" value="logout">Sign out all devices</button>
+                    </form>
+                <?php endif; ?>
+                <details><summary>Recent access changes</summary>
+                    <?php foreach (array_reverse($record['history'] ?? []) as $event) : ?>
+                        <p><?php echo esc_html(wp_date('j M Y H:i',$event['time']).' · '.$event['action'].' · Admin #'.$event['actor']);
+                        if ($event['added']) echo esc_html(' · Granted '.implode(', ',$event['added']));
+                        if ($event['removed']) echo esc_html(' · Removed '.implode(', ',$event['removed']));
+                        if (!empty($event['scope'])) echo esc_html(' · Buildings '.implode(', ',(array)$event['scope'])); ?></p>
+                    <?php endforeach; ?>
+                </details>
+                <form class="pera-stack" method="post" data-policy>
+                    <?php $hidden($person, $record); $fields($record); ?>
+                    <label><input type="checkbox" name="confirm" value="yes" required> Confirm employee permissions</label>
+                    <button class="pera-btn pera-btn--primary" name="staff_action" value="update"><?php echo $active ? 'Update access' : 'Resume access'; ?></button>
+                </form>
+                <?php if ($active) : ?>
+                    <?php if (!is_multisite() || is_super_admin()) : ?>
+                    <form class="pera-row pm-filters" method="post">
+                        <?php $hidden($person, $record); ?>
+                        <label><input type="checkbox" name="confirm" value="yes" required> Email a new password setup link to this account</label>
+                        <button class="pera-btn pera-btn--secondary" name="staff_action" value="invite">Send password setup / reset link</button>
+                    </form>
+                    <?php endif; ?>
+                    <form method="post">
+                        <?php $hidden($person, $record); ?>
+                        <p>Pausing removes these application grants. <?php if (!is_multisite() || is_super_admin()) echo 'All WordPress sessions for this user will end.'; ?> The account and records are retained. Single-site WordPress password sign-in is paused.</p>
+                        <button class="pera-btn pera-btn--secondary" name="staff_action" value="pause">Pause access</button>
+                    </form>
+                <?php endif; ?>
+            </div>
+        </details>
+    </article>
 <?php endforeach; ?>
+</div>
 <?php else : ?>
 <a href="<?php echo esc_url(self::url('users')); ?>">← Back to staff accounts</a>
 <h2 class="pera-heading">Add user</h2>
