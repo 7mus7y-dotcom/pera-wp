@@ -43,6 +43,14 @@ jobs:
           php wp-content/plugins/pera-portal/tests/geometry-generator.php
           node --check wp-content/plugins/pera-portal/assets/dist/inventory.js
           node --check wp-content/plugins/pera-portal/assets/dist/portal-viewer.js
+      - name: Test CRM relationship, roles and scoped search
+        run: |
+          find wp-content/plugins/peracrm -name '*.php' -print0 | xargs -0 -n1 php -l
+          php wp-content/plugins/peracrm/tests/party-relationship-test.php
+          php wp-content/plugins/peracrm/tests/header-search-authorization-behavior-test.php
+          php wp-content/plugins/peracrm/tests/rest-authorization-behavior-test.php
+          php wp-content/plugins/peracrm/tests/client-panels-test.php
+          php wp-content/plugins/peracrm/tests/property-instructions-render-test.php
       - name: Check staff access and account management
         run: |
           find wp-content/plugins/pera-core wp-content/plugins/pera-manage -name '*.php' -print0 | xargs -0 -n1 php -l

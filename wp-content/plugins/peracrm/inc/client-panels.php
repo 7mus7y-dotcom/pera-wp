@@ -16,6 +16,7 @@ function peracrm_client_panel_registry(): array
         'deals' => ['label' => __('Deals', 'peracrm'), 'optional' => true, 'stages' => ['offer_made', 'deal_closed']],
         'seller_properties' => ['label' => __('Properties for sale', 'peracrm'), 'optional' => true, 'type' => 'seller'],
         'landlord_properties' => ['label' => __('Properties for rent', 'peracrm'), 'optional' => true, 'type' => 'landlord'],
+        'sale_rental_properties' => ['label' => __('Properties for sale and rent', 'peracrm'), 'optional' => true, 'type' => 'sale_rental'],
         'enquiries' => ['label' => __('Client enquiries', 'peracrm'), 'optional' => true],
         'theme_portfolio' => ['label' => __('Theme portfolio', 'peracrm'), 'optional' => true],
     ];
@@ -23,9 +24,14 @@ function peracrm_client_panel_registry(): array
 
 function peracrm_client_panels_eligible(array $profile, array $party): array
 {
-    return array_filter(peracrm_client_panel_registry(), static function ($panel) use ($profile, $party) {
+    $types = !empty($profile['role_types']) && is_array($profile['role_types'])
+        ? $profile['role_types'] : [$profile['client_type'] ?? ''];
+    $sale = in_array('seller', $types, true);
+    $rental = in_array('landlord', $types, true);
+    $instruction_type = $sale && $rental ? 'sale_rental' : ($sale ? 'seller' : ($rental ? 'landlord' : ''));
+    return array_filter(peracrm_client_panel_registry(), static function ($panel) use ($instruction_type, $party) {
         return $panel['optional']
-            && (!isset($panel['type']) || $panel['type'] === ($profile['client_type'] ?? ''))
+            && (!isset($panel['type']) || $panel['type'] === $instruction_type)
             && (!isset($panel['stages']) || in_array($party['lead_pipeline_stage'] ?? '', $panel['stages'], true));
     });
 }
@@ -127,6 +133,10 @@ function peracrm_client_panels_fragments(string $markup): array
     foreach (['instructions', 'deals'] as $slot) {
         $node = $xpath->query('//*[@data-crm-panel-slot="' . $slot . '"]')->item(0);
         if ($node) { $fragments[$slot] = $dom->saveHTML($node); }
+    }
+    foreach (['sticky' => 'data-crm-sticky-meta', 'roles' => 'data-crm-summary-roles', 'status' => 'data-crm-summary-status', 'stage' => 'data-crm-summary-stage'] as $key => $attribute) {
+        $node = $xpath->query('//*[@' . $attribute . ']')->item(0);
+        if ($node) { $fragments[$key] = $dom->saveHTML($node); }
     }
     $node = $xpath->query('//*[@data-crm-manage-panels]')->item(0);
     if ($node) { $fragments['manage'] = $dom->saveHTML($node); }

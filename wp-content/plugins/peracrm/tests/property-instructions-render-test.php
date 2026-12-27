@@ -13,11 +13,11 @@ function get_userdata($id) { return (object) ['ID'=>$id,'display_name'=>'Advisor
 function peracrm_get_staff_users() { return [get_userdata(7)]; }
 function get_permalink($id) { return 'https://example.com/property/' . $id; }
 require dirname(__DIR__) . '/inc/client-panels.php';
-function render_instructions($type, $hidden_panels = []) {
+function render_instructions($type, $hidden_panels = [], $roles = null) {
     $instruction_post_url=home_url('/wp-admin/admin-post.php');
     $instruction_client_url=home_url('/crm/client/101/');
-    return peracrm_with_target_blog(static function () use ($type, $instruction_post_url, $instruction_client_url, $hidden_panels) {
-        $client_id=101; $client_type_value=$type;
+    return peracrm_with_target_blog(static function () use ($type, $instruction_post_url, $instruction_client_url, $hidden_panels, $roles) {
+        $client_id=101; $client_type_value=$type; $role_types=$roles;
         ob_start(); require dirname(__DIR__) . '/inc/views/partials/property-instructions.php'; return ob_get_clean();
     });
 }
@@ -41,6 +41,8 @@ expect(str_contains($hidden_sale, '+ Add property') && str_contains($hidden_sale
 $landlord=render_instructions('landlord', ['seller_properties']);
 expect(str_contains($landlord, 'data-crm-optional-panel="landlord_properties"') && !str_contains($landlord, 'data-crm-optional-panel="landlord_properties" hidden'), 'sale preference does not hide rent panel');
 expect(str_contains($landlord,'Properties for rent') && str_contains($landlord,'Tenant name / contact reference'),'landlord panel and operational fields');
+$mixed=render_instructions('landlord', [], ['seller','landlord']);
+expect(str_contains($mixed,'Properties for sale and rent') && str_contains($mixed,'+ Add sale property') && str_contains($mixed,'+ Add rental property'),'both roles have both creation forms');
 $history=render_instructions('investor', ['seller_properties', 'landlord_properties']);
 expect(!str_contains($history, 'data-crm-optional-panel') && !str_contains($history, 'data-crm-panel-hide'), 'historical recovery is never dismissible');
 expect(str_contains($history,'Property instruction history') && str_contains($history,'Historical / other instruction type'),'history accessible for changed client type');

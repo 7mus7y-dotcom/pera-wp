@@ -154,6 +154,7 @@ peracrm_frontend_render_shell_header();
 
                       <?php if ( '' !== $client_type_label || '' !== $client_stage_label ) : ?>
                         <div class="crm-pipeline-item__stage-context" aria-label="<?php echo esc_attr__( 'Client type and pipeline stage', 'peracrm' ); ?>">
+                          <span class="crm-chip crm-chip--selected"><?php echo esc_html( 'client' === ( $item['derived_type'] ?? 'lead' ) ? __( 'Client', 'peracrm' ) : __( 'Lead', 'peracrm' ) ); ?></span>
                           <?php if ( '' !== $client_type_label ) : ?><span class="crm-chip crm-chip--neutral"><?php echo esc_html( $client_type_label ); ?></span><?php endif; ?>
                           <?php if ( '' !== $client_stage_label ) : ?><span class="crm-chip crm-chip--status"><?php echo esc_html( $client_stage_label ); ?></span><?php endif; ?>
                         </div>

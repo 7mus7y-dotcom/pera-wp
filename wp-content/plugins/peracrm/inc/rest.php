@@ -107,11 +107,12 @@ function peracrm_rest_get_client_ids_by_type($type, $per_page, $offset, array $s
         $posts_table = $wpdb->posts;
         $deals_table = peracrm_table('peracrm_deals');
 
-        $completed_subquery = "SELECT party_id, COUNT(*) AS completed_count FROM {$deals_table} WHERE stage = 'completed' GROUP BY party_id";
+        $completed_subquery = peracrm_deals_table_exists()
+            ? "SELECT party_id, COUNT(*) AS completed_count FROM {$deals_table} WHERE stage = 'completed' GROUP BY party_id"
+            : "SELECT NULL AS party_id, 0 AS completed_count WHERE 1=0";
 
-        $condition = $type === 'clients'
-            ? 'COALESCE(d.completed_count, 0) > 0'
-            : 'COALESCE(d.completed_count, 0) = 0';
+        $relationship = peracrm_party_relationship_sql('p.ID');
+        $condition = $relationship . ($type === 'clients' ? " = 'client'" : " = 'lead'");
 
         if ($scope['type'] === 'empty') {
             return [0, []];
@@ -171,6 +172,10 @@ function peracrm_rest_get_leads(WP_REST_Request $request)
         $items[] = [
             'id' => $party_id,
             'name' => (string) $post->post_title,
+            'status' => 'lead',
+            'relationship' => 'lead',
+            'primary_type' => peracrm_party_primary_type($party_id),
+            'role_types' => peracrm_party_role_types($party_id),
             'lead_stage' => (string) ($party['lead_pipeline_stage'] ?? 'new_enquiry'),
             'engagement_state' => (string) ($party['engagement_state'] ?? 'engaged'),
             'disposition' => (string) ($party['disposition'] ?? 'none'),
@@ -209,6 +214,9 @@ function peracrm_rest_get_clients(WP_REST_Request $request)
             'id' => $party_id,
             'name' => (string) $post->post_title,
             'status' => 'client',
+            'relationship' => 'client',
+            'primary_type' => peracrm_party_primary_type($party_id),
+            'role_types' => peracrm_party_role_types($party_id),
             'completed_deal_count' => $completed_count,
         ];
     }

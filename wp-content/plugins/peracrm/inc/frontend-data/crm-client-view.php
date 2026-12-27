@@ -131,7 +131,10 @@ if ( ! function_exists( 'pera_crm_client_view_notice_message' ) ) {
 			'property_unlinked'    => array( 'success', __( 'Property unlinked.', 'peracrm' ) ),
 			'property_link_failed' => array( 'warning', __( 'Unable to link property.', 'peracrm' ) ),
 			'converted_to_client'  => array( 'success', __( 'Lead converted to client.', 'peracrm' ) ),
-			'convert_failed'       => array( 'warning', __( 'Unable to convert this lead.', 'peracrm' ) ),
+			'converted_to_lead'    => array( 'success', __( 'Client converted to lead.', 'peracrm' ) ),
+            'convert_failed'       => array( 'warning', __( 'Unable to change the relationship.', 'peracrm' ) ),
+            'roles_saved'          => array( 'success', __( 'Business roles saved.', 'peracrm' ) ),
+            'roles_failed'         => array( 'warning', __( 'Unable to save business roles.', 'peracrm' ) ),
 			'client_deleted'       => array( 'success', __( 'Client deleted.', 'peracrm' ) ),
 			'client_delete_failed' => array( 'warning', __( 'Unable to delete this client.', 'peracrm' ) ),
 		);

@@ -470,6 +470,11 @@ function peracrm_timeline_normalize_activity(array $event, array $user_map)
                 }
             }
 
+            if ($event_type === 'relationship_changed') {
+                $title = __('Relationship changed', 'peracrm');
+                $detail = sprintf('%s → %s', ucfirst((string) ($payload['from'] ?? '')), ucfirst((string) ($payload['to'] ?? '')));
+            }
+
             if ($event_type === 'source_changed') {
                 $from_label = isset($payload['from_label']) ? trim((string) $payload['from_label']) : '';
                 $to_label = isset($payload['to_label']) ? trim((string) $payload['to_label']) : '';

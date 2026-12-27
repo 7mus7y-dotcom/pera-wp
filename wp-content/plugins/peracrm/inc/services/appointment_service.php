@@ -205,10 +205,8 @@ function peracrm_appointment_save(array $input)
                 if (array_key_exists('client_type', $input)) {
                     $type=$input['client_type']; $options=peracrm_client_type_options();
                     if (!is_string($type) || ($type!=='' && !isset($options[$type]))) { return new WP_Error('stage','Invalid client type.'); }
-                    $previous=get_post_meta($client,'_peracrm_client_type',true);
-                    if ($previous!==$type) {
-                        $changed=$type==='' ? delete_post_meta($client,'_peracrm_client_type') : update_post_meta($client,'_peracrm_client_type',$type);
-                        if (!$changed) { throw new RuntimeException('Unable to save client type.'); }
+                    if (!peracrm_party_set_primary_type($client, $type)) {
+                        throw new RuntimeException('Unable to save client type.');
                     }
                 }
                 $GLOBALS['peracrm_appointment_stage_client']=$client;

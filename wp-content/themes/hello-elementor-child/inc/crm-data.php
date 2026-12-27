@@ -485,8 +485,8 @@ if ( ! function_exists( 'pera_crm_get_recent_leads' ) ) {
 		}
 
 		$ids = array_values( array_map( 'intval', (array) get_posts( $args ) ) );
-		$client_ids = function_exists( 'peracrm_party_batch_get_closed_won_client_ids' )
-			? array_map( 'intval', peracrm_party_batch_get_closed_won_client_ids( $ids ) )
+		$client_ids = function_exists( 'peracrm_party_batch_get_client_ids' )
+			? array_map( 'intval', peracrm_party_batch_get_client_ids( $ids ) )
 			: array();
 		$client_lookup = array_flip( $client_ids );
 
@@ -1052,8 +1052,8 @@ if ( ! function_exists( 'pera_crm_get_leads_view_data' ) ) {
 			);
 		}
 
-		$client_ids = function_exists( 'peracrm_party_batch_get_closed_won_client_ids' )
-			? array_map( 'intval', peracrm_party_batch_get_closed_won_client_ids( $post_ids ) )
+		$client_ids = function_exists( 'peracrm_party_batch_get_client_ids' )
+			? array_map( 'intval', peracrm_party_batch_get_client_ids( $post_ids ) )
 			: array();
 		$client_lookup = array_flip( $client_ids );
 		$base_ids = array_values(

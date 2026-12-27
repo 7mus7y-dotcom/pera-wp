@@ -275,6 +275,7 @@ function peracrm_deals_create(array $data)
     }
 
     $result = peracrm_with_target_blog(static function () use ($wpdb, $party_id, $title, $stage, $closed_reason, $data, $now, $closed_at, $commission, $owner_user_id) {
+        if ($stage === 'completed' && !peracrm_party_pin_relationship($party_id)) { return 0; }
         $table = peracrm_table('peracrm_deals');
         $inserted = $wpdb->insert(
             $table,
@@ -366,7 +367,9 @@ function peracrm_deals_update($deal_id, array $data)
         $owner_user_id = (int) ($deal['owner_user_id'] ?? 0);
     }
 
-    $updated = peracrm_with_target_blog(static function () use ($wpdb, $deal_id, $title, $stage, $closed_reason, $data, $closed_at, $now, $commission, $owner_user_id) {
+    $updated = peracrm_with_target_blog(static function () use ($wpdb, $deal_id, $deal, $title, $stage, $closed_reason, $data, $closed_at, $now, $commission, $owner_user_id) {
+        if (($stage === 'completed') !== ($deal['stage'] === 'completed')
+            && !peracrm_party_pin_relationship((int) $deal['party_id'])) { return false; }
         $table = peracrm_table('peracrm_deals');
         return $wpdb->update(
             $table,
@@ -432,6 +435,8 @@ function peracrm_deals_delete($deal_id)
 
     return (bool) peracrm_with_target_blog(static function () use ($wpdb, $deal_id) {
         $table = peracrm_table('peracrm_deals');
+        $deal = peracrm_deals_get($deal_id);
+        if (!$deal || ($deal['stage'] === 'completed' && !peracrm_party_pin_relationship((int) $deal['party_id']))) { return false; }
         $deleted = $wpdb->delete($table, ['id' => $deal_id], ['%d']);
 
         return $deleted !== false && $deleted > 0;
@@ -703,12 +708,7 @@ function peracrm_party_completed_deal_count($party_id)
 
 function peracrm_party_is_client($party_id)
 {
-    $party_id = (int) $party_id;
-    if ($party_id <= 0 || !peracrm_deals_table_exists()) {
-        return false;
-    }
-
-    return peracrm_party_completed_deal_count($party_id) > 0;
+    return peracrm_party_get_derived_type((int) $party_id) === 'client';
 }
 
 function peracrm_deals_count_by_stage()

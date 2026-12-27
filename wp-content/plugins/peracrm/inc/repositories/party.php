@@ -77,11 +77,10 @@ function peracrm_agent_partnership_stage_get($client_id, $lead_stage)
 
 function peracrm_party_save_status_form($client_id, array $input)
 {
-    $client_type = array_key_exists('peracrm_client_type', $input)
-        ? sanitize_key($input['peracrm_client_type'])
-        : null;
-    if ($client_type !== null && !isset(peracrm_client_type_options()[$client_type])) {
-        $client_type = '';
+    $client_type = $input['peracrm_client_type'] ?? null;
+    if ($client_type !== null && (!is_string($client_type)
+        || ($client_type !== '' && !isset(peracrm_client_type_options()[$client_type])))) {
+        return false;
     }
 
     $current_type = get_post_meta($client_id, '_peracrm_client_type', true)
@@ -110,10 +109,8 @@ function peracrm_party_save_status_form($client_id, array $input)
         && !update_post_meta($client_id, '_peracrm_partnership_stage', $partnership_stage)) {
         return false;
     }
-    if ($client_type === '') {
-        delete_post_meta($client_id, '_peracrm_client_type');
-    } elseif ($client_type !== null) {
-        update_post_meta($client_id, '_peracrm_client_type', $client_type);
+    if ($client_type !== null && !peracrm_party_set_primary_type((int) $client_id, $client_type)) {
+        return false;
     }
 
     return true;

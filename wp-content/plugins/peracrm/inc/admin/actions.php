@@ -237,11 +237,7 @@ function peracrm_pipeline_build_base_meta_query($client_type, $advisor_id)
     ];
 
     if ($client_type !== 'all') {
-        $meta_query[] = [
-            'key' => '_peracrm_client_type',
-            'value' => $client_type,
-            'compare' => '=',
-        ];
+        $meta_query[] = peracrm_party_type_meta_query($client_type);
     }
 
     $advisor_id = (int) $advisor_id;
@@ -2425,19 +2421,9 @@ function peracrm_admin_client_list_clauses($clauses, $query)
         }
     }
 
-    if ($context['derived_type'] !== '' && function_exists('peracrm_deals_table_exists') && peracrm_deals_table_exists()) {
-        $deals_table = peracrm_table('peracrm_deals');
-        $client_sub = "(SELECT DISTINCT party_id FROM {$deals_table} WHERE stage = 'completed') AS peracrm_client_parties";
-        if (false === strpos($clauses['join'], 'peracrm_client_parties')) {
-            $clauses['join'] .= " LEFT JOIN {$client_sub} ON {$wpdb->posts}.ID = peracrm_client_parties.party_id";
-        }
-
-        if ($context['derived_type'] === 'client') {
-            $clauses['where'] .= ' AND peracrm_client_parties.party_id IS NOT NULL';
-        }
-        if ($context['derived_type'] === 'lead') {
-            $clauses['where'] .= ' AND peracrm_client_parties.party_id IS NULL';
-        }
+    if (in_array($context['derived_type'], ['lead', 'client'], true)) {
+        $relationship = peracrm_party_relationship_sql("{$wpdb->posts}.ID");
+        $clauses['where'] .= $wpdb->prepare(" AND {$relationship} = %s", $context['derived_type']);
     }
 
     if ('last_activity' === $context['orderby'] && $context['has_activity_table']) {
@@ -2565,7 +2551,7 @@ function peracrm_admin_render_client_columns($column, $post_id)
         }
 
         $party_status_cache = function_exists('peracrm_party_get_status_by_ids') ? peracrm_party_get_status_by_ids($ids) : [];
-        $client_ids_cache = function_exists('peracrm_party_batch_get_closed_won_client_ids') ? array_flip(peracrm_party_batch_get_closed_won_client_ids($ids)) : [];
+        $client_ids_cache = function_exists('peracrm_party_batch_get_client_ids') ? array_flip(peracrm_party_batch_get_client_ids($ids)) : [];
     }
 
     if ('peracrm_type' === $column) {
@@ -2708,6 +2694,7 @@ function peracrm_admin_activity_label($event_type)
         'enquiry' => 'Submitted enquiry',
         'registration' => 'Website registration',
         'source_changed' => 'Source changed',
+        'relationship_changed' => 'Relationship changed',
     ];
 
     if (isset($labels[$event_type])) {
@@ -2967,31 +2954,60 @@ function peracrm_handle_convert_to_client()
     }
 
     check_admin_referer('peracrm_convert_to_client', 'peracrm_convert_to_client_nonce');
-
-    $client_id = isset($_POST['peracrm_client_id']) ? (int) $_POST['peracrm_client_id'] : 0;
-    if ($client_id <= 0 || !current_user_can('edit_post', $client_id)) {
-        wp_die('Invalid client.', 400);
+    $client_id = absint($_POST['peracrm_client_id'] ?? 0);
+    $value = isset($_POST['relationship']) ? wp_unslash($_POST['relationship']) : 'client';
+    if ($client_id <= 0 || !is_string($value) || !in_array($value, ['lead', 'client'], true)) {
+        wp_die('Invalid relationship.', 400);
+    }
+    $actor = peracrm_get_actor_user_id();
+    if (!peracrm_user_can_access_client($actor, $client_id)) {
+        wp_die('Unauthorized', 403);
     }
 
-    $frontend_fallback = function_exists('pera_crm_get_client_view_url')
-        ? pera_crm_get_client_view_url($client_id)
-        : home_url('/crm/client/' . $client_id . '/');
-    $redirect = peracrm_admin_preferred_redirect_url($frontend_fallback, true);
+    $fallback = home_url('/crm/client/' . $client_id . '/');
+    $redirect = peracrm_admin_preferred_redirect_url($fallback, true);
+    $saved = peracrm_party_set_relationship($client_id, $value, $actor);
+    $notice = $saved ? ($value === 'client' ? 'converted_to_client' : 'converted_to_lead') : 'convert_failed';
+    wp_safe_redirect(add_query_arg('peracrm_notice', $notice, $redirect));
+    exit;
+}
 
-    if (!function_exists('peracrm_deals_create')) {
-        wp_safe_redirect(add_query_arg('peracrm_notice', 'convert_failed', $redirect));
-        exit;
+function peracrm_handle_save_party_roles()
+{
+    if (!is_user_logged_in() || !peracrm_admin_user_can_manage()) {
+        wp_die('Unauthorized', 403);
+    }
+    $client_id = absint($_POST['peracrm_client_id'] ?? 0);
+    check_admin_referer('peracrm_save_party_roles_' . $client_id);
+    $actor = peracrm_get_actor_user_id();
+    if (!peracrm_user_can_access_client($actor, $client_id)
+        || (!user_can($actor, 'edit_crm_clients') && !user_can($actor, 'manage_options'))) {
+        wp_die('Unauthorized', 403);
+    }
+    $roles = isset($_POST['roles']) ? wp_unslash($_POST['roles']) : [];
+    $buyer_type = isset($_POST['buyer_type']) ? wp_unslash($_POST['buyer_type']) : 'buyer';
+    if (!is_array($roles) || count($roles) > 4 || count(array_filter($roles, 'is_string')) !== count($roles)
+        || array_diff($roles, ['buyer', 'seller', 'landlord', 'agent'])
+        || !is_string($buyer_type) || !in_array($buyer_type, ['buyer', 'citizenship', 'investor', 'lifestyle'], true)) {
+        wp_die('Invalid roles.', 400);
     }
 
-    $created = peracrm_deals_create([
-        'party_id' => $client_id,
-        'title' => __('Converted to client', 'peracrm'),
-        'stage' => 'completed',
-        'owner_user_id' => function_exists('peracrm_get_default_assignee_user_id') ? peracrm_get_default_assignee_user_id(get_current_user_id()) : get_current_user_id(),
-        'currency' => 'USD',
-    ]);
-
-    wp_safe_redirect(add_query_arg('peracrm_notice', $created ? 'converted_to_client' : 'convert_failed', $redirect));
+    $saved = peracrm_with_target_blog(static function () use ($client_id, $roles, $buyer_type) {
+        $types = array_map(static function ($role) use ($buyer_type) {
+            return $role === 'buyer' ? $buyer_type : $role;
+        }, $roles);
+        // The current primary always remains a role; another role can be made
+        // primary in the status form without resetting historical information.
+        $primary = peracrm_party_primary_type($client_id);
+        $types = peracrm_party_normalize_role_types($types, $primary);
+        if ($primary === '') {
+            $types = $types ?: ['buyer'];
+            if (!peracrm_party_set_primary_type($client_id, $types[0])) { return false; }
+        }
+        return peracrm_party_store_role_types($client_id, $types);
+    });
+    $redirect = peracrm_admin_preferred_redirect_url(home_url('/crm/client/' . $client_id . '/'), true);
+    wp_safe_redirect(add_query_arg('peracrm_notice', $saved ? 'roles_saved' : 'roles_failed', $redirect));
     exit;
 }
 
@@ -3347,7 +3363,7 @@ function peracrm_render_dashboard_widget()
 {
     $party_stage_counts = peracrm_parties_count_by_stage(true);
     $deal_stage_counts = peracrm_deals_count_by_stage();
-    $client_count = peracrm_count_distinct_clients_from_deals();
+    $client_count = peracrm_party_count_clients();
 
     echo '<p><strong>Lead pipeline stages (non-junk):</strong></p><ul>';
     foreach ($party_stage_counts as $stage => $count) {
@@ -3361,7 +3377,7 @@ function peracrm_render_dashboard_widget()
     }
     echo '</ul>';
 
-    echo '<p><strong>Derived clients:</strong> ' . esc_html((string) $client_count) . '</p>';
+    echo '<p><strong>Clients:</strong> ' . esc_html((string) $client_count) . '</p>';
 }
 
 

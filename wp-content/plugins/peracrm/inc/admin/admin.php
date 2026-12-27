@@ -27,6 +27,7 @@ add_action('admin_post_peracrm_unlink_user', 'peracrm_handle_unlink_user');
 add_action('admin_post_peracrm_save_client_profile', 'peracrm_handle_save_client_profile');
 add_action('admin_post_peracrm_save_party_status', 'peracrm_handle_save_party_status');
 add_action('admin_post_peracrm_convert_to_client', 'peracrm_handle_convert_to_client');
+add_action('admin_post_peracrm_save_party_roles', 'peracrm_handle_save_party_roles');
 add_action('admin_post_peracrm_create_deal', 'peracrm_handle_create_deal');
 add_action('admin_post_peracrm_update_deal', 'peracrm_handle_update_deal');
 add_action('admin_post_peracrm_delete_deal', 'peracrm_handle_delete_deal');

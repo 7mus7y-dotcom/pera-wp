@@ -1064,7 +1064,7 @@ function peracrm_render_crm_status_metabox($post)
     }
     $is_client = function_exists('peracrm_party_is_client') ? peracrm_party_is_client($post->ID) : false;
 
-    echo '<p><strong>Derived type:</strong> ' . ($is_client ? '<span class="dashicons-before dashicons-yes-alt">Client</span>' : 'Lead') . '</p>';
+    echo '<p><strong>Relationship:</strong> ' . ($is_client ? '<span class="dashicons-before dashicons-yes-alt">Client</span>' : 'Lead') . '</p>';
 
     wp_nonce_field('peracrm_save_party_status', 'peracrm_save_party_status_nonce');
 

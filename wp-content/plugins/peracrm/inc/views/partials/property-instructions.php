@@ -3,9 +3,14 @@
 if (!defined('ABSPATH')) { exit; }
 if (!peracrm_instruction_can_access($client_id)) { return; }
 $rows = peracrm_instructions_list($client_id);
-$type = $client_type_value === 'seller' ? 'sale' : ($client_type_value === 'landlord' ? 'rental' : '');
-if ($type === '' && !$rows) { return; }
-$instruction_panel_key = $type === 'sale' ? 'seller_properties' : ($type === 'rental' ? 'landlord_properties' : '');
+$instruction_roles = isset($role_types) && is_array($role_types) ? $role_types : [$client_type_value];
+$instruction_types = [];
+if (in_array('seller', $instruction_roles, true)) { $instruction_types[] = 'sale'; }
+if (in_array('landlord', $instruction_roles, true)) { $instruction_types[] = 'rental'; }
+if (!$instruction_types && !$rows) { return; }
+$type = count($instruction_types) === 2 ? 'both' : ($instruction_types[0] ?? '');
+$instruction_panel_key = $type === 'both' ? 'sale_rental_properties'
+    : ($type === 'sale' ? 'seller_properties' : ($type === 'rental' ? 'landlord_properties' : ''));
 $catalog = peracrm_instruction_fields();
 $assets = [];
 foreach ($rows as $row) { $assets[(int) $row['property_id']] = $row; }
@@ -90,13 +95,13 @@ $render_form = static function ($row, $form_type) use ($client_id, $catalog, $as
 ?>
 <article id="crm-property-instructions" class="crm-panel-surface crm-section"<?php peracrm_client_panel_attributes($instruction_panel_key, $hidden_panels ?? []); ?>>
   <header class="crm-section__header"><div>
-    <h3 class="crm-section__title"><?php echo esc_html($type === 'sale' ? __('Properties for sale', 'peracrm') : ($type === 'rental' ? __('Properties for rent', 'peracrm') : __('Property instruction history', 'peracrm'))); ?></h3>
+    <h3 class="crm-section__title"><?php echo esc_html($type === 'both' ? __('Properties for sale and rent', 'peracrm') : ($type === 'sale' ? __('Properties for sale', 'peracrm') : ($type === 'rental' ? __('Properties for rent', 'peracrm') : __('Property instruction history', 'peracrm')))); ?></h3>
     <p class="crm-section__description"><?php esc_html_e('Private property instructions. Saving does not create or publish a website listing. Historical instructions remain available after client-type changes.', 'peracrm'); ?></p>
   </div><?php peracrm_client_panel_dismiss($instruction_panel_key); ?></header>
   <div class="crm-section__body">
-    <?php if ($type !== '') : ?>
-      <details class="crm-instruction-editor"><summary class="btn btn--solid"><?php esc_html_e('+ Add property', 'peracrm'); ?></summary><?php $render_form([], $type); ?></details>
-    <?php endif; ?>
+    <?php foreach ($instruction_types as $form_type) : ?>
+      <details class="crm-instruction-editor"><summary class="btn btn--solid"><?php echo esc_html($type !== 'both' ? __('+ Add property', 'peracrm') : ($form_type === 'sale' ? __('+ Add sale property', 'peracrm') : __('+ Add rental property', 'peracrm'))); ?></summary><?php $render_form([], $form_type); ?></details>
+    <?php endforeach; ?>
     <?php foreach ($rows as $row) :
         $property = peracrm_json_decode($row['property_details']);
         $details = peracrm_json_decode($row['details']);

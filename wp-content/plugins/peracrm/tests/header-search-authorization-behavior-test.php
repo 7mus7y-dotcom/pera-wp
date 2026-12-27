@@ -18,6 +18,11 @@ class Header_Search_Test_WPDB {
         $this->last_query = $sql;
         // Model scope enforcement, canonical database ordering and SQL LIMIT.
         $ids = strpos($sql, 'p.ID IN (101,102,103)') !== false ? [101, 102, 103] : [101, 102, 103, 106];
+        if (preg_match('/AND p.ID = ([0-9]+)/', $sql, $exact)) {
+            $ids = in_array((int) $exact[1], $ids, true) ? [(int) $exact[1]] : [];
+        } elseif (preg_match('/WHEN p.ID = ([0-9]+) THEN -1/', $sql, $exact) && in_array((int) $exact[1], $ids, true)) {
+            $ids = array_values(array_unique(array_merge([(int) $exact[1]], $ids)));
+        }
         if (preg_match('/LIMIT ([0-9]+)/', $sql, $matches)) {
             $ids = array_slice($ids, 0, (int) $matches[1]);
         }
@@ -70,4 +75,7 @@ search_expect(true, strpos($GLOBALS['wpdb']->last_query, "'_peracrm_phone'") !==
 search_expect([], peracrm_header_search_matching_ids(' '), 'blank terms cannot produce an unbounded result set');
 search_expect([], peracrm_header_search_matching_ids('x'), 'terms shorter than the live-search minimum do not query records');
 
+search_expect([102], peracrm_header_search_matching_ids('#102'), 'exact ID finds an assigned record');
+search_expect([], peracrm_header_search_matching_ids('#106'), 'exact ID cannot expose another advisor record');
+search_expect(102, peracrm_header_search_matching_ids('102', 1)[0], 'numeric ID takes priority over partial phone/name hits');
 echo "PeraCRM header search authorization behavior tests passed\n";
