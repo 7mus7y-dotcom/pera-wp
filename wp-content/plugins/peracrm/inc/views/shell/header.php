@@ -70,6 +70,7 @@ $header_search_term = isset($_GET['crm_client_search'])
         placeholder="<?php esc_attr_e('Search CRM clients and notes', 'peracrm'); ?>"
         autocomplete="off"
         data-peracrm-header-search-input
+        data-crm-dock-placeholder="<?php esc_attr_e('Search CRM', 'peracrm'); ?>"
         aria-controls="peracrm-header-search-results"
         aria-expanded="false"
       >

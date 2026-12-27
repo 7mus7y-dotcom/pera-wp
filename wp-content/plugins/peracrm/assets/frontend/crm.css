@@ -4919,62 +4919,79 @@ body.crm-route #site-header.peracrm-shell-header.is-scrolled .peracrm-header-act
   margin-bottom: 16px;
 }
 
-.crm-page--client-view .crm-client-sticky-name {
-  transition: opacity 160ms ease, transform 160ms ease;
-}
-
-.crm-page--client-view .crm-client-sticky-name.is-hidden {
-  opacity: 0;
-  transform: translateY(-6px);
+/* The anchor stays in the record flow but reserves no empty space while
+   the original name is visible. Its compact card never intercepts input. */
+.crm-page--client-view .crm-client-sticky-anchor {
+  position: sticky;
+  top: calc(var(--crm-shell-sticky-offset) + 4px);
+  z-index: 110;
+  height: 0;
   pointer-events: none;
 }
 
 .crm-page--client-view .crm-client-sticky-name {
-  position: sticky;
-  top: var(--crm-shell-sticky-offset);
-  z-index: 110;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   box-sizing: border-box;
   width: fit-content;
-  max-width: 100%;
+  max-width: min(100%, 480px);
   min-width: 0;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 10px;
-  margin-bottom: 10px;
-  padding: 8px 14px;
+  gap: 2px;
+  padding: 8px 12px;
   border: 1px solid var(--border);
-  border-radius: var(--pera-ui-button-radius);
+  border-radius: 10px;
   background: var(--pera-ui-shell);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--pera-ui-black) 14%, transparent);
+  color: var(--text);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--pera-ui-black) 14%, transparent);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.crm-page--client-view .crm-client-sticky-name.is-hidden {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.crm-page--client-view .crm-client-sticky-name__identity {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 12px;
 }
 
 .crm-page--client-view .crm-client-sticky-name__title {
-  margin: 0;
-  font-size: 0.98rem;
-  font-weight: 600;
-  line-height: 1.25;
   flex: 1 1 auto;
   min-width: 0;
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.25;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.crm-page--client-view .crm-client-sticky-name__meta {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+.crm-page--client-view .crm-client-sticky-name__id {
+  flex: 0 0 auto;
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
-.crm-page--client-view .crm-client-sticky-name__meta .crm-chip {
+.crm-page--client-view .crm-client-sticky-name__meta {
   min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  color: var(--text-soft);
+  font-size: 0.79rem;
+  line-height: 1.3;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-page--client-view .crm-client-sticky-name { transition: none; }
 }
 
 @media (max-width: 767px) {
@@ -5033,23 +5050,11 @@ body.crm-route #site-header.peracrm-shell-header.is-scrolled .peracrm-header-act
   }
 
   .crm-page--client-view .crm-client-sticky-name {
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 100%;
-    flex-direction: column;
-    align-items: stretch;
-    margin-bottom: 6px;
     padding: 6px 10px;
-    gap: 5px;
   }
 
   .crm-page--client-view .crm-client-sticky-name__title {
-    flex: 0 1 auto;
     font-size: 0.92rem;
-  }
-
-  .crm-page--client-view .crm-client-sticky-name__meta {
-    gap: 4px 6px;
   }
 
   .crm-page--client-view .crm-client-summary {
@@ -7281,9 +7286,7 @@ body.crm-route .crm-page--client-view .peracrm-linked-property-unlink-btn:hover 
   }
 
 :where([data-pera-resolved="dark"]) .crm-page--client-view .crm-client-sticky-name__meta {
-    background: color-mix(in srgb, var(--pera-ui-link) 22%, transparent);
-    border-color: color-mix(in srgb, var(--pera-ui-link) 40%, transparent);
-    color: var(--pera-ui-link);
+    color: var(--text-soft);
   }
 
 :where([data-pera-resolved="dark"]) .crm-page--client-view .crm-linked-workspace__portfolio-meta,
@@ -7971,7 +7974,7 @@ body.crm-route .crm-page--client-view .peracrm-linked-property-unlink-btn:hover 
 }
 
 
-body.crm-route #site-header.peracrm-shell-header .peracrm-header-search {
+body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search {
   position: relative;
   flex: 1 1 300px;
   max-width: 380px;
@@ -7980,18 +7983,18 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-header-search {
   z-index: 2;
 }
 
-body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__input {
+body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__input {
   min-height: 42px;
   padding: 0.6rem 0.9rem;
   border-radius: var(--pera-ui-button-radius);
   background: var(--surface);
 }
 
-body.crm-route #site-header.peracrm-shell-header .peracrm-header-search[aria-busy="true"] .peracrm-header-search__input {
+body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search[aria-busy="true"] .peracrm-header-search__input {
   cursor: progress;
 }
 
-body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__results {
+body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__results {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
@@ -8005,7 +8008,7 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__results
   box-shadow: 0 18px 40px color-mix(in srgb, var(--pera-ui-black) 16%, transparent);
 }
 
-body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__list {
+body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__list {
   max-height: min(360px, calc(100vh - 150px));
   max-height: min(360px, calc(100dvh - 150px));
   overflow-y: auto;
@@ -8013,15 +8016,15 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__list {
   -webkit-overflow-scrolling: touch;
 }
 
-body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result,
-body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__status {
+body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__result,
+body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__status {
   width: 100%;
   padding: 11px 13px;
   color: var(--text);
   text-align: left;
 }
 
-body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result {
+body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__result {
   display: grid;
   gap: 5px;
   border: 0;
@@ -8031,21 +8034,21 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result 
   cursor: pointer;
 }
 
-body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result:hover,
-body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result:focus-visible,
-body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result.is-active {
+body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__result:hover,
+body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__result:focus-visible,
+body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__result.is-active {
   outline: 0;
   background: var(--surface-soft);
 }
 
-body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result-title {
+body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__result-title {
   overflow: hidden;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result-note {
+body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__result-note {
   overflow: hidden;
   color: var(--text);
   font-size: 0.82rem;
@@ -8053,7 +8056,7 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result-
   white-space: normal;
 }
 
-body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result-meta {
+body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__result-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 5px 8px;
@@ -8061,12 +8064,12 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result-
   font-size: 0.78rem;
 }
 
-body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result-chip {
+body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__result-chip {
   color: var(--pera-ui-link);
   font-weight: 700;
 }
 
-body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__status {
+body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__status {
   color: var(--muted, var(--pera-ui-link));
 }
 
@@ -8510,30 +8513,30 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__status 
 
 
 /* CRM-wide dark-mode search, plus client-only quick actions. */
-:where([data-pera-resolved="dark"]) body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__input {
+:where([data-pera-resolved="dark"]) body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__input {
     background: var(--crm-surface, var(--pera-ui-shell));
     border-color: var(--crm-border, color-mix(in srgb, var(--pera-ui-paper) 24%, transparent));
     color: var(--crm-text, var(--pera-ui-ink));
     caret-color: currentColor;
   }
-:where([data-pera-resolved="dark"]) body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__input::placeholder {
+:where([data-pera-resolved="dark"]) body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__input::placeholder {
     color: var(--crm-text-muted, var(--pera-ui-link));
     opacity: 1;
   }
-:where([data-pera-resolved="dark"]) body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__results {
+:where([data-pera-resolved="dark"]) body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__results {
     background: var(--crm-surface, var(--pera-ui-shell));
     border-color: var(--crm-border, color-mix(in srgb, var(--pera-ui-paper) 24%, transparent));
   }
-:where([data-pera-resolved="dark"]) body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result,
-  :where([data-pera-resolved="dark"]) body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__status {
+:where([data-pera-resolved="dark"]) body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__result,
+  :where([data-pera-resolved="dark"]) body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__status {
     color: var(--crm-text, var(--pera-ui-ink));
   }
-:where([data-pera-resolved="dark"]) body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result-meta {
+:where([data-pera-resolved="dark"]) body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__result-meta {
     color: var(--crm-text-muted, var(--pera-ui-link));
   }
-:where([data-pera-resolved="dark"]) body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result:hover,
-  :where([data-pera-resolved="dark"]) body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result:focus-visible,
-  :where([data-pera-resolved="dark"]) body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__result.is-active {
+:where([data-pera-resolved="dark"]) body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__result:hover,
+  :where([data-pera-resolved="dark"]) body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__result:focus-visible,
+  :where([data-pera-resolved="dark"]) body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock) .peracrm-header-search__result.is-active {
     background: var(--crm-surface-subtle, var(--pera-ui-shell));
   }
 :where([data-pera-resolved="dark"]) .crm-page--client-view .crm-summary-header__actions-panel {
@@ -8541,40 +8544,160 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-header-search__status 
     border-color: var(--crm-border, color-mix(in srgb, var(--pera-ui-paper) 18%, transparent));
   }
 
-/* Shared tablet/mobile CRM search: dock beside the floating CRM shortcut. */
+/* One root-level floating layer: no child can independently cover another.
+   Keep it above the shell header (1000), below the navigation drawer (1200)
+   and outside header/ghost stacking contexts. Native dialogs use the top layer. */
+body.crm-route .crm-floating-dock {
+  --crm-dock-control-size: 54px;
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right), calc((100vw - var(--crm-shell-max-width)) / 2 + 16px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px) + var(--crm-dock-keyboard-offset, 0px));
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+body.crm-route .crm-floating-dock[hidden] {
+  display: none;
+}
+
+body.crm-route.crm-nav-open .crm-floating-dock,
+body.crm-route .crm-floating-dock.is-keyboard-obscured {
+  visibility: hidden;
+}
+
+body.crm-route .crm-floating-dock > * {
+  pointer-events: auto;
+}
+
+body.crm-route .crm-floating-dock :is(.pera-jump, .crm-floating-toggle) {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: var(--crm-dock-control-size);
+  min-width: var(--crm-dock-control-size);
+  margin: 0;
+  border-radius: var(--pera-ui-button-radius);
+}
+
+body.crm-route .crm-floating-dock .crm-floating-toggle {
+  width: var(--crm-dock-control-size);
+}
+
+body.crm-route .crm-floating-dock .pera-jump {
+  gap: 6px;
+  padding: 0 15px;
+  color: var(--pera-ui-action-text);
+  background: var(--pera-ui-action);
+  border: 1px solid var(--pera-ui-line);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--pera-ui-black) 18%, transparent);
+  font-family: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+body.crm-route .crm-floating-dock .crm-dock-workspace-icon {
+  display: none;
+  width: 24px;
+  height: 24px;
+}
+
+body.crm-route .crm-floating-dock :is(.pera-jump, .crm-floating-toggle):focus-visible {
+  outline: 2px solid var(--pera-ui-focus);
+  outline-offset: 2px;
+}
+
+/* The page remains scrollable below the dock at every viewport width. */
+body.crm-route.crm-has-floating-dock .crm-page {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Safe native-link fallback if scripting is unavailable. */
+body.crm-route:has(> .crm-floating-toggle) > .pera-jump {
+  right: max(86px, calc((100vw - var(--crm-shell-max-width)) / 2 + 86px));
+}
+
 @media (max-width: 1024px) {
-  body.crm-route #site-header.peracrm-shell-header .peracrm-header-search.is-crm-search-docked {
-    position: fixed;
+  body.crm-route .crm-floating-dock {
+    --crm-dock-control-size: 48px;
     left: max(12px, env(safe-area-inset-left));
-    /* 54px floating button, 16px right inset, 12px gap. */
-    right: calc(max(16px, env(safe-area-inset-right)) + 66px);
-    bottom: calc(16px + env(safe-area-inset-bottom) + var(--crm-search-keyboard-offset, 0px));
-    width: auto;
-    max-width: none;
-    min-width: 0;
-    margin: 0;
-    z-index: 1100;
-    filter: drop-shadow(0 4px 14px color-mix(in srgb, var(--pera-ui-black) 22%, transparent));
+    right: max(12px, env(safe-area-inset-right));
   }
-  body.crm-route #site-header.peracrm-shell-header .peracrm-header-search.is-crm-search-docked .peracrm-header-search__results {
+
+  body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock).crm-floating-dock .peracrm-header-search {
+    position: static;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    z-index: auto;
+  }
+
+  body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock).crm-floating-dock .peracrm-header-search__input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: var(--crm-dock-control-size);
+    padding: 0 12px;
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--pera-ui-black) 18%, transparent);
+  }
+
+  body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock).crm-floating-dock .peracrm-header-search__results {
     top: auto;
     bottom: calc(100% + 8px);
-    max-height: min(50dvh, 360px);
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+    max-height: min(360px, max(0px, calc(var(--crm-dock-viewport-height, 100dvh) - 100px)));
   }
-  body.crm-route #site-header.peracrm-shell-header .peracrm-header-search.is-crm-search-docked .peracrm-header-search__list {
-    max-height: min(42dvh, 320px);
+
+  body.crm-route :is(#site-header.peracrm-shell-header, .crm-floating-dock).crm-floating-dock .peracrm-header-search__list {
+    max-height: min(360px, max(0px, calc(var(--crm-dock-viewport-height, 100dvh) - 100px)));
   }
-  /* Match the bottom-right CRM shortcut footprint at tablet widths too. */
-  body.crm-route .crm-floating-toggle {
-    right: max(16px, env(safe-area-inset-right));
-    bottom: calc(16px + env(safe-area-inset-bottom));
-    width: 54px;
-    height: 54px;
+
+  body.crm-route .crm-floating-dock .pera-jump {
+    width: var(--crm-dock-control-size);
+    padding: 0;
   }
-  /* Content and controls must remain reachable beneath the persistent search. */
-  body.crm-route .crm-page {
-    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+
+  body.crm-route .crm-floating-dock .crm-dock-workspace-icon {
+    display: block;
   }
+
+  /* Preserve the visible desktop text as the small-screen accessible name. */
+  body.crm-route .crm-floating-dock .crm-dock-workspace-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  body.crm-route .crm-floating-dock .crm-floating-toggle .icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  body.crm-route .crm-floating-dock .crm-floating-toggle .header-icon-dot {
+    top: 7px;
+    right: 7px;
+  }
+}
+
+@media print {
+  body.crm-route .crm-floating-dock,
+  .crm-page--client-view .crm-client-sticky-anchor { display: none; }
 }
 
 /* Recent-leads mobile hierarchy: one dense toolbar and a proper results panel. */
