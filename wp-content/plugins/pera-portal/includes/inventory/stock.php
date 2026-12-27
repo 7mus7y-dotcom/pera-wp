@@ -197,3 +197,68 @@ function pera_inventory_delete_floor($floor,$building)
         wp_cache_set_posts_last_changed();
     }
 }
+
+// Development deletion is an administrator-only operation, not an ordinary
+// inventory-edit grant. Core's existing permission and building-scope REST
+// policy still applies to the inventory endpoint.
+function pera_inventory_can_delete_development()
+{
+    if (!pera_portal_inventory_access()) return false;
+    return current_user_can('manage_options') ||
+        in_array('pera_portal_admin',(array)wp_get_current_user()->roles,true);
+}
+
+// Use a current, unfiltered read of every linked building, including drafts,
+// trash and buildings outside a user's visible catalogue. Never cascade.
+function pera_inventory_development_buildings($development,$lock=false)
+{
+    global $wpdb;
+    $rows = $wpdb->get_results($wpdb->prepare("SELECT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id=p.ID
+        WHERE p.post_type='pera_building' AND m.meta_key='_pera_development' AND CAST(m.meta_value AS UNSIGNED)=%d ORDER BY p.ID".($lock?' FOR UPDATE':''),(string)$development));
+    if ($wpdb->last_error || !is_array($rows)) throw new RuntimeException('Inventory unavailable.');
+    return count(array_unique(array_map('intval',array_column($rows,'ID'))));
+}
+
+// All Portal operations that add a building to a development or rename/delete
+// the development take the same parent lock to prevent a stale empty check.
+function pera_inventory_development_transaction($development,callable $operation)
+{
+    global $wpdb;
+    if ($wpdb->query('START TRANSACTION')===false) throw new RuntimeException('Storage unavailable.');
+    try {
+        $locked = $wpdb->get_var($wpdb->prepare("SELECT ID FROM {$wpdb->posts} WHERE ID=%d AND post_type='pera_development' AND post_status='publish' FOR UPDATE",$development));
+        if (!$locked || $wpdb->last_error) throw new InvalidArgumentException('Development unavailable. Refresh inventory.');
+        clean_post_cache($development);
+        $result = $operation();
+        if ($wpdb->query('COMMIT')===false) throw new RuntimeException('Could not commit development change.');
+        return $result;
+    } catch (Throwable $e) {
+        $wpdb->query('ROLLBACK');
+        throw $e;
+    } finally {
+        clean_post_cache($development);
+        if (isset($result['id']) && (int)$result['id']!==$development) clean_post_cache((int)$result['id']);
+        wp_cache_set_posts_last_changed();
+    }
+}
+
+function pera_inventory_delete_development($development,$confirmation)
+{
+    if (!pera_inventory_can_delete_development()) throw new InvalidArgumentException('Administrator permission required.');
+    if (!defined('EMPTY_TRASH_DAYS') || !EMPTY_TRASH_DAYS) {
+        throw new InvalidArgumentException('Trash is disabled. Enable WordPress Trash before deleting developments.');
+    }
+    return pera_inventory_development_transaction($development,static function () use ($development,$confirmation) {
+        $name = (string)get_post_field('post_title',$development,'raw');
+        if (!is_string($confirmation) || $confirmation!==$name) {
+            throw new InvalidArgumentException('Enter the current development name exactly to confirm.');
+        }
+        if (pera_inventory_development_buildings($development,true)>0) {
+            throw new InvalidArgumentException('This development still has linked buildings (including unpublished or trashed records). No development was deleted.');
+        }
+        $trashed = wp_trash_post($development);
+        if (!$trashed || get_post_status($development)!=='trash') throw new RuntimeException('Could not move development to Trash.');
+        pera_inventory_log($development,'Delete development',['id'=>$development,'name'=>$name,'status'=>'publish'],['id'=>$development,'name'=>$name,'status'=>'trash']);
+        return ['id'=>$development,'deleted'=>true];
+    });
+}

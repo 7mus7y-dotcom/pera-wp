@@ -10,6 +10,7 @@ writes = []
 errors = []
 inventory_names = {'development':'Park','building':'Marina'}
 inventory_deleted = set()
+inventory_admin = True
 client = dict(id=1, name='Alex Silva', stage='Proposal', advisor=7, events=[], units=[],
               reservations=[], quotes=[], shortlist=[])
 desk = dict(rows=[client], reports=[dict(stage='Proposal', total=1, advisor=7)],
@@ -47,6 +48,10 @@ def serve(route):
                 assert data['id'] == 3 and data['parent'] == 12
                 inventory_deleted.add(3)
                 return route.fulfill(json={'id':3,'deleted':True})
+            if data['op'] == 'structure' and data.get('kind') == 'delete_development':
+                assert inventory_admin and data['id'] == 8 and data['confirm_name'] == 'Empty development'
+                inventory_deleted.add(8)
+                return route.fulfill(json={'id':8,'deleted':True})
             if data['op'] == 'preview':
                 return route.fulfill(json={'changes': [{'before': record, 'after': dict(record, **data['rows'][0])}]})
             return route.fulfill(json={'saved': 1})
@@ -57,7 +62,13 @@ def serve(route):
                 return route.fulfill(json=dict(units=[],columns=['floor_id','unit_id','unit_code']))
             return route.fulfill(json=dict(units=[record, dict(record, unit_code='A13', unit_id=34, held=True)],
                 columns=['floor_id','unit_id','version','unit_code','unit_type','price','currency','status']))
-        return route.fulfill(json=dict(pera_development=[dict(id=7, name=inventory_names['development'])],
+        developments = [dict(id=7, name=inventory_names['development'])]
+        if 8 not in inventory_deleted:
+            developments.append(dict(id=8, name='Empty development'))
+        if inventory_admin:
+            for development in developments:
+                development.update(can_delete=True, linked_buildings=1 if development['id']==7 else 0, trash_available=True)
+        return route.fulfill(json=dict(pera_development=developments,
             pera_building=[dict(id=12, name=inventory_names['building'], parent=7)], pera_floor=[dict(id=2, name='First floor', parent=12, can_delete=True)]+([] if 3 in inventory_deleted else [dict(id=3,name='Empty floor',parent=12,can_delete=True)])))
     if req.method == 'POST':
         writes.append((url.path, req.post_data_json))
@@ -94,6 +105,7 @@ with sync_playwright() as playwright:
     for width in (1360, 390):
         inventory_names.update(development='Park',building='Marina')
         inventory_deleted.clear()
+        inventory_admin = True
         page = browser.new_page(viewport=dict(width=width, height=880))
         page.set_default_timeout(6000)
         page.on('pageerror', lambda e: errors.append(e))
@@ -247,6 +259,32 @@ with sync_playwright() as playwright:
         expect(page.get_by_text('Floor moved to Trash',exact=True)).to_be_visible()
         expect(page.locator('.pi-context select[name="Floor"]')).to_have_value('2')
         assert writes[-1][1]==dict(op='structure',kind='delete_floor',id=3,parent=12)
+        danger = page.get_by_role('region', name='Danger zone')
+        expect(danger).to_be_visible()
+        assert page.locator('#po-panel > :last-child').evaluate("(node) => node.classList.contains('pi-danger')")
+        expect(danger.get_by_role('button',name='Delete development')).to_be_disabled()
+        expect(danger).to_contain_text('Linked buildings: 1')
+        page.locator('.pi-context select[name="Development"]').select_option('8')
+        expect(danger.get_by_role('button',name='Delete development')).to_be_enabled()
+        danger.get_by_role('button',name='Delete development').click()
+        dialog = page.get_by_role('dialog')
+        expect(dialog).to_contain_text('Empty development')
+        dialog.get_by_label('Type the development name to confirm').fill('wrong')
+        before = len(writes)
+        dialog.get_by_role('button',name='Move to Trash').click()
+        expect(dialog.get_by_text('Enter the current development name exactly to confirm.')).to_be_visible()
+        assert len(writes)==before
+        dialog.get_by_label('Type the development name to confirm').fill('Empty development')
+        dialog.get_by_role('button',name='Move to Trash').click()
+        expect(page.get_by_text('Development moved to Trash',exact=True)).to_be_visible()
+        expect(page.locator('.pi-context select[name="Development"]')).to_have_value('')
+        expect(page.locator('.pi-context select[name="Development"] option[value="8"]')).to_have_count(0)
+        expect(danger).to_have_count(0)
+        assert writes[-1][1]==dict(op='structure',kind='delete_development',id=8,confirm_name='Empty development')
+        inventory_admin = False
+        visit('manage', 'A12')
+        expect(page.get_by_role('region',name='Danger zone')).to_have_count(0)
+        inventory_admin = True
         visit('plans', 'Add plan')
         page.get_by_text('Add plan').click()
         page.get_by_label('Plan name').fill('Cash')

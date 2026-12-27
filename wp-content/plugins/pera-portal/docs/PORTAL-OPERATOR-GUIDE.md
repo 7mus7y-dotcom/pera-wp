@@ -1,6 +1,6 @@
 # Pera Portal — Operatör ve Eğitim Rehberi
 
-**Sürüm:** 1.9 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 24 Aralık 2026  
+**Sürüm:** 1.10 | **Tarih ve ilgili bölümlerin gözden geçirilmesi:** 27 Aralık 2026
 **Hedef kullanıcı:** Hilal ve gelecekteki Pera Property satış ofisi çalışanları  
 **Portal:** https://www.peraproperty.com/portal/  
 **Kapsam:** Günlük kullanım, proje envanteri, kat planları, CSV dosyaları, fiyatlandırma ve satış ofisi iş akışları.
@@ -28,7 +28,7 @@ Bu dokümanı okuyan yapay zekâ, Hilal'in uygulamalı Portal eğitmeni ve opera
 
 **Pera staff (PR #1807, canlı durum teyit edilmedi)**
 
-- Pera Core etkinse çalışan giriş sayfası **/login/**, uygulama seçimi **/workspace/** adresindedir. Tek uygulama yetkisi varsa o uygulama açılır. Birden fazla uygulama varsa kullanıcı başlangıç tercihini kaydedebilir. Yetkili doğrudan bağlantılar önceliklidir.
+- Pera Core etkinse çalışan giriş sayfası **/login/**, uygulama seçimi **/workspace/** adresindedir. Tek uygulama yetkisi varsa o uygulama açılır. Birden fazla uygulama varsa kullanıcı başlangıç tercihini kaydedebilir. Yetkili doğrudan bağlantılar önceliklidir. Workspace ekranında diğer Pera uygulamalarındaki mavi başlık ve **Menu** (Menü) bulunur; görünüm **System / Light / Dark** ile değiştirilebilir. Bu görsel tercih, uygulama erişimlerini değiştirmez.
 - Yönetici **Manage → Users & access → Staff accounts** ekranında şablon yükler ve kişiye özel uygulama, modül ve işlem izinlerini kaydeder. Şablonun daha sonra değiştirilmesi mevcut hesapları etkilemez. Hesap açma ve şifre belirleme bağlantısını gönderme ayrı işlemlerdir.
 - CRM erişimi tek başına Portal veya teklif yetkisi vermez. Portal için **Inventory → View** gerekir. Seçili binalara erişen çalışan stok görüntüleyebilir ve izni varsa teklif veya rezervasyon işlemi yapabilir. Ofis genelindeki müşteri, rapor, sunum ve yönetim ekranları tüm binaları gerektirir. Bu sınırlama kamuya açık bağlantıların görünürlüğünü değiştirmez.
 - **Pause access** uygulama yetkilerini durdurur. Tek site kurulumunda oturumları kapatır ve şifreyle girişi durdurur. Müşteri ve görevler başka bir çalışana otomatik devredilmez. **Sign out all devices** yalnızca oturumları sonlandırır. Mevcut Portal rolleri korunur.
@@ -113,6 +113,11 @@ Dosya adlarında proje, kat ve içerik açık olmalı. Aynı dosyayı farklı ka
 4. Daireleri tek tek **New apartment** ile veya CSV üzerinden ekle.
 5. Kaydetmeden önce seçili proje/bina/katı tekrar doğrula. Başarılı stok kaydı hemen yayınlanır; Boş kat için **Delete floor** seçeneği, onaydan sonra katı WordPress çöp kutusuna taşır. Taslak ve çöp kutusundaki daireler dahil herhangi bir daire kaydı varsa silme engellenir; daireler ve plan dosyaları silinmez. Kat, çöp kutusunun saklama süresi dolmadan yetkili yönetici tarafından geri alınabilir. Bu özellik PR ile sunulmuştur; canlı sürümde doğrulanmalıdır. Bu nedenle ilk denemeleri onaylı test alanında yap.
 6. Bir sonraki kata geçmeden önce ilgili daire sayısı, kodlar, plan seçimi ve fiyatları kontrol et.
+
+**Boş proje silme (Danger zone — Tehlikeli işlemler):** WordPress Portal **Manage stock** ekranında projeyi seç ve sayfanın en altına in. Bu panel yalnızca stok yönetimi yetkisi olan Portal Administrator veya WordPress site yöneticisine görünür. Taslak veya çöp kutusundaki bloklar dahil herhangi bir bağlı blok varsa **Delete development** devre dışı kalır; sunucu da işlemi reddeder. Mevcut yayınlanmış blokları **Assign building** ile doğru projeye taşı; diğer bağlı kayıtların durumunu Mustafa ile çöz. Satış veya stok verisini bu denetimi aşmak için silme.
+
+Proje boşsa ve Mustafa onayladıysa **Delete development** seç, mevcut proje adını aynen yaz, **Move to Trash** ile onayla. Sadece proje kaydı çöp kutusuna taşınır; blok, kat, daire, plan, teklif ve rezervasyon silinmez. Proje seçimine dönülür. Çöp kutusu kapalıysa işlem yapılamaz. Gerekirse Mustafa, WordPress saklama süresi dolmadan teknik araçlarla projeyi geri alabilir; Portal'da geri yükleme düğmesi yoktur. Bu değişiklik kaynak kodda hazırlanmıştır; canlı sürüm ve yetkiler ayrıca doğrulanmalıdır. Bağımsız Portal üretim envanterinin yetkili kaynağı olduktan sonra eski WordPress Portal'da veri değiştirme.
+
 
 ## 6. CSV hazırlama ve içe aktarma
 
@@ -348,6 +353,7 @@ Bu sürüm mevcut Pera Portal GitHub dokümanları ve Arzu test dosyalarına gö
 - [Desk API](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/includes/desk/api.php) ve [Phone field](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/assets/dist/phone.js) — 1.5 teklif müşteri arama ve ortak ülke kodu alanı; 1.7 ülke kısaltmaları.
 - [Inventory API](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/includes/inventory/api.php) ve [Viewer](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/assets/dist/portal-viewer.js) — 1.4 stok adı düzenleme ve boş bina ekranı.
 - [INVENTORY.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/INVENTORY.md) — stok, SVG, CSV, planlar.
+- [Inventory stock](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/includes/inventory/stock.php) ve [Inventory UI](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/assets/dist/inventory.js) — 1.10 boş proje silme ve yönetici denetimi (Trello #331).
 - [ARCHITECTURE.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/ARCHITECTURE.md) — roller ve 3D.
 - [SEARCH.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/SEARCH.md) — filtreler, daire karşılaştırma.
 - [PAYMENTS.md](https://github.com/7mus7y-dotcom/pera-wp/blob/main/wp-content/plugins/pera-portal/PAYMENTS.md) — ödeme planları.

@@ -61,11 +61,110 @@ final class Workspace
         echo '<a data-pera-ui-tokens class="pera-jump" href="'.esc_url(home_url('/workspace/')).'">My workspace ↗</a>';
     }
 
-    private static function styles(): void
+    private static function styles(bool $shared = false): void
     {
-        foreach (['vendor/pera-ui/identity.css','workspace.css'] as $file) {
-            echo '<link rel="stylesheet" href="'.esc_url(plugins_url($file,__FILE__).'?v=0.4.0').'">';
+        foreach ($shared ? ['workspace.css'] : ['vendor/pera-ui/identity.css','workspace.css'] as $file) {
+            echo '<link rel="stylesheet" href="'.esc_url(plugins_url($file,__FILE__).'?v='.filemtime(__DIR__.'/'.$file)).'">';
         }
+    }
+
+    // Prefer the same opt-in Pera UI used by Manage; Core remains usable on its own.
+    private static function workspaceUi(): string
+    {
+        if (function_exists('pera_ui_enqueue') && defined('PERA_UI_VERSION') && 1 === (int) PERA_UI_VERSION) {
+            pera_ui_enqueue();
+            return PERA_UI_ASSETS;
+        }
+        // Manage can use its own bundled v1 kit when Pera UI is inactive.
+        // Reuse the installed asset kit without loading the Manage application.
+        if (!defined('PERA_UI_VERSION') || 1 === (int) PERA_UI_VERSION) {
+            foreach (['pera-ui/assets/','pera-manage/vendor/pera-ui/assets/'] as $path) {
+                $loader = WP_PLUGIN_DIR.'/'.$path.'loader.php';
+                if (!is_readable($loader)) continue;
+                require_once $loader;
+                if (!function_exists('pera_ui_v1_load')) continue;
+                $base = trailingslashit(plugins_url($path));
+                pera_ui_v1_load($base,(string)filemtime($loader));
+                return $base;
+            }
+        }
+        return '';
+    }
+
+    private static function workspaceView($user, array $apps, string $logo, string $ui): void
+    {
+        $links = $apps + ['account'=>'Account'];
+        $icons = ['crm'=>'users','portal'=>'building','manage'=>'property','account'=>'shield-check'];
+        $url = static fn($key) => $key === 'account' ? self::ACCOUNT_URL : home_url("/$key/");
+        $icon = static function ($name) use ($ui): void {
+            if ($ui !== '') echo '<svg class="pera-icon" aria-hidden="true"><use href="'.esc_url($ui.'icons/symbols.svg#po-i-'.$name).'"></use></svg>';
+        };
+        $users = isset($apps['manage']) && current_user_can('manage_options');
+        ?>
+        <a class="pw-skip" href="#pw-main">Skip to content</a>
+        <aside class="pera-rail pw-rail">
+            <div class="pw-brand">
+                <a href="<?php echo esc_url(home_url('/workspace/')); ?>"><img src="<?php echo esc_url($logo); ?>" alt="<?php echo esc_attr(get_bloginfo('name')); ?>">Workspace</a>
+                <button type="button" id="pw-toggle" aria-controls="pw-links" aria-expanded="false" hidden><?php $icon('bars'); ?> Menu</button>
+            </div>
+            <div id="pw-links">
+                <nav class="pera-nav" aria-label="Workspace menu">
+                    <span class="pw-group">Workspace</span>
+                    <a href="<?php echo esc_url(home_url('/workspace/')); ?>" aria-current="page"><?php $icon('home'); ?>My workspace</a>
+                    <span class="pw-group">Applications</span>
+                    <?php foreach ($links as $key=>$label) : ?>
+                    <a href="<?php echo esc_url($url($key)); ?>"><?php $icon($icons[$key]); echo esc_html($label); ?></a>
+                    <?php endforeach; ?>
+                    <?php if ($users) : ?>
+                    <a href="<?php echo esc_url(home_url('/manage/users/')); ?>"><?php $icon('users-group'); ?>Users &amp; access</a>
+                    <?php endif; ?>
+                </nav>
+                <div class="pw-user">
+                    <strong><?php echo esc_html($user->display_name); ?></strong>
+                    <a href="<?php echo esc_url(wp_logout_url(home_url('/login/'))); ?>">Sign out</a>
+                </div>
+            </div>
+        </aside>
+        <main id="pw-main" class="pw-content" tabindex="-1">
+            <header class="pw-head">
+                <div>
+                    <span class="pera-label pw-label">Staff workspace</span>
+                    <h1 class="pera-title">My workspace</h1>
+                    <p><?php echo esc_html($user->display_name); ?></p>
+                </div>
+                <div class="pw-modes" role="group" aria-label="Appearance">
+                    <?php foreach (['system'=>'wp-admin','light'=>'sun','dark'=>'moon'] as $mode=>$symbol) : ?>
+                    <button type="button" class="pera-btn pera-btn--ghost" data-pera-mode="<?php echo esc_attr($mode); ?>"><?php $icon($symbol); echo esc_html(ucfirst($mode)); ?></button>
+                    <?php endforeach; ?>
+                </div>
+            </header>
+            <h2 class="pera-heading">Your applications</h2>
+            <div class="pera-grid pw-apps">
+                <?php foreach ($links as $key=>$label) : ?>
+                <a class="pera-card pw-app" href="<?php echo esc_url($url($key)); ?>">
+                    <span class="pw-app-label"><?php $icon($icons[$key]); echo esc_html($label); ?></span>
+                    <span aria-hidden="true">→</span>
+                </a>
+                <?php endforeach; ?>
+                <?php if ($users) : ?>
+                <a class="pera-card pw-app" href="<?php echo esc_url(home_url('/manage/users/')); ?>"><span class="pw-app-label"><?php $icon('users-group'); ?>Users &amp; access</span><span aria-hidden="true">→</span></a>
+                <?php endif; ?>
+            </div>
+            <form method="post" class="pera-card pw-preference">
+                <?php wp_nonce_field('pera_workspace'); ?>
+                <label class="pera-field">After signing in
+                    <select class="pera-input" name="start"><option value="">Choose automatically</option>
+                    <?php foreach ($apps as $key=>$label) : ?>
+                        <option value="<?php echo esc_attr($key); ?>" <?php selected(get_user_meta($user->ID,'_pera_home_'.get_current_blog_id(),true),$key); ?>>Open <?php echo esc_html($label); ?></option>
+                    <?php endforeach; ?>
+                    </select>
+                </label>
+                <button type="submit" class="pera-btn pera-btn--primary">Save preference</button>
+                <?php if (isset($_GET['saved'])) echo '<span role="status">Preference saved.</span>'; ?>
+            </form>
+        </main>
+        <script src="<?php echo esc_url(plugins_url('workspace.js',__FILE__).'?v='.filemtime(__DIR__.'/workspace.js')); ?>"></script>
+        <?php
     }
 
     public static function route(): void
@@ -104,11 +203,21 @@ final class Workspace
         status_header(200);
         $logo = apply_filters('pera_staff_logo_url',plugins_url('vendor/pera-ui/pera.svg',__FILE__));
         $title = $login ? 'Staff sign in' : ($path==='manage' ? 'Website' : 'My workspace');
+        $workspace = $path === 'workspace';
+        $ui = $workspace ? self::workspaceUi() : '';
         ?>
-        <!doctype html><html lang="en" data-pera-ui><head>
+        <!doctype html><html lang="en" data-pera-ui<?php if ($workspace) echo ' data-pera-preference data-pera-preference-key="pera-workspace:appearance"'; ?>><head>
         <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <title><?php echo esc_html($title.' · '.get_bloginfo('name')); ?></title>
-        <?php self::styles(); ?></head><body class="pera-work">
+        <?php
+        if ($ui !== '') {
+            wp_print_styles(['pera-ui-v1']);
+            wp_print_scripts(['pera-ui-v1']);
+        }
+        self::styles($ui !== '');
+        if ($workspace && $ui === '') :
+        ?><script src="<?php echo esc_url(plugins_url('vendor/pera-ui/appearance.js',__FILE__).'?v='.filemtime(__DIR__.'/vendor/pera-ui/appearance.js')); ?>"></script><?php endif; ?>
+        </head><body class="<?php echo $workspace ? 'pera-workspace-page' : 'pera-work'; ?>">
         <?php if ($login) : ?>
         <main class="pera-sign">
             <div class="pera-brand"><img src="<?php echo esc_url($logo); ?>" alt="<?php echo esc_attr(get_bloginfo('name')); ?>"><span>STAFF WORKSPACE</span></div>
@@ -121,34 +230,11 @@ final class Workspace
                 <script>const p=document.querySelector('.pera-login input[type=password]');if(p){const b=document.createElement('button');b.type='button';b.className='pera-reveal';b.textContent='Show password';b.setAttribute('aria-controls',p.id);b.onclick=()=>{p.type=p.type==='password'?'text':'password';b.textContent=p.type==='password'?'Show password':'Hide password'};p.after(b)}</script>
             </section>
         </main>
-        <?php else : ?>
+        <?php elseif ($workspace) : self::workspaceView($user,$apps,$logo,$ui); else : ?>
         <main><nav><a href="<?php echo esc_url(home_url('/workspace/')); ?>">My workspace</a>
         <span><?php echo esc_html($user->display_name); ?></span>
         <a href="<?php echo esc_url(wp_logout_url(home_url('/login/'))); ?>">Sign out</a></nav>
-        <?php if ($path==='manage') : StaffSite::render(); else : ?>
-        <h1>Choose an application</h1>
-        <div class="pera-apps">
-        <?php foreach ($apps as $key=>$label) : ?>
-            <a class="pera-target" href="<?php echo esc_url(home_url("/$key/")); ?>"><?php echo esc_html($label); ?> <span>→</span></a>
-        <?php endforeach; ?>
-            <a class="pera-target" href="<?php echo esc_url(self::ACCOUNT_URL); ?>">Account <span aria-hidden="true">→</span></a>
-        </div>
-        <?php if (isset($apps['manage']) && current_user_can('manage_options')) : ?>
-            <p><a href="<?php echo esc_url(home_url('/manage/users/')); ?>">Users &amp; access →</a></p>
-        <?php endif; ?>
-        <form method="post" class="pera-tile">
-            <?php wp_nonce_field('pera_workspace'); ?>
-            <label>After signing in
-                <select name="start"><option value="">Choose automatically</option>
-                <?php foreach ($apps as $key=>$label) : ?>
-                    <option value="<?php echo esc_attr($key); ?>" <?php selected(get_user_meta($user->ID,'_pera_home_'.get_current_blog_id(),true),$key); ?>>Open <?php echo esc_html($label); ?></option>
-                <?php endforeach; ?>
-                </select>
-            </label>
-            <button>Save preference</button>
-            <?php if (isset($_GET['saved'])) echo '<span role="status"> Preference saved.</span>'; ?>
-        </form>
-        <?php endif; ?></main>
+        <?php StaffSite::render(); ?></main>
         <?php endif; ?></body></html>
         <?php
         exit;

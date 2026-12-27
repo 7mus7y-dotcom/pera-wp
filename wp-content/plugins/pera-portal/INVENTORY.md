@@ -8,6 +8,13 @@ Open **Sales office → Developments** (the existing `?office=buildings` link st
 
 Development membership is organisational, not a separate access boundary. Existing Portal permissions and published-inventory visibility are unchanged. No migration is required.
 
+## Delete an empty development
+
+In the WordPress **Manage stock** screen, select the development and scroll to **Danger zone**. Only an authorised Portal Administrator or WordPress site administrator with inventory access sees **Delete development**. The count includes all linked buildings, even unpublished and trashed ones. If any remain, the action is disabled and rejected by the server. Reassign published buildings with **Assign building** or ask the site owner to resolve other linked records; do not remove business data to bypass the check.
+
+For an empty development, type its displayed name exactly and choose **Move to Trash**. The development alone is trashed, the event is recorded on it, and the selector returns to the development list. Buildings, floors, apartments, media, quotes, reservations and other records are not deleted. If WordPress Trash is disabled the action is unavailable. The site owner can recover the development using WordPress maintenance tooling before Trash retention expires (there is no Portal restore UI). Portal building creation, assignment and development rename share the parent lock with deletion; verify on InnoDB before production use. Do not perform destructive operations in an old WordPress Portal after the standalone Portal becomes the inventory authority.
+
+
 ## First setup
 
 1. Create a development. Use **Assign building** to group a previously unassigned building or create a building. Existing records stay in place.

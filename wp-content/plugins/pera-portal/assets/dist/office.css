@@ -297,3 +297,10 @@
 #po-panel .pi-geo-result small {display:block;line-height:1.5;overflow-wrap:anywhere}
 
 #po-panel .pi-geo-review[hidden] {display:none!important}
+
+/* Admin-only development danger zone, below the stock editor. */
+#po-panel .pi-danger {border-color:color-mix(in srgb,var(--po-negative) 48%,var(--po-line))}
+#po-panel .pi-danger h2 {color:var(--po-negative)}
+#po-panel .pi-danger .pi-danger-name {font-weight:700;color:var(--po-ink);overflow-wrap:anywhere}
+#po-panel :is(.pi-danger,.pi-danger-dialog) button.pera-btn--danger {background:var(--po-negative);color:var(--po-action-text);border-color:var(--po-negative)}
+#po-panel :is(.pi-danger,.pi-danger-dialog) button.pera-btn--danger:enabled:hover {background:var(--po-shell);color:var(--po-negative);border-color:var(--po-negative)}
