@@ -5,6 +5,8 @@ defined('ABSPATH') || exit;
 
 final class Workspace
 {
+    public const ACCOUNT_URL = 'https://account.peraproperty.com/';
+
     public static function apps($user): array
     {
         $apps = [];
@@ -129,6 +131,7 @@ final class Workspace
         <?php foreach ($apps as $key=>$label) : ?>
             <a class="pera-target" href="<?php echo esc_url(home_url("/$key/")); ?>"><?php echo esc_html($label); ?> <span>→</span></a>
         <?php endforeach; ?>
+            <a class="pera-target" href="<?php echo esc_url(self::ACCOUNT_URL); ?>">Account <span aria-hidden="true">→</span></a>
         </div>
         <?php if (isset($apps['manage']) && current_user_can('manage_options')) : ?>
             <p><a href="<?php echo esc_url(home_url('/manage/users/')); ?>">Users &amp; access →</a></p>
