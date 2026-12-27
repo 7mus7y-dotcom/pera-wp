@@ -459,15 +459,14 @@ peracrm_frontend_render_shell_header();
           <a class="btn btn--ghost btn--blue crm-client-toolbar__back" href="<?php echo esc_url( 'lead' === $derived_type ? $leads_url : $clients_url ); ?>"><?php esc_html_e( '← Back to clients', 'peracrm' ); ?></a>
         </div>
 
-        <div class="crm-client-sticky-name" data-crm-client-sticky-name>
-          <p class="crm-client-sticky-name__title"><?php echo esc_html( $client_title_name ); ?></p>
-          <div class="crm-client-sticky-name__meta" data-crm-sticky-meta>
-            <span class="crm-chip crm-chip--selected"><?php echo esc_html( $derived_type_label ); ?></span>
-            <span class="crm-chip crm-chip--status"><?php echo esc_html( $status_label ); ?></span>
-            <span class="crm-chip crm-chip--neutral"><?php echo esc_html( $status_stage_label ); ?></span>
-            <?php foreach ( $role_labels as $role_label ) : ?>
-              <span class="crm-chip crm-chip--neutral"><?php echo esc_html( $role_label ); ?></span>
-            <?php endforeach; ?>
+        <?php $sticky_meta = implode( ' · ', array_filter( array_merge( array( $derived_type_label, $status_stage_label ), $role_labels ) ) ); ?>
+        <div class="crm-client-sticky-anchor">
+          <div class="crm-client-sticky-name is-hidden" data-crm-client-sticky-name aria-hidden="true">
+            <div class="crm-client-sticky-name__identity">
+              <p class="crm-client-sticky-name__title" title="<?php echo esc_attr( $client_title_name ); ?>"><?php echo esc_html( $client_title_name ); ?></p>
+              <span class="crm-client-sticky-name__id" aria-label="<?php echo esc_attr( sprintf( __( 'Record ID %d', 'peracrm' ), $client_id ) ); ?>">#<?php echo esc_html( (string) $client_id ); ?></span>
+            </div>
+            <div class="crm-client-sticky-name__meta" data-crm-sticky-meta title="<?php echo esc_attr( $sticky_meta ); ?>"><?php echo esc_html( $sticky_meta ); ?></div>
           </div>
         </div>
 

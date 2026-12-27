@@ -40,6 +40,128 @@
   window.addEventListener('scroll', syncScrolledState, { passive: true });
   window.addEventListener('scroll', scheduleStickyOffsetSync, { passive: true });
   window.addEventListener('resize', scheduleStickyOffsetSync, { passive: true });
+  if (header && window.ResizeObserver) {
+    new window.ResizeObserver(scheduleStickyOffsetSync).observe(header);
+  }
+})();
+
+// Coordinate the existing shell search and optional footer shortcuts. No
+// route/capability checks or link destinations are duplicated in JavaScript.
+(function () {
+  function setupFloatingDock() {
+    if (!document.body.classList.contains('crm-route') || !window.matchMedia) {
+      return;
+    }
+    var form = document.querySelector('[data-peracrm-header-search]');
+    var workspace = document.querySelector('a.pera-jump');
+    var crm = document.querySelector('a.crm-floating-toggle');
+    if (!form && !workspace && !crm) {
+      return;
+    }
+    var dock = document.createElement('div');
+    dock.className = 'crm-floating-dock';
+    dock.hidden = true;
+    document.body.appendChild(dock);
+
+    var formParent = form && form.parentNode;
+    var formNext = form && form.nextSibling;
+    var input = form && form.querySelector('[data-peracrm-header-search-input]');
+    var desktopPlaceholder = input && input.getAttribute('placeholder');
+    var mobile = window.matchMedia('(max-width: 1024px)');
+    var viewport = window.visualViewport;
+    var scheduled = false;
+
+    if (workspace) {
+      // Preserve the authorised link and its original accessible label.
+      var label = document.createElement('span');
+      label.className = 'crm-dock-workspace-label';
+      label.textContent = workspace.textContent.trim();
+      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('focusable', 'false');
+      svg.setAttribute('class', 'crm-dock-workspace-icon');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '1.8');
+      [ [3, 3], [14, 3], [3, 14], [14, 14] ].forEach(function (point) {
+        var square = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        square.setAttribute('x', point[0]);
+        square.setAttribute('y', point[1]);
+        square.setAttribute('width', '7');
+        square.setAttribute('height', '7');
+        square.setAttribute('rx', '1.2');
+        svg.appendChild(square);
+      });
+      workspace.textContent = '';
+      workspace.appendChild(svg);
+      workspace.appendChild(label);
+      dock.appendChild(workspace);
+    }
+    if (crm) {
+      dock.appendChild(crm);
+    }
+
+    function positionDock() {
+      scheduled = false;
+      var enabled = mobile.matches;
+      // Move the original input (with AJAX listeners and current value),
+      // not a copy, so IDs, GET fallback and keyboard semantics stay unique.
+      if (form) {
+        var active = document.activeElement;
+        var movingFocus = form.contains(active);
+        if (enabled && form.parentNode !== dock) {
+          dock.insertBefore(form, dock.firstChild);
+          if (movingFocus) { active.focus({ preventScroll: true }); }
+        } else if (!enabled && form.parentNode === dock) {
+          formParent.insertBefore(form, formNext && formNext.parentNode === formParent ? formNext : null);
+          if (movingFocus) { active.focus({ preventScroll: true }); }
+        }
+        if (input) {
+          input.setAttribute('placeholder', enabled ? (input.dataset.crmDockPlaceholder || desktopPlaceholder || '') : (desktopPlaceholder || ''));
+        }
+      }
+      dock.hidden = !dock.childElementCount;
+      document.body.classList.toggle('crm-has-floating-dock', !dock.hidden);
+
+      // Lift the whole dock while searching, not just the input. With an
+      // unrelated field's software keyboard open, don't cover that field.
+      var obstruction = enabled && viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
+      var keyboardOpen = obstruction > 130;
+      var dockFocused = dock.contains(document.activeElement);
+      dock.style.setProperty('--crm-dock-keyboard-offset', (keyboardOpen && dockFocused ? obstruction : 0) + 'px');
+      dock.style.setProperty('--crm-dock-viewport-height', (viewport ? viewport.height : window.innerHeight) + 'px');
+      dock.classList.toggle('is-keyboard-obscured', keyboardOpen && !dockFocused);
+    }
+
+    function schedulePosition() {
+      if (!scheduled) {
+        scheduled = true;
+        window.requestAnimationFrame(positionDock);
+      }
+    }
+
+    positionDock();
+    window.addEventListener('resize', schedulePosition, { passive: true });
+    document.addEventListener('focusin', schedulePosition);
+    document.addEventListener('focusout', schedulePosition);
+    if (viewport) {
+      viewport.addEventListener('resize', schedulePosition, { passive: true });
+      viewport.addEventListener('scroll', schedulePosition, { passive: true });
+    }
+    if (mobile.addEventListener) {
+      mobile.addEventListener('change', schedulePosition);
+    } else if (mobile.addListener) {
+      mobile.addListener(schedulePosition);
+    }
+  }
+
+  // Footer providers run independently; wait for all of their original links.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupFloatingDock, { once: true });
+  } else {
+    setupFloatingDock();
+  }
 })();
 
 (function () {
@@ -61,52 +183,6 @@
   if (!input || !resultsEl || !window.fetch || !window.FormData) {
     return;
   }
-
-  // One shared CRM search input, permanently docked on small screens.
-  // Keep its original node and AJAX listeners: never clone or reparent it.
-  (function setupMobileSearchPosition() {
-    if (!document.querySelector('.crm-page') || !window.matchMedia) {
-      return;
-    }
-    var mobile = window.matchMedia('(max-width: 1024px)');
-    var viewport = window.visualViewport;
-    var scheduled = false;
-
-    function positionSearch() {
-      scheduled = false;
-      var enabled = mobile.matches;
-      form.classList.toggle('is-crm-search-docked', enabled);
-      // On mobile browsers with a visual viewport, lift the dock above an
-      // onscreen keyboard instead of leaving it underneath the keyboard.
-      var keyboardSpace = 0;
-      if (enabled && viewport && document.activeElement === input) {
-        var obstruction = window.innerHeight - viewport.height - viewport.offsetTop;
-        keyboardSpace = obstruction > 130 ? Math.max(0, obstruction) : 0;
-      }
-      form.style.setProperty('--crm-search-keyboard-offset', keyboardSpace + 'px');
-    }
-
-    function schedulePosition() {
-      if (!scheduled) {
-        scheduled = true;
-        window.requestAnimationFrame(positionSearch);
-      }
-    }
-
-    schedulePosition();
-    window.addEventListener('resize', schedulePosition, { passive: true });
-    input.addEventListener('focus', schedulePosition);
-    input.addEventListener('blur', schedulePosition);
-    if (viewport) {
-      viewport.addEventListener('resize', schedulePosition, { passive: true });
-      viewport.addEventListener('scroll', schedulePosition, { passive: true });
-    }
-    if (mobile.addEventListener) {
-      mobile.addEventListener('change', schedulePosition);
-    } else if (mobile.addListener) {
-      mobile.addListener(schedulePosition);
-    }
-  })();
 
   function setExpanded(isExpanded) {
     input.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
@@ -460,16 +536,38 @@
   }
 
   var stickyName = clientPage.querySelector('.crm-client-sticky-name');
-  if (!stickyName) {
+  var identity = clientPage.querySelector('.crm-summary-header__title-row');
+  var header = document.querySelector('#site-header.peracrm-shell-header');
+  if (!stickyName || !identity) {
     return;
   }
+  var scheduled = false;
 
   function syncStickyNameVisibility() {
-    stickyName.classList.toggle('is-hidden', window.scrollY <= 320);
+    scheduled = false;
+    // Show only when the actual client name has scrolled past the header.
+    // A fixed scroll distance is unreliable with long names or mobile layouts.
+    var headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+    var hidden = identity.getBoundingClientRect().bottom > headerBottom;
+    stickyName.classList.toggle('is-hidden', hidden);
+    stickyName.setAttribute('aria-hidden', hidden ? 'true' : 'false');
+  }
+
+  function scheduleVisibility() {
+    if (!scheduled) {
+      scheduled = true;
+      window.requestAnimationFrame(syncStickyNameVisibility);
+    }
   }
 
   syncStickyNameVisibility();
-  window.addEventListener('scroll', syncStickyNameVisibility, { passive: true });
+  window.addEventListener('scroll', scheduleVisibility, { passive: true });
+  window.addEventListener('resize', scheduleVisibility, { passive: true });
+  if (window.ResizeObserver) {
+    var observer = new window.ResizeObserver(scheduleVisibility);
+    observer.observe(identity);
+    if (header) { observer.observe(header); }
+  }
 })();
 
 (function () {
