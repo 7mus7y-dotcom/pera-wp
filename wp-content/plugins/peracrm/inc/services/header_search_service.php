@@ -319,6 +319,28 @@ function peracrm_client_list_search_ids(array $ids, string $term): array
     return array_merge($exact, $matches);
 }
 
+/**
+ * Keep the list's activity sort, but never let a newer text match displace an
+ * exact record ID. Reorder only items already present on the filtered page.
+ */
+function peracrm_client_list_sort_items(array $items, string $term): array
+{
+    if (function_exists('wp_list_sort')) {
+        $items = wp_list_sort($items, 'last_activity_ts', 'DESC', true);
+    }
+    $record_id = peracrm_search_record_id($term);
+    if ($record_id <= 0) {
+        return $items;
+    }
+    foreach ($items as $key => $item) {
+        if ((int) ($item['id'] ?? 0) === $record_id) {
+            unset($items[$key]);
+            return [$key => $item] + $items;
+        }
+    }
+    return $items;
+}
+
 /** Look up an exact ID without depending on the text-search SQL or meta rows. */
 function peracrm_header_search_exact_id(int $record_id, ?array $scoped_ids): array
 {

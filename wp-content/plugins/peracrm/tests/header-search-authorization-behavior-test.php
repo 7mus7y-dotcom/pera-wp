@@ -43,7 +43,7 @@ function wp_strip_all_tags($value) { return strip_tags($value); }
 function absint($value) { return abs((int) $value); }
 function sanitize_key($value) { return strtolower(preg_replace('/[^a-z0-9_\-]/i', '', (string) $value)); }
 function get_the_title($id) {
-    return [101 => 'Alice Example', 102 => 'Bob Example', 103 => 'Chen Example'][(int) $id] ?? 'Other';
+    return $GLOBALS['search_test_titles'][(int) $id] ?? ([101 => 'Alice Example', 102 => 'Bob Example', 103 => 'Chen Example'][(int) $id] ?? 'Other');
 }
 function get_post($id) {
     $posts = [
@@ -58,7 +58,13 @@ function get_post($id) {
 }
 function get_post_meta($id, $key) {
     $values = [101 => ['_peracrm_email' => 'a@example.test', '_peracrm_phone' => '+1001']];
-    return $values[(int) $id][$key] ?? '';
+    return $GLOBALS['search_test_meta'][(int) $id][$key] ?? ($values[(int) $id][$key] ?? '');
+}
+function wp_list_sort($items, $orderby, $order, $preserve_keys) {
+    uasort($items, static function ($a, $b) use ($orderby, $order) {
+        return $order === 'DESC' ? $b[$orderby] <=> $a[$orderby] : $a[$orderby] <=> $b[$orderby];
+    });
+    return $preserve_keys ? $items : array_values($items);
 }
 function home_url($path) { return 'https://example.test' . $path; }
 function esc_url_raw($url) { return $url; }
@@ -118,7 +124,22 @@ search_expect([101], peracrm_client_list_search_ids($scoped_list, 'alice'), 'exi
 search_expect([101], peracrm_client_list_search_ids($scoped_list, 'A@EXAMPLE.TEST'), 'existing email search still works');
 search_expect([], peracrm_client_list_search_ids($scoped_list, '10'), 'partial digits do not match a record ID');
 search_expect([103, 101, 102], peracrm_client_list_search_ids($scoped_list, 'Example'), 'ordinary list searches keep the existing result order');
+// Both a name and an email collide with the exact numeric record ID, and
+// both contacts have more recent activity than the actual record.
+$GLOBALS['search_test_titles'] = [103 => 'Chen reference 102'];
+$GLOBALS['search_test_meta'] = [101 => ['_peracrm_email' => 'ref102@example.test']];
+$matches = peracrm_client_list_search_ids($scoped_list, '102');
+search_expect([102, 103, 101], $matches, 'exact ID is prioritized before name and email collisions');
+$rows = array_map(static function ($id) {
+    return ['id' => $id, 'last_activity_ts' => [102 => 10, 103 => 30, 101 => 40][$id]];
+}, $matches);
+search_expect([102, 101, 103], array_column(peracrm_client_list_sort_items($rows, '102'), 'id'), 'exact record stays first after sorting more-recent name and email collisions');
+search_expect([101, 103, 102], array_column(peracrm_client_list_sort_items($rows, 'Example'), 'id'), 'ordinary searches retain descending activity sort');
+search_expect([101, 103], array_column(peracrm_client_list_sort_items(array_slice($rows, 1), '102'), 'id'), 'sorting never restores exact records excluded by filters or pagination');
+search_expect([101, 103, 102], array_column(peracrm_client_list_sort_items($rows, '999'), 'id'), 'number without an exact match retains activity order');
+unset($GLOBALS['search_test_titles'], $GLOBALS['search_test_meta']);
 $frontend = file_get_contents(dirname(__DIR__) . '/inc/frontend-data/crm-data.php');
 search_expect(true, strpos($frontend, '$filtered_ids = peracrm_client_list_search_ids( $filtered_ids, $q );') !== false, 'the production list calls the tested ID matcher');
 
+search_expect(true, strpos($frontend, '$items = peracrm_client_list_sort_items( $items, $q );') !== false, 'production list uses the tested final sort');
 echo "PeraCRM header search authorization behavior tests passed\n";

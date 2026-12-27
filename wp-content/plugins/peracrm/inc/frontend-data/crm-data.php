@@ -1742,8 +1742,8 @@ if ( ! function_exists( 'pera_crm_get_leads_view_data' ) ) {
 			);
 		}
 
-		if ( ! $is_header_search && function_exists( 'wp_list_sort' ) ) {
-			$items = wp_list_sort( $items, 'last_activity_ts', 'DESC', true );
+		if ( ! $is_header_search ) {
+			$items = peracrm_client_list_sort_items( $items, $q );
 		}
 
 		return array(

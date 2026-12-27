@@ -32,7 +32,9 @@ module.exports = async function ({browser}) {
  for(const term of [recordID,'#'+recordID]) {
   await page.goto(target+'/crm/clients/?type=leads&client_group=seller&q='+encodeURIComponent(term));
   const rows=page.locator('table.crm-leads-table tr[data-row-url]');
-  if(await rows.count()!==1 || new URL(await rows.first().getAttribute('data-row-url'),target).pathname!==new URL(clientURL).pathname) throw Error('Scoped list ID search did not return the exact seller '+term);
+  const expectedCount=term.startsWith('#')?1:2;
+  if(await rows.count()!==expectedCount || new URL(await rows.first().getAttribute('data-row-url'),target).pathname!==new URL(clientURL).pathname) throw Error('Scoped list ID search did not prioritize the exact seller '+term);
+  if(!term.startsWith('#') && new URL(await rows.nth(1).getAttribute('data-row-url'),target).pathname!==new URL(target+'/crm/client/'+fixture.other+'/').pathname) throw Error('More-recent email collision is missing from numeric results');
  }
  await page.goto(target+'/crm/clients/?crm_client_search='+encodeURIComponent('#'+recordID));
  const globalRows=page.locator('table.crm-leads-table tr[data-row-url]');

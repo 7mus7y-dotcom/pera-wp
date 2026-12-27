@@ -1200,7 +1200,9 @@ if ( ! function_exists( 'pera_crm_get_leads_view_data' ) ) {
 			);
 		}
 
-		if ( function_exists( 'wp_list_sort' ) ) {
+		if ( function_exists( 'peracrm_client_list_sort_items' ) ) {
+			$items = peracrm_client_list_sort_items( $items, $q );
+		} elseif ( function_exists( 'wp_list_sort' ) ) {
 			$items = wp_list_sort( $items, 'last_activity_ts', 'DESC', true );
 		}
 
