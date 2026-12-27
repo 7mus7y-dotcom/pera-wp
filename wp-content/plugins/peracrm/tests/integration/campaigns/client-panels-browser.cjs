@@ -183,22 +183,24 @@ module.exports = async function ({browser}) {
    do {await new Promise(requestAnimationFrame);frames.push(read());} while(performance.now()-start<300);
    return frames;
   }
-  const initial=read(),forward=await sample(24);
+  const initial=read(),forward=await sample(12);
   const summaryVisible=document.querySelector('.crm-summary-header__title-row').getBoundingClientRect().bottom>header.getBoundingClientRect().bottom;
   const reverse=await sample(0);
   return {initial,forward,summaryVisible,reverse};
  });
  const end=motion.forward.at(-1),back=motion.reverse.at(-1);
  const interpolates=frames=>frames.some(frame=>frame.width>Math.min(motion.initial.width,end.width)+1 && frame.width<Math.max(motion.initial.width,end.width)-1 && frame.opacity>0&&frame.opacity<1);
- if(!motion.summaryVisible||!end.scrolled||end.opacity!==1||end.width>106||!motion.forward.some(frame=>frame.scrolled)||!motion.forward.slice(motion.forward.findIndex(frame=>frame.scrolled)).every(frame=>frame.scrolled)||!interpolates(motion.forward)||back.scrolled||back.opacity!==0||Math.abs(back.width-motion.initial.width)>1||!interpolates(motion.reverse)) {
+ if(!motion.summaryVisible||!end.scrolled||end.opacity!==1||end.width>106||!motion.forward.some(frame=>frame.scrolled)||!motion.forward.slice(motion.forward.findIndex(frame=>frame.scrolled)).every(frame=>frame.scrolled)||Math.abs(end.y-12)>1||!interpolates(motion.forward)||back.scrolled||back.opacity!==0||Math.abs(back.width-motion.initial.width)>1||!interpolates(motion.reverse)) {
   console.log('Header transition diagnostics '+JSON.stringify(motion));
   throw Error('Ghost and client context do not transition together in both directions');
  }
  await assertNormalHeader();
+ await page.waitForFunction(()=>!document.querySelector('#site-header').classList.contains('is-header-morphing')&&getComputedStyle(document.documentElement).overflowAnchor!=='none');
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.evaluate(()=>window.scrollTo({top:24,behavior:'instant'}));
+ await page.waitForFunction(()=>document.querySelector('#site-header').classList.contains('is-scrolled'));
+ if(!await header.evaluate(el=>['.peracrm-shell-logo-image','.crm-client-sticky-name','.crm-client-sticky-name__identity','.peracrm-header-actions__cluster'].every(selector=>getComputedStyle(el.querySelector(selector)).transitionDuration.split(',').every(duration=>parseFloat(duration)===0)))) throw Error('Reduced motion preference ignored');
  await assertCompactHeader('reduced-motion',true);
- if(await header.evaluate(el=>el.getAnimations({subtree:true}).some(animation=>animation instanceof CSSTransition && animation.playState==='running'))) throw Error('Reduced motion preference ignored');
  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
  await assertNormalHeader();
  await page.emulateMedia({reducedMotion:'no-preference'});

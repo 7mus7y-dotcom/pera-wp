@@ -9428,6 +9428,12 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-shell-date-pill .crm-p
   }
 }
 
+/* Suppress browser scroll anchoring only while the sticky shell resizes;
+   the ordinary document anchoring behaviour resumes after the animation. */
+html:has(body.crm-route #site-header.peracrm-shell-header.has-client-context.is-header-morphing) {
+  overflow-anchor: none;
+}
+
 /* The original shell scroll state drives all client header changes together.
    Keep the context in one grid throughout the animation; only its tracks,
    spacing, translucency and text visibility change. */

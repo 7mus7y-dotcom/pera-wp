@@ -3,12 +3,28 @@
   var header = document.querySelector('#site-header.peracrm-shell-header');
   var crmPage = document.querySelector('.crm-page');
   var rafId = 0;
+  var headerMotionTimer = 0;
 
   function syncScrolledState() {
     if (!header) {
       return;
     }
-    header.classList.toggle('is-scrolled', window.scrollY > 8);
+    var scrolled = window.scrollY > 8;
+    if (header.classList.contains('is-scrolled') === scrolled) {
+      return;
+    }
+    if (header.classList.contains('has-client-context')) {
+      // The animated logo/card change the in-flow sticky header's height.
+      // Chrome would otherwise anchor the page by changing scrollY, which
+      // can repeatedly cross the ghost threshold during a shallow scroll.
+      // Suspend anchoring only for this transition, not for CRM panel edits.
+      header.classList.add('is-header-morphing');
+      window.clearTimeout(headerMotionTimer);
+      headerMotionTimer = window.setTimeout(function () {
+        header.classList.remove('is-header-morphing');
+      }, 240);
+    }
+    header.classList.toggle('is-scrolled', scrolled);
   }
 
   function readHeaderOffset() {
