@@ -19,11 +19,12 @@ module.exports = async function ({browser}) {
   const metrics=await page.evaluate(()=>{
    const width=document.documentElement.clientWidth,sticky=document.querySelector('[data-crm-client-sticky-name]');
    const bound=sticky.getBoundingClientRect();
-   const parts=[...sticky.querySelectorAll('.crm-client-sticky-name__title, .crm-client-sticky-name__id, [data-crm-sticky-meta]')].map(part=>{const r=part.getBoundingClientRect();return {label:part.textContent.trim(),left:r.left,right:r.right};});
+   const active=sticky.closest('#site-header').classList.contains('has-compact-client-context');
+   const parts=[...sticky.querySelectorAll('.crm-client-sticky-name__title, .crm-client-sticky-name__id, [data-crm-sticky-meta], [data-crm-date-pill]')].map(part=>{const r=part.getBoundingClientRect();return {label:part.textContent.trim(),left:r.left,right:r.right,width:r.width,height:r.height};}).filter(part=>part.width>0&&part.height>0);
    const offenders=[...document.querySelectorAll('body *')].filter(el=>{const r=el.getBoundingClientRect();return r.width>0 && getComputedStyle(el).visibility!=='hidden' && (r.right>width+1 || r.left<-1);}).slice(0,15).map(el=>{const r=el.getBoundingClientRect();return {selector:el.tagName+'.'+String(el.className).slice(0,120),left:r.left,right:r.right};});
-   return {viewport:width,pageWidth:document.documentElement.scrollWidth,sticky:{left:bound.left,right:bound.right,height:bound.height},parts,offenders};
+   return {viewport:width,pageWidth:document.documentElement.scrollWidth,sticky:{left:bound.left,right:bound.right,height:bound.height},active,parts,offenders};
   });
-  const stickyFits=metrics.sticky.left>=-1 && metrics.sticky.right<=metrics.viewport+1 && metrics.parts.length===3 && metrics.parts.every(part=>part.left>=metrics.sticky.left-1 && part.right<=metrics.sticky.right+1) && metrics.sticky.height<=72;
+  const stickyFits=metrics.sticky.left>=-1 && metrics.sticky.right<=metrics.viewport+1 && metrics.parts.length===(metrics.active?4:1) && metrics.parts.every(part=>part.left>=metrics.sticky.left-1 && part.right<=metrics.sticky.right+1) && metrics.sticky.height<=72;
   if(!stickyFits || (checkPage && metrics.pageWidth>metrics.viewport+1)) {
    console.log('Client panel overflow diagnostics '+label+' '+JSON.stringify(metrics));
    await page.screenshot({path:'/evidence/client-panels-overflow-'+label+'.png',fullPage:true});
@@ -55,6 +56,7 @@ module.exports = async function ({browser}) {
  await page.goto(target+'/crm/clients/?crm_client_search='+encodeURIComponent('#'+recordID));
  const globalRows=page.locator('table.crm-leads-table tr[data-row-url]');
  if(await globalRows.count()!==1 || new URL(await globalRows.first().getAttribute('data-row-url'),target).pathname!==new URL(clientURL).pathname) throw Error('Full header ID search did not return the exact record');
+ if(await page.locator('[data-crm-date-pill]').count()!==1 || await page.locator('[data-crm-client-sticky-name]').count()) throw Error('Non-client shell should keep only its original date');
  // Optional module absence must not leave unused button slots.
  await page.setViewportSize({width:390,height:844});
  await page.waitForFunction(()=>document.querySelector('.crm-floating-dock > [data-peracrm-header-search]'));
@@ -90,7 +92,38 @@ module.exports = async function ({browser}) {
  await page.locator('[data-crm-manage-panels]').waitFor();
  const sticky=page.locator('[data-crm-client-sticky-name]');
  if(await sticky.locator('.crm-chip').count() || (await sticky.locator('.crm-client-sticky-name__id').textContent()).trim()!=='#'+recordID) throw Error('Sticky must use compact text and exact record ID');
- if((await sticky.getAttribute('aria-hidden'))!=='true') throw Error('Sticky duplicates visible summary at the top');
+ const header=page.locator('#site-header.peracrm-shell-header');
+ const date=page.locator('[data-crm-date-pill]');
+ const compactIdentity=sticky.locator('.crm-client-sticky-name__identity');
+ const assertNormalHeader=async()=>{
+  if(await compactIdentity.isVisible() || await sticky.locator('[data-crm-sticky-meta]').isVisible() || await date.count()!==1 || !await date.isVisible() || await header.evaluate(el=>el.classList.contains('has-compact-client-context'))) throw Error('Top of record must retain one date and not duplicate the visible summary');
+ };
+ await assertNormalHeader();
+ const activateCompact=async()=>{
+  await page.evaluate(()=>window.scrollTo(0,window.scrollY+document.querySelector('.crm-summary-header__title-row').getBoundingClientRect().bottom+48));
+  await page.waitForFunction(()=>document.querySelector('#site-header').classList.contains('has-compact-client-context'));
+  // Check consecutive animation frames: reflow must not collapse/expand in a loop.
+  if(!await page.evaluate(async()=>{
+   for(let i=0;i<5;i++){await new Promise(requestAnimationFrame);if(!document.querySelector('#site-header').classList.contains('has-compact-client-context')) return false;}
+   return true;
+  })) throw Error('Compact shell oscillates at scroll threshold');
+ };
+ const assertCompactHeader=async(label,small)=>{
+  await page.waitForFunction(()=>document.querySelector('#site-header').classList.contains('has-compact-client-context'));
+  const metrics=await page.evaluate(()=>{
+   const header=document.querySelector('#site-header'),card=header.querySelector('[data-crm-client-sticky-name]'),inner=header.querySelector('.header-inner');
+   const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,height:r.height,width:r.width};};
+   const style=getComputedStyle(inner);
+   const identity=card.querySelector('.crm-client-sticky-name__identity'),date=card.querySelector('[data-crm-date-pill]'),meta=card.querySelector('[data-crm-sticky-meta]');
+   const branding=header.querySelector('.peracrm-shell-branding'),menu=header.querySelector('.peracrm-header-actions');
+   const headerSearch=header.querySelector('[data-peracrm-header-search]');
+   return {header:rect(header),card:rect(card),inner:rect(inner),innerContentWidth:inner.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),identity:rect(identity),date:rect(date),meta:rect(meta),brand:rect(branding),menu:rect(menu),logoWidth:rect(branding.querySelector('img,svg')||branding).width,search:headerSearch?rect(headerSearch):null,dateCount:document.querySelectorAll('[data-crm-date-pill]').length,background:getComputedStyle(header).backgroundColor,dateBackground:getComputedStyle(date).backgroundColor,dateBorder:getComputedStyle(date).borderTopWidth};
+  });
+  const inside=(x,y)=>x.left>=y.left-1&&x.right<=y.right+1&&x.top>=y.top-1&&x.bottom<=y.bottom+1;
+  const common=metrics.dateCount===1 && inside(metrics.card,metrics.header) && [metrics.identity,metrics.date,metrics.meta].every(part=>part.width>0&&part.height>0&&inside(part,metrics.card)) && metrics.identity.right<=metrics.date.left+1 && Math.abs(metrics.identity.top-metrics.date.top)<=5 && metrics.meta.top>=Math.max(metrics.identity.bottom,metrics.date.bottom)-1 && metrics.card.height<=72 && metrics.background!=='rgba(0, 0, 0, 0)' && metrics.dateBackground==='rgba(0, 0, 0, 0)' && metrics.dateBorder==='0px';
+  const geometry=small?Math.abs(metrics.card.width-metrics.innerContentWidth)<=2&&metrics.card.top-Math.max(metrics.brand.bottom,metrics.menu.bottom)<=8&&metrics.card.top>=Math.max(metrics.brand.bottom,metrics.menu.bottom)-1&&metrics.logoWidth<=106:metrics.brand.right<=metrics.card.left+1&&(!metrics.search||metrics.card.right<=metrics.search.left+1);
+  if(!common||!geometry){console.log('Compact shell diagnostics '+label+' '+JSON.stringify(metrics));await page.screenshot({path:'/evidence/crm-compact-shell-failure-'+label+'.png'});throw Error('Client context/date are not aligned inside the shell '+label);}
+ };
  const dock=page.locator('body > .crm-floating-dock');
  const assertDock=async(label,small)=>{
   await page.waitForFunction(small=>document.querySelector('[data-peracrm-header-search]').parentElement.classList.contains('crm-floating-dock')===small,small);
@@ -130,20 +163,25 @@ module.exports = async function ({browser}) {
  if(await dock.isVisible()) throw Error('Dock sits above open menu');
  await page.keyboard.press('Escape');
  await dock.waitFor({state:'visible'});
- await page.evaluate(()=>window.scrollTo(0,window.scrollY+document.querySelector('.crm-summary-header__title-row').getBoundingClientRect().bottom+32));
- await page.waitForFunction(()=>document.querySelector('[data-crm-client-sticky-name]').getAttribute('aria-hidden')==='false');
- const stickyBox=await sticky.boundingBox(),headerBox=await page.locator('#site-header').boundingBox();
- if(!stickyBox||!headerBox||stickyBox.y<headerBox.y+headerBox.height-1||stickyBox.height>72) throw Error('Sticky does not fit below actual header');
- await page.screenshot({path:'/evidence/crm-client-sticky-mobile.png'});
+ await activateCompact();
+ await assertCompactHeader('mobile',true);
+ await page.screenshot({path:'/evidence/crm-client-compact-mobile.png'});
  await page.setViewportSize({width:320,height:800});
  await assertDock('narrow',true);
+ await activateCompact();
+ await assertCompactHeader('narrow',true);
  await assertLayout('compact-sticky-narrow',false);
  await page.setViewportSize({width:820,height:1000});
  await assertDock('tablet',true);
+ await activateCompact();
+ await assertCompactHeader('tablet',true);
  await page.setViewportSize({width:1440,height:1000});
  await assertDock('desktop-restored',false);
+ await activateCompact();
+ await assertCompactHeader('desktop-restored',false);
  await page.evaluate(()=>window.scrollTo(0,0));
- await page.waitForFunction(()=>document.querySelector('[data-crm-client-sticky-name]').getAttribute('aria-hidden')==='true');
+ await page.waitForFunction(()=>!document.querySelector('#site-header').classList.contains('has-compact-client-context'));
+ await assertNormalHeader();
  const manager=page.locator('[data-crm-manage-panels]');
  if(await manager.locator('summary').count() || await manager.evaluate(el=>el.tagName!=='SECTION')) throw Error('Manage panels must be a permanent section');
  if(!await toggle('deals').isVisible()) throw Error('Visibility controls require expansion');
@@ -190,8 +228,8 @@ module.exports = async function ({browser}) {
  // The landlord's stored qualified stage is deliberately labelled Property assessed.
  if(summaryStage!=='Property assessed'||!/landlord/i.test(summaryRoles)||!/seller/i.test(summaryRoles)||!roleMeta.includes(summaryStage)||!roleMeta.includes(summaryRoles)||await sticky.locator('.crm-chip').count()) throw Error('Sticky metadata did not reconcile combined roles and role-specific stage: '+JSON.stringify({roleMeta,summaryStage,summaryRoles}));
  // Combined roles fit on a normal phone and the smallest supported viewport.
- await page.setViewportSize({width:390,height:844}); await assertLayout('multi-role-mobile');
- await page.setViewportSize({width:320,height:800}); await assertLayout('multi-role-narrow',false);
+ await page.setViewportSize({width:390,height:844}); await activateCompact(); await assertCompactHeader('multi-role-mobile',true); await assertLayout('multi-role-mobile');
+ await page.setViewportSize({width:320,height:800}); await activateCompact(); await assertCompactHeader('multi-role-narrow',true); await assertLayout('multi-role-narrow',false);
  await page.setViewportSize({width:1440,height:1000});
 
  await page.locator('#crm-status-form select[name="peracrm_client_type"]').selectOption('seller');
@@ -206,8 +244,11 @@ module.exports = async function ({browser}) {
  if(!await panel('seller_properties').isVisible()) throw Error('Restore all failed');
  for (const [name,width,height,scheme] of [['desktop',1440,1000,'light'],['tablet',820,1100,'light'],['mobile',390,844,'light'],['mobile-dark',390,844,'dark']]) {
   await page.setViewportSize({width,height}); await page.emulateMedia({colorScheme:scheme});
+  await activateCompact();
   await assertLayout(name);
+  await assertCompactHeader(name,width<=1024);
   await assertDock(name,width<=1024);
+  if(width===390) await page.screenshot({path:'/evidence/crm-compact-shell-'+name+'.png'});
   for(const key of ['deals','seller_properties','enquiries','theme_portfolio']) {
    const header=panel(key).locator(':scope > .crm-section__header');
    const heading=await header.locator(':scope > :first-child').boundingBox();
@@ -235,5 +276,5 @@ module.exports = async function ({browser}) {
  await adminContext.close();
  if(errors.length) throw Error(errors.join('\n'));
  await context.close();
- console.log('PASS browser: client panels persistence, protected controls, nonce checks, keyboard, rollback, eligibility, compact sticky identity, floating dock and responsive/dark layouts');
+ console.log('PASS browser: client panels persistence, protected controls, nonce checks, keyboard, rollback, eligibility, integrated compact client/date header, unchanged floating dock and responsive/dark layouts');
 };

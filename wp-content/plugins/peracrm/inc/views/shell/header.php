@@ -18,6 +18,8 @@ $plugin_logo_path = trailingslashit(PERACRM_PATH) . 'logos-icons/pera-logo.svg';
 $plugin_logo_url = trailingslashit(PERACRM_URL) . 'logos-icons/pera-logo.svg';
 $has_plugin_logo = file_exists($plugin_logo_path);
 $show_crm_nav_toggle = isset($args['show_crm_nav_toggle']) ? (bool) $args['show_crm_nav_toggle'] : true;
+$client_context = is_array($args['client_context'] ?? null) ? $args['client_context'] : array();
+$show_client_context = !empty($client_context['id']);
 $show_header_search = is_user_logged_in()
     && (
         (function_exists('pera_crm_user_can_access') && pera_crm_user_can_access())
@@ -83,9 +85,20 @@ $header_search_term = isset($_GET['crm_client_search'])
     </form>
     <?php endif; ?>
 
-    <div class="crm-page-date-pill peracrm-shell-date-pill" data-crm-date-pill aria-label="<?php echo esc_attr__( 'Current date', 'peracrm' ); ?>">
-      <strong class="crm-page-date-pill__value"><?php echo esc_html( wp_date( 'd/M/Y' ) ); ?></strong>
+    <?php if ($show_client_context) : ?>
+    <div class="crm-client-sticky-name" data-crm-client-sticky-name>
+      <div class="crm-client-sticky-name__identity">
+        <p class="crm-client-sticky-name__title" title="<?php echo esc_attr($client_context['name']); ?>"><?php echo esc_html($client_context['name']); ?></p>
+        <span class="crm-client-sticky-name__id" aria-label="<?php echo esc_attr(sprintf(__('Record ID %d', 'peracrm'), $client_context['id'])); ?>">#<?php echo esc_html((string) $client_context['id']); ?></span>
+      </div>
+      <div class="crm-client-sticky-name__meta" data-crm-sticky-meta title="<?php echo esc_attr($client_context['meta']); ?>"><?php echo esc_html($client_context['meta']); ?></div>
+    <?php endif; ?>
+      <div class="crm-page-date-pill peracrm-shell-date-pill" data-crm-date-pill aria-label="<?php echo esc_attr__( 'Current date', 'peracrm' ); ?>">
+        <strong class="crm-page-date-pill__value"><?php echo esc_html( wp_date( 'd/M/Y' ) ); ?></strong>
+      </div>
+    <?php if ($show_client_context) : ?>
     </div>
+    <?php endif; ?>
 
     <?php if ($show_crm_nav_toggle) : ?>
     <div class="peracrm-header-actions" data-peracrm-header-actions>
