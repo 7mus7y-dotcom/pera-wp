@@ -44,7 +44,7 @@ $header_search_term = isset($_GET['crm_client_search'])
 
 <a href="#primary" class="skip-link"><?php esc_html_e('Skip to content', 'peracrm'); ?></a>
 
-<header id="site-header" class="site-header peracrm-shell-header" role="banner">
+<header id="site-header" class="site-header peracrm-shell-header<?php echo $show_client_context ? ' has-client-context' : ''; ?>" role="banner">
   <div class="container header-inner">
     <div class="site-branding peracrm-shell-branding">
       <div class="peracrm-shell-logo-block">

@@ -19,8 +19,8 @@ module.exports = async function ({browser}) {
   const metrics=await page.evaluate(()=>{
    const width=document.documentElement.clientWidth,sticky=document.querySelector('[data-crm-client-sticky-name]');
    const bound=sticky.getBoundingClientRect();
-   const active=sticky.closest('#site-header').classList.contains('has-compact-client-context');
-   const parts=[...sticky.querySelectorAll('.crm-client-sticky-name__title, .crm-client-sticky-name__id, [data-crm-sticky-meta], [data-crm-date-pill]')].map(part=>{const r=part.getBoundingClientRect();return {label:part.textContent.trim(),left:r.left,right:r.right,width:r.width,height:r.height};}).filter(part=>part.width>0&&part.height>0);
+   const active=sticky.closest('#site-header').classList.contains('is-scrolled');
+   const parts=[...sticky.querySelectorAll('.crm-client-sticky-name__title, .crm-client-sticky-name__id, [data-crm-sticky-meta], [data-crm-date-pill]')].filter(part=>getComputedStyle(part).visibility!=='hidden').map(part=>{const r=part.getBoundingClientRect();return {label:part.textContent.trim(),left:r.left,right:r.right,width:r.width,height:r.height};}).filter(part=>part.width>0&&part.height>0);
    const offenders=[...document.querySelectorAll('body *')].filter(el=>{const r=el.getBoundingClientRect();return r.width>0 && getComputedStyle(el).visibility!=='hidden' && (r.right>width+1 || r.left<-1);}).slice(0,15).map(el=>{const r=el.getBoundingClientRect();return {selector:el.tagName+'.'+String(el.className).slice(0,120),left:r.left,right:r.right};});
    return {viewport:width,pageWidth:document.documentElement.scrollWidth,sticky:{left:bound.left,right:bound.right,height:bound.height},active,parts,offenders};
   });
@@ -95,21 +95,27 @@ module.exports = async function ({browser}) {
  const header=page.locator('#site-header.peracrm-shell-header');
  const date=page.locator('[data-crm-date-pill]');
  const compactIdentity=sticky.locator('.crm-client-sticky-name__identity');
+ const waitHeaderMotion=async()=>{
+  await page.waitForFunction(()=>!document.querySelector('#site-header').getAnimations({subtree:true}).some(animation=>animation instanceof CSSTransition && animation.playState==='running'));
+ };
  const assertNormalHeader=async()=>{
-  if(await compactIdentity.isVisible() || await sticky.locator('[data-crm-sticky-meta]').isVisible() || await date.count()!==1 || !await date.isVisible() || await header.evaluate(el=>el.classList.contains('has-compact-client-context'))) throw Error('Top of record must retain one date and not duplicate the visible summary');
+  await page.waitForFunction(()=>!document.querySelector('#site-header').classList.contains('is-scrolled'));
+  await waitHeaderMotion();
+  if(await compactIdentity.isVisible() || await sticky.locator('[data-crm-sticky-meta]').isVisible() || await date.count()!==1 || !await date.isVisible() || await header.evaluate(el=>el.classList.contains('is-scrolled'))) throw Error('Top of record must retain one date and not duplicate the visible summary');
  };
  await assertNormalHeader();
  const activateCompact=async()=>{
   await page.evaluate(()=>window.scrollTo(0,window.scrollY+document.querySelector('.crm-summary-header__title-row').getBoundingClientRect().bottom+48));
-  await page.waitForFunction(()=>document.querySelector('#site-header').classList.contains('has-compact-client-context'));
+  await page.waitForFunction(()=>document.querySelector('#site-header').classList.contains('is-scrolled'));
   // Check consecutive animation frames: reflow must not collapse/expand in a loop.
   if(!await page.evaluate(async()=>{
-   for(let i=0;i<5;i++){await new Promise(requestAnimationFrame);if(!document.querySelector('#site-header').classList.contains('has-compact-client-context')) return false;}
+   for(let i=0;i<5;i++){await new Promise(requestAnimationFrame);if(!document.querySelector('#site-header').classList.contains('is-scrolled')) return false;}
    return true;
   })) throw Error('Compact shell oscillates at scroll threshold');
  };
  const assertCompactHeader=async(label,small)=>{
-  await page.waitForFunction(()=>document.querySelector('#site-header').classList.contains('has-compact-client-context'));
+  await page.waitForFunction(()=>document.querySelector('#site-header').classList.contains('is-scrolled'));
+  await waitHeaderMotion();
   const metrics=await page.evaluate(()=>{
    const header=document.querySelector('#site-header'),card=header.querySelector('[data-crm-client-sticky-name]'),inner=header.querySelector('.header-inner');
    const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,height:r.height,width:r.width};};
@@ -117,10 +123,10 @@ module.exports = async function ({browser}) {
    const identity=card.querySelector('.crm-client-sticky-name__identity'),date=card.querySelector('[data-crm-date-pill]'),meta=card.querySelector('[data-crm-sticky-meta]');
    const branding=header.querySelector('.peracrm-shell-branding'),menu=header.querySelector('.peracrm-header-actions');
    const headerSearch=header.querySelector('[data-peracrm-header-search]');
-   return {header:rect(header),card:rect(card),inner:rect(inner),innerContentWidth:inner.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),identity:rect(identity),date:rect(date),meta:rect(meta),brand:rect(branding),menu:rect(menu),logoWidth:rect(branding.querySelector('img,svg')||branding).width,search:headerSearch?rect(headerSearch):null,dateCount:document.querySelectorAll('[data-crm-date-pill]').length,background:getComputedStyle(header).backgroundColor,dateBackground:getComputedStyle(date).backgroundColor,dateBorder:getComputedStyle(date).borderTopWidth};
+   return {header:rect(header),card:rect(card),inner:rect(inner),innerContentWidth:inner.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),identity:rect(identity),date:rect(date),meta:rect(meta),brand:rect(branding),menu:rect(menu),logoWidth:rect(branding.querySelector('img,svg')||branding).width,search:headerSearch?rect(headerSearch):null,dateCount:document.querySelectorAll('[data-crm-date-pill]').length,background:getComputedStyle(header).backgroundColor,cardGlass:getComputedStyle(card).backdropFilter,cardBackground:getComputedStyle(card).backgroundColor,logoGlass:getComputedStyle(branding.querySelector('.peracrm-shell-logo-block')).backdropFilter,menuGlass:getComputedStyle(menu.querySelector('.peracrm-header-actions__cluster')).backdropFilter,dateBackground:getComputedStyle(date).backgroundColor,dateBorder:getComputedStyle(date).borderTopColor};
   });
   const inside=(x,y)=>x.left>=y.left-1&&x.right<=y.right+1&&x.top>=y.top-1&&x.bottom<=y.bottom+1;
-  const common=metrics.dateCount===1 && inside(metrics.card,metrics.header) && [metrics.identity,metrics.date,metrics.meta].every(part=>part.width>0&&part.height>0&&inside(part,metrics.card)) && metrics.identity.right<=metrics.date.left+1 && Math.abs(metrics.identity.top-metrics.date.top)<=5 && metrics.meta.top>=Math.max(metrics.identity.bottom,metrics.date.bottom)-1 && metrics.card.height<=72 && metrics.background!=='rgba(0, 0, 0, 0)' && metrics.dateBackground==='rgba(0, 0, 0, 0)' && metrics.dateBorder==='0px';
+  const common=metrics.dateCount===1 && inside(metrics.card,metrics.header) && [metrics.identity,metrics.date,metrics.meta].every(part=>part.width>0&&part.height>0&&inside(part,metrics.card)) && metrics.identity.right<=metrics.date.left+1 && Math.abs(metrics.identity.top-metrics.date.top)<=5 && metrics.meta.top>=Math.max(metrics.identity.bottom,metrics.date.bottom)-1 && metrics.card.height<=72 && metrics.background==='rgba(0, 0, 0, 0)' && metrics.cardGlass==='blur(16px)' && metrics.cardBackground!=='rgba(0, 0, 0, 0)' && metrics.logoGlass==='blur(16px)' && (!small||metrics.menuGlass==='blur(16px)') && metrics.dateBackground==='rgba(0, 0, 0, 0)' && metrics.dateBorder==='rgba(0, 0, 0, 0)';
   const geometry=small?Math.abs(metrics.card.width-metrics.innerContentWidth)<=2&&metrics.card.top-Math.max(metrics.brand.bottom,metrics.menu.bottom)<=8&&metrics.card.top>=Math.max(metrics.brand.bottom,metrics.menu.bottom)-1&&metrics.logoWidth<=106:metrics.brand.right<=metrics.card.left+1&&(!metrics.search||metrics.card.right<=metrics.search.left+1);
   if(!common||!geometry){console.log('Compact shell diagnostics '+label+' '+JSON.stringify(metrics));await page.screenshot({path:'/evidence/crm-compact-shell-failure-'+label+'.png'});throw Error('Client context/date are not aligned inside the shell '+label);}
  };
@@ -163,6 +169,41 @@ module.exports = async function ({browser}) {
  if(await dock.isVisible()) throw Error('Dock sits above open menu');
  await page.keyboard.press('Escape');
  await dock.waitFor({state:'visible'});
+ // A shallow scroll must animate straight to the client ghost, even while
+ // the in-flow summary title is still below the header; no second threshold.
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await assertNormalHeader();
+ const motion=await page.evaluate(async()=>{
+  const header=document.querySelector('#site-header'),logo=header.querySelector('.peracrm-shell-logo-block img, .peracrm-shell-logo-block svg'),identity=header.querySelector('.crm-client-sticky-name__identity');
+  const read=()=>({scrolled:header.classList.contains('is-scrolled'),width:logo.getBoundingClientRect().width,opacity:Number(getComputedStyle(identity).opacity),y:window.scrollY});
+  async function sample(top){
+   window.scrollTo({top,behavior:'instant'});
+   const frames=[],start=performance.now();
+   do {await new Promise(requestAnimationFrame);frames.push(read());} while(performance.now()-start<300);
+   return frames;
+  }
+  const initial=read(),forward=await sample(12);
+  const summaryVisible=document.querySelector('.crm-summary-header__title-row').getBoundingClientRect().bottom>header.getBoundingClientRect().bottom;
+  const reverse=await sample(0);
+  return {initial,forward,summaryVisible,reverse};
+ });
+ const end=motion.forward.at(-1),back=motion.reverse.at(-1);
+ const interpolates=frames=>frames.some(frame=>frame.width>Math.min(motion.initial.width,end.width)+1 && frame.width<Math.max(motion.initial.width,end.width)-1 && frame.opacity>0&&frame.opacity<1);
+ if(!motion.summaryVisible||!end.scrolled||end.opacity!==1||end.width>106||!motion.forward.some(frame=>frame.scrolled)||!motion.forward.slice(motion.forward.findIndex(frame=>frame.scrolled)).every(frame=>frame.scrolled)||Math.abs(end.y-12)>1||!interpolates(motion.forward)||back.scrolled||back.opacity!==0||Math.abs(back.width-motion.initial.width)>1||!interpolates(motion.reverse)) {
+  console.log('Header transition diagnostics '+JSON.stringify(motion));
+  throw Error('Ghost and client context do not transition together in both directions');
+ }
+ await assertNormalHeader();
+ await page.waitForFunction(()=>!document.querySelector('#site-header').classList.contains('is-header-morphing')&&getComputedStyle(document.documentElement).overflowAnchor!=='none');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.evaluate(()=>window.scrollTo({top:24,behavior:'instant'}));
+ await page.waitForFunction(()=>document.querySelector('#site-header').classList.contains('is-scrolled'));
+ if(!await header.evaluate(el=>['.peracrm-shell-logo-image','.crm-client-sticky-name','.crm-client-sticky-name__identity','.peracrm-header-actions__cluster'].every(selector=>getComputedStyle(el.querySelector(selector)).transitionDuration.split(',').every(duration=>parseFloat(duration)===0)))) throw Error('Reduced motion preference ignored');
+ await assertCompactHeader('reduced-motion',true);
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await assertNormalHeader();
+ await page.emulateMedia({reducedMotion:'no-preference'});
  await activateCompact();
  await assertCompactHeader('mobile',true);
  await page.screenshot({path:'/evidence/crm-client-compact-mobile.png'});
@@ -180,7 +221,7 @@ module.exports = async function ({browser}) {
  await activateCompact();
  await assertCompactHeader('desktop-restored',false);
  await page.evaluate(()=>window.scrollTo(0,0));
- await page.waitForFunction(()=>!document.querySelector('#site-header').classList.contains('has-compact-client-context'));
+ await page.waitForFunction(()=>!document.querySelector('#site-header').classList.contains('is-scrolled'));
  await assertNormalHeader();
  const manager=page.locator('[data-crm-manage-panels]');
  if(await manager.locator('summary').count() || await manager.evaluate(el=>el.tagName!=='SECTION')) throw Error('Manage panels must be a permanent section');
@@ -276,5 +317,5 @@ module.exports = async function ({browser}) {
  await adminContext.close();
  if(errors.length) throw Error(errors.join('\n'));
  await context.close();
- console.log('PASS browser: client panels persistence, protected controls, nonce checks, keyboard, rollback, eligibility, integrated compact client/date header, unchanged floating dock and responsive/dark layouts');
+ console.log('PASS browser: client panels persistence, protected controls, nonce checks, keyboard, rollback, eligibility, single reversible client ghost transition, integrated client/date header, unchanged floating dock and responsive/dark layouts');
 };
