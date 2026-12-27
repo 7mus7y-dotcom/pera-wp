@@ -187,7 +187,8 @@ function peracrm_client_get_profile($client_id)
 
     return [
         'status' => get_post_meta($client_id, '_peracrm_status', true),
-        'client_type' => get_post_meta($client_id, '_peracrm_client_type', true),
+        'client_type' => function_exists('peracrm_party_primary_type') ? peracrm_party_primary_type($client_id) : get_post_meta($client_id, '_peracrm_client_type', true),
+        'role_types' => function_exists('peracrm_party_role_types') ? peracrm_party_role_types($client_id) : [],
         'preferred_contact' => get_post_meta($client_id, '_peracrm_preferred_contact', true),
         'budget_min_usd' => get_post_meta($client_id, '_peracrm_budget_min_usd', true),
         'budget_max_usd' => get_post_meta($client_id, '_peracrm_budget_max_usd', true),
@@ -366,7 +367,8 @@ function peracrm_client_update_profile($client_id, $data)
     $fields = [];
     if (array_key_exists('property_types', $data)) {
         $effective_type = $client_type ?: (get_post_meta($client_id, '_peracrm_client_type', true) ?: get_post_meta($client_id, 'peracrm_client_type', true));
-        if (in_array($effective_type, ['citizenship', 'investor', 'lifestyle'], true)) {
+        if (in_array($effective_type, ['buyer', 'citizenship', 'investor', 'lifestyle'], true)
+            || (function_exists('peracrm_party_has_type') && peracrm_party_has_type($client_id, 'buyer'))) {
             $types = peracrm_normalize_property_types($data['property_types']);
             $fields['_peracrm_property_types'] = $types ?: '';
         }
@@ -375,7 +377,11 @@ function peracrm_client_update_profile($client_id, $data)
         $fields['_peracrm_status'] = $status;
     }
     if (array_key_exists('client_type', $data)) {
-        $fields['_peracrm_client_type'] = $client_type;
+        if (function_exists('peracrm_party_set_primary_type')) {
+            if (!peracrm_party_set_primary_type($client_id, $client_type)) { return false; }
+        } else {
+            $fields['_peracrm_client_type'] = $client_type;
+        }
     }
     if (array_key_exists('preferred_contact', $data)) {
         $fields['_peracrm_preferred_contact'] = $preferred_contact;
@@ -439,6 +445,7 @@ function peracrm_client_update_profile($client_id, $data)
 function peracrm_client_type_options()
 {
     return [
+        'buyer' => 'Buyer',
         'citizenship' => 'Citizenship',
         'investor' => 'Investor',
         'lifestyle' => 'Lifestyle',
@@ -465,11 +472,11 @@ function peracrm_party_get_derived_type($party_id)
         return 'lead';
     }
 
-    if (!function_exists('peracrm_party_batch_get_closed_won_client_ids')) {
+    if (!function_exists('peracrm_party_batch_get_client_ids')) {
         return 'lead';
     }
 
-    $client_ids = peracrm_party_batch_get_closed_won_client_ids([$party_id]);
+    $client_ids = peracrm_party_batch_get_client_ids([$party_id]);
 
     return in_array($party_id, array_map('intval', (array) $client_ids), true) ? 'client' : 'lead';
 }

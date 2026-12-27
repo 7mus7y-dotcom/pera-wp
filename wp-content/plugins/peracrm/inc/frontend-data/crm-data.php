@@ -555,8 +555,8 @@ if ( ! function_exists( 'pera_crm_get_recent_leads' ) ) {
 			return array();
 		}
 
-		$client_ids     = function_exists( 'peracrm_party_batch_get_closed_won_client_ids' )
-			? array_map( 'intval', peracrm_party_batch_get_closed_won_client_ids( $ids ) )
+		$client_ids     = function_exists( 'peracrm_party_batch_get_client_ids' )
+			? array_map( 'intval', peracrm_party_batch_get_client_ids( $ids ) )
 			: array();
 		$client_lookup  = array_flip( $client_ids );
 		$party_map      = function_exists( 'peracrm_party_get_status_by_ids' ) ? peracrm_party_get_status_by_ids( $ids ) : array();
@@ -652,8 +652,8 @@ if ( ! function_exists( 'pera_crm_get_recent_leads' ) ) {
 		}
 
 		$ids = array_values( array_map( 'intval', (array) get_posts( $args ) ) );
-		$client_ids = function_exists( 'peracrm_party_batch_get_closed_won_client_ids' )
-			? array_map( 'intval', peracrm_party_batch_get_closed_won_client_ids( $ids ) )
+		$client_ids = function_exists( 'peracrm_party_batch_get_client_ids' )
+			? array_map( 'intval', peracrm_party_batch_get_client_ids( $ids ) )
 			: array();
 		$client_lookup = array_flip( $client_ids );
 
@@ -1494,7 +1494,13 @@ if ( ! function_exists( 'pera_crm_get_leads_view_data' ) ) {
 			'no_found_rows'  => true,
 		);
 
-		if ( pera_crm_user_is_employee( $current_user_id ) ) {
+		$effective_id = function_exists( 'peracrm_get_effective_crm_user_id' ) ? peracrm_get_effective_crm_user_id() : $current_user_id;
+		if ( function_exists( 'peracrm_get_client_access_scope' ) ) {
+			$scope = peracrm_get_client_access_scope( $effective_id );
+			if ( 'full' !== $scope['type'] ) {
+				$query_args['post__in'] = empty( $scope['ids'] ) ? array( 0 ) : $scope['ids'];
+			}
+		} elseif ( pera_crm_user_is_employee( $current_user_id ) ) {
 			$query_args['post__in'] = empty( $allowed_ids ) ? array( 0 ) : $allowed_ids;
 		}
 
@@ -1518,8 +1524,8 @@ if ( ! function_exists( 'pera_crm_get_leads_view_data' ) ) {
 			);
 		}
 
-		$client_ids = function_exists( 'peracrm_party_batch_get_closed_won_client_ids' )
-			? array_map( 'intval', peracrm_party_batch_get_closed_won_client_ids( $post_ids ) )
+		$client_ids = function_exists( 'peracrm_party_batch_get_client_ids' )
+			? array_map( 'intval', peracrm_party_batch_get_client_ids( $post_ids ) )
 			: array();
 		$client_lookup = array_flip( $client_ids );
 		$base_ids = $is_header_search ? $post_ids : array_values(
@@ -1555,12 +1561,7 @@ if ( ! function_exists( 'pera_crm_get_leads_view_data' ) ) {
 				array_filter(
 					$filtered_ids,
 					static function ( int $lead_id ): bool {
-						$client_type = sanitize_key( (string) get_post_meta( $lead_id, '_peracrm_client_type', true ) );
-						if ( '' === $client_type ) {
-							$client_type = sanitize_key( (string) get_post_meta( $lead_id, 'peracrm_client_type', true ) );
-						}
-
-						return 'agent' === $client_type;
+						return peracrm_party_has_type( $lead_id, 'agent' );
 					}
 				)
 			);
@@ -1626,56 +1627,22 @@ if ( ! function_exists( 'pera_crm_get_leads_view_data' ) ) {
 		}
 
 		if ( ! $is_header_search && '' !== $q ) {
-			$term = function_exists( 'mb_strtolower' ) ? mb_strtolower( $q ) : strtolower( $q );
-			$filtered_ids = array_values(
-				array_filter(
-					$filtered_ids,
-					static function ( int $lead_id ) use ( $term ): bool {
-						$title = function_exists( 'mb_strtolower' ) ? mb_strtolower( get_the_title( $lead_id ) ) : strtolower( get_the_title( $lead_id ) );
-						if ( false !== strpos( $title, $term ) ) {
-							return true;
-						}
-
-						$email_fields = array( '_peracrm_email', 'crm_primary_email', 'primary_email' );
-						foreach ( $email_fields as $field_key ) {
-							$email_value = (string) get_post_meta( $lead_id, $field_key, true );
-							$email_value = function_exists( 'mb_strtolower' ) ? mb_strtolower( $email_value ) : strtolower( $email_value );
-							if ( '' !== $email_value && false !== strpos( $email_value, $term ) ) {
-								return true;
-							}
-						}
-
-						return false;
-					}
-				)
-			);
+			$filtered_ids = peracrm_client_list_search_ids( $filtered_ids, $q );
 		}
 
 		if ( ! $is_header_search && '' !== $client_type_filter ) {
 			$filtered_ids = array_values( array_filter( $filtered_ids, static function ( int $lead_id ) use ( $client_type_filter ): bool {
-				$stored_type = sanitize_key( (string) get_post_meta( $lead_id, '_peracrm_client_type', true ) );
-				if ( '' === $stored_type ) {
-					$stored_type = sanitize_key( (string) get_post_meta( $lead_id, 'peracrm_client_type', true ) );
-				}
-				return $stored_type === $client_type_filter;
+				return peracrm_party_has_type( $lead_id, $client_type_filter );
 			} ) );
 		}
 
 		if ( ! $is_header_search ) {
 			$allowed_group_types = $client_group_types[ $client_group ];
 			$filtered_ids = array_values( array_filter( $filtered_ids, static function ( int $lead_id ) use ( $allowed_group_types ): bool {
-				$client_type = '';
-				if ( function_exists( 'peracrm_client_get_profile' ) ) {
-					$profile = (array) peracrm_client_get_profile( $lead_id );
-					$client_type = sanitize_key( (string) ( $profile['client_type'] ?? '' ) );
+				foreach ( $allowed_group_types as $type ) {
+					if ( peracrm_party_has_type( $lead_id, $type ) ) { return true; }
 				}
-				if ( '' === $client_type ) {
-					$client_type = sanitize_key( (string) get_post_meta( $lead_id, '_peracrm_client_type', true ) );
-				}
-				if ( '' === $client_type ) {
-					$client_type = sanitize_key( (string) get_post_meta( $lead_id, 'peracrm_client_type', true ) );
-				}
-				return in_array( $client_type, $allowed_group_types, true );
+				return false;
 			} ) );
 		}
 
@@ -1738,17 +1705,8 @@ if ( ! function_exists( 'pera_crm_get_leads_view_data' ) ) {
 			$next_task_today   = $next_task_due_ts >= $today_start_ts && $next_task_due_ts <= $today_end_ts;
 			$next_task_future  = $next_task_due_ts > $today_end_ts;
 
-			$client_type_key = sanitize_key( (string) get_post_meta( $lead_id, '_peracrm_client_type', true ) );
-			if ( '' === $client_type_key ) {
-				$client_type_key = sanitize_key( (string) get_post_meta( $lead_id, 'peracrm_client_type', true ) );
-			}
-			$type_options = function_exists( 'peracrm_client_type_options' ) ? (array) peracrm_client_type_options() : array();
-			$client_type_label = function_exists( 'peracrm_header_search_label_from_key' )
-				? peracrm_header_search_label_from_key( $client_type_key, $type_options )
-				: ucwords( str_replace( array( '_', '-' ), ' ', $client_type_key ) );
-			if ( '' === $client_type_label ) {
-				$client_type_label = isset( $client_lookup[ $lead_id ] ) ? __( 'Client', 'peracrm' ) : __( 'Lead', 'peracrm' );
-			}
+			$role_types = peracrm_party_role_types( $lead_id );
+			$client_type_label = implode( ' · ', peracrm_party_role_labels( $role_types ) );
 
 			$items[] = array(
 				'id'               => $lead_id,
@@ -1766,6 +1724,7 @@ if ( ! function_exists( 'pera_crm_get_leads_view_data' ) ) {
 				'updated_ts'       => $updated_ts,
 				'derived_type'     => isset( $client_lookup[ $lead_id ] ) ? 'client' : 'lead',
 				'client_type_label' => $client_type_label,
+				'role_types' => $role_types,
 				'whatsapp_url'    => $whatsapp_url,
 				'crm_url'          => function_exists( 'pera_crm_get_client_view_url' ) ? pera_crm_get_client_view_url( $lead_id ) : home_url( '/crm/client/' . $lead_id . '/' ),
 				'record_health'    => isset( $health['label'] ) ? (string) $health['label'] : '',
@@ -1783,8 +1742,8 @@ if ( ! function_exists( 'pera_crm_get_leads_view_data' ) ) {
 			);
 		}
 
-		if ( ! $is_header_search && function_exists( 'wp_list_sort' ) ) {
-			$items = wp_list_sort( $items, 'last_activity_ts', 'DESC', true );
+		if ( ! $is_header_search ) {
+			$items = peracrm_client_list_sort_items( $items, $q );
 		}
 
 		return array(
@@ -2031,6 +1990,7 @@ if ( ! function_exists( 'pera_crm_get_pipeline_view_data' ) ) {
 
 		$clients = get_posts( $query_args );
 		$ids     = array_values( array_filter( array_map( 'intval', wp_list_pluck( (array) $clients, 'ID' ) ) ) );
+		$pipeline_client_lookup = array_fill_keys( peracrm_party_batch_get_client_ids( $ids ), true );
 
 		$party_map = array();
 		if ( ! empty( $ids ) && function_exists( 'peracrm_party_get_status_by_ids' ) ) {
@@ -2108,6 +2068,8 @@ if ( ! function_exists( 'pera_crm_get_pipeline_view_data' ) ) {
 				'engagement_state' => $engagement,
 				'last_activity' => $last_label,
 				'lead_source'   => $lead_source,
+				'derived_type'  => isset( $pipeline_client_lookup[$client_id] ) ? 'client' : 'lead',
+				'client_type_label' => implode( ' · ', peracrm_party_role_labels( peracrm_party_role_types( $client_id ) ) ),
 				'budget_min'    => $budget_min,
 				'budget_max'    => $budget_max,
 			);
@@ -2321,7 +2283,7 @@ if ( ! function_exists( 'pera_crm_filter_true_lead_party_ids' ) ) {
 	/**
 	 * Canonical lead filter:
 	 * - `crm_client` holds party records.
-	 * - parties with completed deals are treated as converted clients and excluded.
+	 * - parties classified as clients are excluded, regardless of deal history.
 	 *
 	 * @param int[] $party_ids
 	 * @return int[]
@@ -2332,8 +2294,8 @@ if ( ! function_exists( 'pera_crm_filter_true_lead_party_ids' ) ) {
 			return array();
 		}
 
-		$converted_client_ids = function_exists( 'peracrm_party_batch_get_closed_won_client_ids' )
-			? array_map( 'intval', (array) peracrm_party_batch_get_closed_won_client_ids( $party_ids ) )
+		$converted_client_ids = function_exists( 'peracrm_party_batch_get_client_ids' )
+			? array_map( 'intval', (array) peracrm_party_batch_get_client_ids( $party_ids ) )
 			: array();
 		$converted_lookup     = array_fill_keys( $converted_client_ids, true );
 		$lead_ids             = array();

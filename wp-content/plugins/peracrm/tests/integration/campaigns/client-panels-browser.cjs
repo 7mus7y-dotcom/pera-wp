@@ -15,6 +15,46 @@ module.exports = async function ({browser}) {
  const panel=key=>page.locator('[data-crm-optional-panel="'+key+'"]');
  const toggle=key=>page.locator('[data-crm-panel-toggle="'+key+'"]');
  const settle=async()=>{await page.waitForFunction(()=>document.querySelector('[data-crm-manage-panels]').getAttribute('aria-busy')==='false');};
+ const assertLayout=async(label,checkPage=true)=>{
+  const metrics=await page.evaluate(()=>{
+   const width=document.documentElement.clientWidth,sticky=document.querySelector('[data-crm-client-sticky-name]');
+   const bound=sticky.getBoundingClientRect();
+   const chips=[...sticky.querySelectorAll('.crm-chip')].map(chip=>{const r=chip.getBoundingClientRect();return {label:chip.textContent.trim(),left:r.left,right:r.right};});
+   const offenders=[...document.querySelectorAll('body *')].filter(el=>{const r=el.getBoundingClientRect();return r.width>0 && getComputedStyle(el).visibility!=='hidden' && (r.right>width+1 || r.left<-1);}).slice(0,15).map(el=>{const r=el.getBoundingClientRect();return {selector:el.tagName+'.'+String(el.className).slice(0,120),left:r.left,right:r.right};});
+   return {viewport:width,pageWidth:document.documentElement.scrollWidth,sticky:{left:bound.left,right:bound.right},chips,offenders};
+  });
+  const stickyFits=metrics.sticky.left>=-1 && metrics.sticky.right<=metrics.viewport+1 && metrics.chips.every(chip=>chip.left>=metrics.sticky.left-1 && chip.right<=metrics.sticky.right+1);
+  if(!stickyFits || (checkPage && metrics.pageWidth>metrics.viewport+1)) {
+   console.log('Client panel overflow diagnostics '+label+' '+JSON.stringify(metrics));
+   await page.screenshot({path:'/evidence/client-panels-overflow-'+label+'.png',fullPage:true});
+   throw Error('Client panels horizontal overflow '+label);
+  }
+ };
+
+ await page.goto(clientURL);
+ await page.locator('[data-crm-manage-panels]').waitFor();
+ // Exercise both actual search paths against a synthetic seller whose name has no numeric ID.
+ const recordID=String(fixture.client);
+ const searchInput=page.locator('[data-peracrm-header-search-input]');
+ for(const term of [recordID,'#'+recordID]) {
+  const [response]=await Promise.all([
+   page.waitForResponse(r=>r.url().includes('admin-ajax.php') && (r.request().postData()||'').includes('peracrm_header_search')),
+   searchInput.fill(term)
+  ]);
+  const payload=await response.json();
+  if(!payload.success || String(payload.data.results[0]?.id)!==recordID) throw Error('Header ID search did not prioritize exact record '+term);
+  if(term.startsWith('#') && payload.data.results.length!==1) throw Error('Explicit header ID returned other records');
+ }
+ for(const term of [recordID,'#'+recordID]) {
+  await page.goto(target+'/crm/clients/?type=leads&client_group=seller&q='+encodeURIComponent(term));
+  const rows=page.locator('table.crm-leads-table tr[data-row-url]');
+  const expectedCount=term.startsWith('#')?1:2;
+  if(await rows.count()!==expectedCount || new URL(await rows.first().getAttribute('data-row-url'),target).pathname!==new URL(clientURL).pathname) throw Error('Scoped list ID search did not prioritize the exact seller '+term);
+  if(!term.startsWith('#') && new URL(await rows.nth(1).getAttribute('data-row-url'),target).pathname!==new URL(target+'/crm/client/'+fixture.other+'/').pathname) throw Error('More-recent email collision is missing from numeric results');
+ }
+ await page.goto(target+'/crm/clients/?crm_client_search='+encodeURIComponent('#'+recordID));
+ const globalRows=page.locator('table.crm-leads-table tr[data-row-url]');
+ if(await globalRows.count()!==1 || new URL(await globalRows.first().getAttribute('data-row-url'),target).pathname!==new URL(clientURL).pathname) throw Error('Full header ID search did not return the exact record');
  await page.goto(clientURL);
  await page.locator('[data-crm-manage-panels]').waitFor();
  const manager=page.locator('[data-crm-manage-panels]');
@@ -53,19 +93,28 @@ module.exports = async function ({browser}) {
  await page.locator('#crm-status-form select[name="peracrm_client_type"]').selectOption('landlord');
  await page.locator('#crm-status-form select[name="lead_pipeline_stage"]').selectOption('qualified');
  await page.getByRole('button',{name:'Save status',exact:true}).click();
- await page.waitForFunction(()=>!document.querySelector('[data-crm-optional-panel="deals"]') && document.querySelector('[data-crm-optional-panel="landlord_properties"]'));
- if(await toggle('deals').count() || await toggle('seller_properties').count()) throw Error('Ineligible panels have toggles');
+ await page.waitForFunction(()=>!document.querySelector('[data-crm-optional-panel="deals"]') && document.querySelector('[data-crm-optional-panel="sale_rental_properties"]'));
+ if(await toggle('deals').count() || await toggle('seller_properties').count() || !await toggle('sale_rental_properties').count()) throw Error('Combined role panel eligibility is incorrect');
  if(!await page.getByText('Synthetic panel property',{exact:true}).first().isVisible()) throw Error('Historical instruction lost after type change');
+ // With the additional Seller role still in the sticky summary, ensure the
+ // role chips fit on a normal phone and the smallest supported viewport.
+ await page.setViewportSize({width:390,height:844}); await assertLayout('multi-role-mobile');
+ await page.setViewportSize({width:320,height:800}); await assertLayout('multi-role-narrow',false);
+ await page.setViewportSize({width:1440,height:1000});
+
  await page.locator('#crm-status-form select[name="peracrm_client_type"]').selectOption('seller');
  await page.locator('#crm-status-form select[name="lead_pipeline_stage"]').selectOption('deal_closed');
  await page.getByRole('button',{name:'Save status',exact:true}).click();
- await page.waitForFunction(()=>document.querySelector('[data-crm-optional-panel="deals"]') && document.querySelector('[data-crm-optional-panel="seller_properties"]'));
+ await page.waitForFunction(()=>document.querySelector('[data-crm-optional-panel="deals"]') && document.querySelector('[data-crm-optional-panel="sale_rental_properties"]'));
+ await page.locator('.crm-party-roles input[value="landlord"]').uncheck();
+ await Promise.all([page.waitForNavigation(),page.getByRole('button',{name:'Save roles',exact:true}).click()]);
+ await page.waitForFunction(()=>document.querySelector('[data-crm-optional-panel="seller_properties"]'));
  if(await panel('seller_properties').isVisible() || !await panel('deals').isVisible()) throw Error('Type/stage change reset preferences');
  await page.getByRole('button',{name:'Restore all panels',exact:true}).click(); await settle();
  if(!await panel('seller_properties').isVisible()) throw Error('Restore all failed');
  for (const [name,width,height,scheme] of [['desktop',1440,1000,'light'],['tablet',820,1100,'light'],['mobile',390,844,'light'],['mobile-dark',390,844,'dark']]) {
   await page.setViewportSize({width,height}); await page.emulateMedia({colorScheme:scheme});
-  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) throw Error('Client panels horizontal overflow '+name);
+  await assertLayout(name);
   for(const key of ['deals','seller_properties','enquiries','theme_portfolio']) {
    const header=panel(key).locator(':scope > .crm-section__header');
    const heading=await header.locator(':scope > :first-child').boundingBox();

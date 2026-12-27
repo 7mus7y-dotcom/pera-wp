@@ -112,7 +112,12 @@ $link_label    = $linked_user instanceof WP_User ? sprintf( __( 'Linked (%s)', '
 
 $client_type_value = sanitize_key( (string) ( ( $profile['client_type'] ?? '' ) ?: get_post_meta( $client_id, 'peracrm_client_type', true ) ) );
 $is_agent = 'agent' === $client_type_value;
-$show_buyer_requirements = ! in_array( $client_type_value, array( 'seller', 'landlord', 'agent' ), true );
+$role_types = is_array( $profile['role_types'] ?? null ) && $profile['role_types'] ? $profile['role_types'] : array( $client_type_value ?: 'buyer' );
+$role_labels = peracrm_party_role_labels( $role_types );
+$buyer_types = array_values( array_intersect( $role_types, array( 'buyer', 'citizenship', 'investor', 'lifestyle' ) ) );
+$buyer_type = $buyer_types[0] ?? 'buyer';
+$show_buyer_requirements = ! empty( $buyer_types );
+$primary_role = peracrm_party_role_for_type( $client_type_value );
 $party_stages       = function_exists( 'peracrm_party_stage_options' ) ? (array) peracrm_party_stage_options( $client_type_value ) : array();
 $lead_pipeline_stage_key   = isset( $party['lead_pipeline_stage'] ) ? sanitize_key( (string) $party['lead_pipeline_stage'] ) : '';
 $stage_field = $is_agent ? 'partnership_stage' : 'lead_pipeline_stage';
@@ -392,7 +397,7 @@ peracrm_frontend_render_shell_header();
           sprintf( __( 'Last activity: %s', 'peracrm' ), $last_activity ),
           $link_label,
         );
-        $client_type_summary = '' !== $client_type_value ? ucfirst( str_replace( '_', ' ', $client_type_value ) ) : __( 'Not set', 'peracrm' );
+        $client_type_summary = implode( ' · ', $role_labels );
         $primary_source_label = ! empty( $source_pills ) ? (string) reset( $source_pills ) : __( 'Not captured', 'peracrm' );
         $next_step_label      = __( 'Add next reminder', 'peracrm' );
         $next_step_tone       = 'crm-chip--neutral';
@@ -434,7 +439,7 @@ peracrm_frontend_render_shell_header();
           ),
         );
         $summary_context_items = array(
-          array( 'label' => __( 'Client type', 'peracrm' ), 'value' => $client_type_summary ),
+          array( 'label' => __( 'Business roles', 'peracrm' ), 'value' => $client_type_summary, 'roles' => true ),
           array( 'label' => __( 'Primary source', 'peracrm' ), 'value' => $primary_source_label ),
           array( 'label' => __( 'Contact', 'peracrm' ), 'value' => '' !== $profile_phone_value ? $profile_phone_value : ( '' !== $email_value ? $email_value : __( 'No direct contact saved', 'peracrm' ) ) ),
           array( 'label' => __( 'Linked account', 'peracrm' ), 'value' => $link_label ),
@@ -456,12 +461,13 @@ peracrm_frontend_render_shell_header();
 
         <div class="crm-client-sticky-name" data-crm-client-sticky-name>
           <p class="crm-client-sticky-name__title"><?php echo esc_html( $client_title_name ); ?></p>
-          <div class="crm-client-sticky-name__meta">
+          <div class="crm-client-sticky-name__meta" data-crm-sticky-meta>
+            <span class="crm-chip crm-chip--selected"><?php echo esc_html( $derived_type_label ); ?></span>
             <span class="crm-chip crm-chip--status"><?php echo esc_html( $status_label ); ?></span>
             <span class="crm-chip crm-chip--neutral"><?php echo esc_html( $status_stage_label ); ?></span>
-            <?php if ( $show_buyer_requirements || isset( $client_type_options[ $client_type_value ] ) ) : ?>
-              <span class="crm-chip crm-chip--neutral"><?php echo esc_html( $show_buyer_requirements ? __( 'Buyer', 'peracrm' ) : $client_type_options[ $client_type_value ] ); ?></span>
-            <?php endif; ?>
+            <?php foreach ( $role_labels as $role_label ) : ?>
+              <span class="crm-chip crm-chip--neutral"><?php echo esc_html( $role_label ); ?></span>
+            <?php endforeach; ?>
           </div>
         </div>
 
@@ -472,7 +478,9 @@ peracrm_frontend_render_shell_header();
               <div class="crm-summary-header__title-row" data-crm-client-name-edit>
                 <div class="crm-client-name-edit__display" data-crm-client-name-display>
                   <h2 class="crm-summary-header__title"><?php echo esc_html( $client_title_name ); ?></h2>
-                  <span class="crm-chip crm-chip--status"><?php echo esc_html( $status_label ); ?></span>
+                  <span class="crm-chip crm-chip--selected"><?php echo esc_html( $derived_type_label ); ?></span>
+                  <span class="crm-chip crm-chip--status" data-crm-summary-status><?php echo esc_html( $status_label ); ?></span>
+                  <span class="crm-chip crm-chip--neutral" data-crm-summary-stage><?php echo esc_html( $status_stage_label ); ?></span>
                   <button type="button" class="btn btn--ghost btn--blue crm-client-name-edit__trigger" data-crm-client-name-edit-trigger><?php esc_html_e( 'Edit', 'peracrm' ); ?></button>
                 </div>
                 <form method="post" action="<?php echo esc_url( home_url( '/wp-admin/admin-post.php' ) ); ?>" class="crm-client-name-edit__form" data-crm-client-name-edit-form hidden>
@@ -506,7 +514,7 @@ peracrm_frontend_render_shell_header();
                 <?php foreach ( $summary_context_items as $summary_context_item ) : ?>
                 <div class="crm-summary-header__context-item">
                   <dt><?php echo esc_html( (string) $summary_context_item['label'] ); ?></dt>
-                  <dd><?php echo esc_html( (string) $summary_context_item['value'] ); ?></dd>
+                  <dd<?php if ( ! empty( $summary_context_item['roles'] ) ) { echo ' data-crm-summary-roles'; } ?>><?php echo esc_html( (string) $summary_context_item['value'] ); ?></dd>
                 </div>
                 <?php endforeach; ?>
               </dl>
@@ -625,7 +633,7 @@ peracrm_frontend_render_shell_header();
                         </div>
                       </fieldset>
                     </div>
-                    <?php if ( in_array( $client_type_value, array( 'citizenship', 'investor', 'lifestyle' ), true ) ) : ?>
+                    <?php if ( $show_buyer_requirements ) : ?>
                     <fieldset class="crm-checkbox-group crm-checkbox-group--preferred-contact crm-field">
                       <legend><?php esc_html_e( 'Property type', 'peracrm' ); ?></legend>
                       <input type="hidden" name="peracrm_property_types_present" value="1" />
@@ -691,22 +699,45 @@ peracrm_frontend_render_shell_header();
                       </select>
                     </div>
                     <div class="crm-field crm-field--half"><label><?php esc_html_e( 'Lead status', 'peracrm' ); ?></label><select name="engagement_state"><?php foreach ( $engagement_options as $value => $label ) : ?><option value="<?php echo esc_attr( (string) $value ); ?>" <?php selected( (string) ( $party['engagement_state'] ?? '' ), (string) $value ); ?>><?php echo esc_html( (string) $label ); ?></option><?php endforeach; ?></select></div>
-                    <div class="crm-field crm-field--half"><label><?php esc_html_e( 'Client type', 'peracrm' ); ?></label><select name="peracrm_client_type"><option value=""><?php esc_html_e( 'Select type', 'peracrm' ); ?></option><?php foreach ( $client_type_options as $type_key => $type_label ) : ?><option value="<?php echo esc_attr( (string) $type_key ); ?>" <?php selected( $client_type_value, (string) $type_key ); ?>><?php echo esc_html( (string) $type_label ); ?></option><?php endforeach; ?></select></div>
+                    <div class="crm-field crm-field--half"><label for="crm-primary-role"><?php esc_html_e( 'Primary role / pipeline', 'peracrm' ); ?></label><select id="crm-primary-role" name="peracrm_client_type"><option value=""><?php esc_html_e( 'Select type', 'peracrm' ); ?></option><?php foreach ( $client_type_options as $type_key => $type_label ) : ?><option value="<?php echo esc_attr( (string) $type_key ); ?>" <?php selected( $client_type_value, (string) $type_key ); ?>><?php echo esc_html( (string) $type_label ); ?></option><?php endforeach; ?></select></div>
                     <div class="crm-field crm-field--half"><label><?php esc_html_e( 'Disposition', 'peracrm' ); ?></label><select name="disposition"><?php foreach ( $disposition_opts as $value => $label ) : ?><option value="<?php echo esc_attr( (string) $value ); ?>" <?php selected( (string) ( $party['disposition'] ?? '' ), (string) $value ); ?>><?php echo esc_html( (string) $label ); ?></option><?php endforeach; ?></select></div>
                   </div>
                 </form>
                 <div class="crm-status-actions crm-status-actions--inline">
                   <button type="submit" form="crm-status-form" class="btn btn--solid btn--blue"><?php esc_html_e( 'Save status', 'peracrm' ); ?></button>
-                  <?php if ( 'lead' === $derived_type ) : ?>
                   <form method="post" action="<?php echo esc_url( home_url( '/wp-admin/admin-post.php' ) ); ?>" class="crm-inline-form">
                     <?php wp_nonce_field( 'peracrm_convert_to_client', 'peracrm_convert_to_client_nonce' ); ?>
                     <input type="hidden" name="action" value="peracrm_convert_to_client" />
                     <input type="hidden" name="peracrm_client_id" value="<?php echo esc_attr( (string) $client_id ); ?>" />
                     <input type="hidden" name="peracrm_redirect" value="<?php echo esc_url( $frontend_url ); ?>" />
-                    <button type="submit" class="btn btn--solid btn--blue"><?php esc_html_e( 'Convert to client', 'peracrm' ); ?></button>
+                    <input type="hidden" name="relationship" value="<?php echo esc_attr( 'lead' === $derived_type ? 'client' : 'lead' ); ?>" />
+                    <button type="submit" class="btn btn--solid btn--blue"><?php echo esc_html( 'lead' === $derived_type ? __( 'Convert to client', 'peracrm' ) : __( 'Convert to lead', 'peracrm' ) ); ?></button>
                   </form>
-                  <?php endif; ?>
                 </div>
+                <form method="post" action="<?php echo esc_url( home_url( '/wp-admin/admin-post.php' ) ); ?>" class="crm-form-stack crm-party-roles">
+                  <?php wp_nonce_field( 'peracrm_save_party_roles_' . $client_id ); ?>
+                  <input type="hidden" name="action" value="peracrm_save_party_roles" />
+                  <input type="hidden" name="peracrm_client_id" value="<?php echo esc_attr( (string) $client_id ); ?>" />
+                  <input type="hidden" name="peracrm_redirect" value="<?php echo esc_url( $frontend_url ); ?>" />
+                  <fieldset>
+                    <legend><?php esc_html_e( 'Business roles', 'peracrm' ); ?></legend>
+                    <p class="crm-section__description"><?php esc_html_e( 'The primary role controls the pipeline. Select any additional roles this contact holds.', 'peracrm' ); ?></p>
+                    <div class="crm-party-roles__options">
+                      <?php foreach ( array( 'buyer' => __( 'Buyer', 'peracrm' ), 'seller' => __( 'Seller', 'peracrm' ), 'landlord' => __( 'Landlord', 'peracrm' ), 'agent' => __( 'Agent', 'peracrm' ) ) as $role_key => $role_label ) : ?>
+                        <?php $selected_role = 'buyer' === $role_key ? $show_buyer_requirements : in_array( $role_key, $role_types, true ); ?>
+                        <label><input type="checkbox" name="roles[]" value="<?php echo esc_attr( $role_key ); ?>" <?php checked( $selected_role ); ?> <?php disabled( '' !== $client_type_value && $primary_role === $role_key ); ?> /> <?php echo esc_html( $role_label ); ?></label>
+                      <?php endforeach; ?>
+                    </div>
+                    <label for="crm-buyer-subtype"><?php esc_html_e( 'Buyer category', 'peracrm' ); ?></label>
+                    <select name="buyer_type" id="crm-buyer-subtype" <?php disabled( '' !== $client_type_value && 'buyer' === $primary_role ); ?>>
+                      <?php foreach ( array( 'buyer' => __( 'General buyer', 'peracrm' ), 'citizenship' => __( 'Citizenship', 'peracrm' ), 'investor' => __( 'Investor', 'peracrm' ), 'lifestyle' => __( 'Lifestyle', 'peracrm' ) ) as $buyer_key => $buyer_label ) : ?>
+                        <option value="<?php echo esc_attr( $buyer_key ); ?>" <?php selected( $buyer_type, $buyer_key ); ?>><?php echo esc_html( $buyer_label ); ?></option>
+                      <?php endforeach; ?>
+                    </select>
+                    <?php if ( '' !== $client_type_value && 'buyer' === $primary_role ) : ?><p class="crm-section__description"><?php esc_html_e( 'Change the primary buyer category in the pipeline selector above.', 'peracrm' ); ?></p><?php endif; ?>
+                  </fieldset>
+                  <button type="submit" class="btn btn--solid btn--blue"><?php esc_html_e( 'Save roles', 'peracrm' ); ?></button>
+                </form>
                 </div>
               </section>
 
@@ -957,7 +988,7 @@ peracrm_frontend_render_shell_header();
             <?php
             $instruction_post_url = home_url('/wp-admin/admin-post.php');
             $instruction_client_url = $frontend_url;
-            peracrm_with_target_blog(static function () use ($client_id, $client_type_value, $instruction_post_url, $instruction_client_url, $hidden_panels) {
+            peracrm_with_target_blog(static function () use ($client_id, $client_type_value, $role_types, $instruction_post_url, $instruction_client_url, $hidden_panels) {
                 require PERACRM_INC . '/views/partials/property-instructions.php';
             });
             ?>

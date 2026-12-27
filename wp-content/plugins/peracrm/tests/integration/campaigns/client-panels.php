@@ -54,6 +54,12 @@ peracrm_with_target_blog(static function () {
     wp_set_current_user(0);
     panels_fixture_expect(is_wp_error(peracrm_client_panels_change($client,'hide','deals')), 'logged-out mutation rejected');
     wp_set_current_user($employee);
+    // The disposable browser fixture must contain a more recently active text
+    // match for the exact record ID to catch a final-sort priority regression.
+    update_post_meta($other, '_peracrm_email', 'panel-reference-' . $client . '@example.test');
+    $activity_id = peracrm_activity_insert($other, 'synthetic_search_collision');
+    panels_fixture_expect($activity_id > 0, 'numeric search collision has recent activity');
+    panels_fixture_expect(false !== $wpdb->update(peracrm_table('crm_activity'), ['created_at'=>gmdate('Y-m-d H:i:s', time() - DAY_IN_SECONDS)], ['client_id'=>$client]), 'exact search record retains older synthetic activity');
     // The final fixture runs after campaign assertions; retain synthetic data for browser QA.
     file_put_contents('/var/www/html/client-panels-fixture.json', wp_json_encode(['client'=>$client,'other'=>$other,'employee'=>$employee,'target'=>home_url()]));
 });

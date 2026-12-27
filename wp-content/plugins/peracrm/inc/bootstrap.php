@@ -76,6 +76,7 @@ require_once PERACRM_INC . '/repositories/activity.php';
 require_once PERACRM_INC . '/repositories/client_property.php';
 require_once PERACRM_INC . '/repositories/party.php';
 require_once PERACRM_INC . '/repositories/deals.php';
+require_once PERACRM_INC . '/party-relationship.php';
 
 require_once PERACRM_INC . '/services/client_service.php';
 require_once PERACRM_INC . '/services/header_search_service.php';

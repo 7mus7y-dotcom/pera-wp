@@ -203,6 +203,7 @@
 
       var meta = document.createElement('span');
       meta.className = 'peracrm-header-search__result-meta';
+      appendText(meta, 'peracrm-header-search__result-chip', item && item.relationship_label ? item.relationship_label : '');
       appendText(meta, 'peracrm-header-search__result-chip', item && item.type_label ? item.type_label : '');
       appendText(meta, 'peracrm-header-search__result-chip', item && item.stage_label ? item.stage_label : '');
       appendText(meta, 'peracrm-header-search__result-contact', item && item.email ? item.email : '');
@@ -3070,6 +3071,13 @@ document.addEventListener('DOMContentLoaded', function () {
       var newKey = newPanel ? newPanel.dataset.crmOptionalPanel : '';
       // Retain unsaved form contents when eligibility has not changed.
       if (oldKey !== newKey) { current.replaceWith(incoming); }
+    });
+    // Keep the sticky name element itself mounted; its scroll handler retains a reference.
+    [['sticky', '[data-crm-sticky-meta]'], ['roles', '[data-crm-summary-roles]'], ['status', '[data-crm-summary-status]'], ['stage', '[data-crm-summary-stage]']].forEach(function (entry) {
+      if (!fragments[entry[0]]) { return; }
+      var current = document.querySelector(entry[1]);
+      var incoming = new window.DOMParser().parseFromString(fragments[entry[0]], 'text/html').querySelector(entry[1]);
+      if (current && incoming) { current.replaceWith(incoming); }
     });
     if (fragments.manage) {
       var parsed = new window.DOMParser().parseFromString(fragments.manage, 'text/html');

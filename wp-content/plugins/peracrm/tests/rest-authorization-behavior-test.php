@@ -22,6 +22,7 @@ class WP_Post {
 }
 class Authorization_Test_WPDB {
     public $posts = 'wp_posts';
+    public $postmeta = 'wp_postmeta';
     public $queries = [];
     public function prepare($sql, ...$args) {
         $args = count($args) === 1 && is_array($args[0]) ? $args[0] : $args;
@@ -53,7 +54,12 @@ function peracrm_get_client_access_scope() { return $GLOBALS['rest_scope']; }
 function peracrm_with_target_blog(callable $callback) { return $callback(); }
 function peracrm_table($suffix) { return 'wp_' . $suffix; }
 function get_post($id) { return (int) $id === 101 ? new WP_Post() : null; }
+function peracrm_deals_table_exists() { return true; }
+function get_post_meta($id, $key, $single = true) { return $key === '_peracrm_relationship' ? 'client' : ''; }
+function sanitize_key($value) { return strtolower((string) $value); }
+function peracrm_client_type_options() { return ['buyer'=>'Buyer','landlord'=>'Landlord']; }
 
+require dirname(__DIR__) . '/inc/party-relationship.php';
 require dirname(__DIR__) . '/inc/rest.php';
 
 function rest_expect($expected, $actual, $message) {
@@ -71,6 +77,9 @@ rest_expect($before, count($GLOBALS['wpdb']->queries), 'empty scope does not exe
 $clients = peracrm_rest_get_clients(new WP_REST_Request(['page' => 1, 'per_page' => 20]))->get_data();
 rest_expect(1, $clients['total'], 'client collection total is scoped');
 rest_expect([101], array_column($clients['items'], 'id'), 'client collection excludes Client B');
+rest_expect('client', $clients['items'][0]['relationship'], 'client relationship exposed separately from completed deal count');
+rest_expect(['buyer'], $clients['items'][0]['role_types'], 'legacy role default returned');
+rest_expect(true, strpos(implode(' ', $GLOBALS['wpdb']->queries), '_peracrm_relationship') !== false, 'REST classification reads explicit relationship metadata');
 
 $leads = peracrm_rest_get_leads(new WP_REST_Request(['page' => 1, 'per_page' => 20]))->get_data();
 rest_expect(1, $leads['total'], 'lead collection total is scoped');

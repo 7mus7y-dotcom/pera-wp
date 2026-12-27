@@ -42,6 +42,6 @@ client_search_markup_expect( false !== strpos( $crm_data, '$q               = pe
 client_search_markup_expect( false !== strpos( $client_filters, 'class="crm-client-filters"' ), 'client list search form is present' );
 client_search_markup_expect( false !== strpos( $client_filters, 'class="crm-client-filters" aria-label=' ) && false !== strpos( $client_filters, 'autocomplete="off"' ), 'client list search form disables autocomplete' );
 client_search_markup_expect( false !== strpos( $client_filters, 'class="crm-search-control" type="search" name="q"' ), 'client list search keeps search semantics and the q backend parameter' );
-client_search_markup_expect( false !== strpos( $client_filters, 'placeholder="<?php echo esc_attr__( \'Search clients\', \'peracrm\' ); ?>" autocomplete="off"' ), 'client list search input disables autocomplete' );
+client_search_markup_expect( false !== strpos( $client_filters, 'placeholder="<?php echo esc_attr__( \'Search name, email or ID\', \'peracrm\' ); ?>" autocomplete="off"' ), 'client list search input disables autocomplete' );
 
 echo "PeraCRM client search markup checks passed\n";

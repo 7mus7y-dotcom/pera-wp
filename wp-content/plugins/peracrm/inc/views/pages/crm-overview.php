@@ -254,7 +254,7 @@ peracrm_frontend_render_shell_header();
 <main id="primary" class="site-main crm-page crm-page--<?php echo esc_attr( $is_leads ? 'leads' : ( $is_tasks ? 'tasks' : 'overview' ) ); ?>">
   <?php
   $header_title = $is_new72 ? __( 'New leads', 'peracrm' ) : ( $is_header_search ? sprintf( __( 'Search results for ‘%s’', 'peracrm' ), $header_search_term ) : ( $is_leads ? ( $clients_type_view === 'clients' ? __( 'Clients', 'peracrm' ) : ( $clients_type_view === 'inactive' ? __( 'Inactive records', 'peracrm' ) : ( $clients_type_view === 'agent' ? __( 'Agents', 'peracrm' ) : __( 'Leads', 'peracrm' ) ) ) ) : ( $is_tasks ? __( 'Tasks', 'peracrm' ) : __( 'CRM overview', 'peracrm' ) ) ) );
-  $header_description = $is_new72 ? __( 'Leads created within the last 72 hours.', 'peracrm' ) : ( $is_header_search ? ( ! empty( $leads_data['is_short_search'] ) ? __( 'Enter at least two characters to search CRM records.', 'peracrm' ) : __( 'Matching permitted CRM records by name, email or phone.', 'peracrm' ) ) : ( $is_leads ? __( 'Manage lead and client records without hero-framed filters.', 'peracrm' ) : ( $is_tasks ? __( 'Track open reminders and due work in a compact workspace shell.', 'peracrm' ) : __( 'Staff workspace for daily pipeline, workload, and account visibility.', 'peracrm' ) ) ) );
+  $header_description = $is_new72 ? __( 'Leads created within the last 72 hours.', 'peracrm' ) : ( $is_header_search ? ( ! empty( $leads_data['is_short_search'] ) ? __( 'Enter at least two characters to search CRM records.', 'peracrm' ) : __( 'Matching permitted CRM records by name, email, phone or record ID.', 'peracrm' ) ) : ( $is_leads ? __( 'Manage lead and client records without hero-framed filters.', 'peracrm' ) : ( $is_tasks ? __( 'Track open reminders and due work in a compact workspace shell.', 'peracrm' ) : __( 'Staff workspace for daily pipeline, workload, and account visibility.', 'peracrm' ) ) ) );
   $header_meta = $is_new72 ? sprintf( __( '%d recent leads', 'peracrm' ), (int) ( $leads_data['total'] ?? 0 ) ) : ( $is_header_search ? sprintf( __( '%d matching records', 'peracrm' ), (int) ( $leads_data['total'] ?? 0 ) ) : ( $is_leads ? sprintf( __( '%d total records', 'peracrm' ), (int) ( $leads_data['total'] ?? 0 ) ) : ( $is_tasks ? sprintf( __( '%d open tasks', 'peracrm' ), count( is_array( $tasks_data['all'] ?? null ) ? $tasks_data['all'] : array() ) ) : __( 'Operational workspace', 'peracrm' ) ) ) );
   $header_actions = array();
   if ( $is_header_search ) {
@@ -946,8 +946,8 @@ peracrm_frontend_render_shell_header();
           <input type="hidden" name="type" value="leads">
           <input type="hidden" name="filter" value="new72">
           <label class="crm-new72-toolbar__search">
-            <span class="screen-reader-text"><?php esc_html_e( 'Search recent leads', 'peracrm' ); ?></span>
-            <input class="crm-search-control" type="search" name="q" value="<?php echo esc_attr( $filter_q ); ?>" placeholder="<?php esc_attr_e( 'Search recent leads', 'peracrm' ); ?>">
+            <span class="screen-reader-text"><?php esc_html_e( 'Search name, email or ID', 'peracrm' ); ?></span>
+            <input class="crm-search-control" type="search" name="q" value="<?php echo esc_attr( $filter_q ); ?>" placeholder="<?php esc_attr_e( 'Search name, email or ID', 'peracrm' ); ?>">
           </label>
           <details class="crm-new72-toolbar__filters">
             <summary class="btn btn--ghost btn--blue"><?php esc_html_e( 'More filters', 'peracrm' ); ?></summary>
@@ -1080,7 +1080,8 @@ peracrm_frontend_render_shell_header();
                       <span class="crm-table__subtext"><?php echo esc_html( (string) $status_label ); ?></span>
                     </div>
                   </td>
-                  <td><?php if ( $is_header_search && '' !== (string) ( $lead['client_type_label'] ?? '' ) ) : ?><span class="crm-chip"><?php echo esc_html( (string) $lead['client_type_label'] ); ?></span><?php endif; ?>
+                  <td><span class="crm-chip crm-chip--selected"><?php echo esc_html( 'client' === ( $lead['derived_type'] ?? 'lead' ) ? __( 'Client', 'peracrm' ) : __( 'Lead', 'peracrm' ) ); ?></span>
+                        <?php if ( '' !== (string) ( $lead['client_type_label'] ?? '' ) ) : ?><span class="crm-chip"><?php echo esc_html( (string) $lead['client_type_label'] ); ?></span><?php endif; ?>
                         <span class="crm-chip crm-chip--status"><?php echo esc_html( (string) $status_label ); ?></span></td>
                   <td><?php echo esc_html( '' !== (string) ( $lead['source'] ?? '' ) ? (string) $lead['source'] : '—' ); ?></td>
                   <td><?php echo esc_html( '' !== (string) ( $lead['assigned_to'] ?? '' ) ? (string) $lead['assigned_to'] : '—' ); ?></td>
@@ -1130,7 +1131,7 @@ peracrm_frontend_render_shell_header();
 						<?php
 						$engagement_key = sanitize_key( (string) ( $lead['engagement_state'] ?? '' ) );
 						$status_label   = isset( $status_labels[ $engagement_key ] ) ? $status_labels[ $engagement_key ] : (string) ( $stages[ $lead['stage'] ] ?? $lead['stage'] );
-						$view_label     = 'clients' === $clients_type_view || $is_inactive || $is_agent ? __( 'View Client', 'peracrm' ) : __( 'View Lead', 'peracrm' );
+						$view_label     = 'client' === ( $lead['derived_type'] ?? 'lead' ) ? __( 'View Client', 'peracrm' ) : __( 'View Lead', 'peracrm' );
 						?>
                   <li class="crm-row-list__item">
                     <div class="crm-row-list__content">
@@ -1143,7 +1144,8 @@ peracrm_frontend_render_shell_header();
                         </a>
                           <?php endif; ?>
                         </span></h3>
-                        <?php if ( $is_header_search && '' !== (string) ( $lead['client_type_label'] ?? '' ) ) : ?><span class="crm-chip"><?php echo esc_html( (string) $lead['client_type_label'] ); ?></span><?php endif; ?>
+                        <span class="crm-chip crm-chip--selected"><?php echo esc_html( 'client' === ( $lead['derived_type'] ?? 'lead' ) ? __( 'Client', 'peracrm' ) : __( 'Lead', 'peracrm' ) ); ?></span>
+                        <?php if ( '' !== (string) ( $lead['client_type_label'] ?? '' ) ) : ?><span class="crm-chip"><?php echo esc_html( (string) $lead['client_type_label'] ); ?></span><?php endif; ?>
                         <span class="crm-chip crm-chip--status"><?php echo esc_html( (string) $status_label ); ?></span>
                       </div>
                       <div class="crm-meta-line">

@@ -485,8 +485,8 @@ if ( ! function_exists( 'pera_crm_get_recent_leads' ) ) {
 		}
 
 		$ids = array_values( array_map( 'intval', (array) get_posts( $args ) ) );
-		$client_ids = function_exists( 'peracrm_party_batch_get_closed_won_client_ids' )
-			? array_map( 'intval', peracrm_party_batch_get_closed_won_client_ids( $ids ) )
+		$client_ids = function_exists( 'peracrm_party_batch_get_client_ids' )
+			? array_map( 'intval', peracrm_party_batch_get_client_ids( $ids ) )
 			: array();
 		$client_lookup = array_flip( $client_ids );
 
@@ -1052,8 +1052,8 @@ if ( ! function_exists( 'pera_crm_get_leads_view_data' ) ) {
 			);
 		}
 
-		$client_ids = function_exists( 'peracrm_party_batch_get_closed_won_client_ids' )
-			? array_map( 'intval', peracrm_party_batch_get_closed_won_client_ids( $post_ids ) )
+		$client_ids = function_exists( 'peracrm_party_batch_get_client_ids' )
+			? array_map( 'intval', peracrm_party_batch_get_client_ids( $post_ids ) )
 			: array();
 		$client_lookup = array_flip( $client_ids );
 		$base_ids = array_values(
@@ -1115,7 +1115,9 @@ if ( ! function_exists( 'pera_crm_get_leads_view_data' ) ) {
 			);
 		}
 
-		if ( '' !== $q ) {
+		if ( '' !== $q && function_exists( 'peracrm_client_list_search_ids' ) ) {
+			$filtered_ids = peracrm_client_list_search_ids( $filtered_ids, $q );
+		} elseif ( '' !== $q ) {
 			$term = function_exists( 'mb_strtolower' ) ? mb_strtolower( $q ) : strtolower( $q );
 			$filtered_ids = array_values(
 				array_filter(
@@ -1198,7 +1200,9 @@ if ( ! function_exists( 'pera_crm_get_leads_view_data' ) ) {
 			);
 		}
 
-		if ( function_exists( 'wp_list_sort' ) ) {
+		if ( function_exists( 'peracrm_client_list_sort_items' ) ) {
+			$items = peracrm_client_list_sort_items( $items, $q );
+		} elseif ( function_exists( 'wp_list_sort' ) ) {
 			$items = wp_list_sort( $items, 'last_activity_ts', 'DESC', true );
 		}
 

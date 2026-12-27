@@ -11,7 +11,24 @@ docker compose -f wp-content/plugins/peracrm/tests/integration/campaigns/compose
 sh wp-content/plugins/peracrm/tests/integration/campaigns/run.sh
 ```
 
-To run one topology, pass `single` or `multi` to the same runner. The path-scoped `.github/workflows/peracrm-campaign-foundations.yml` invokes these modes on GitHub-hosted Ubuntu 24.04 runners for pull requests and manual runs. It grants only repository read permission, uses no secrets or production environment, and retains synthetic integration logs for 14 days. A workflow being configured is not evidence of a successful run; record its actual result below and in the living plan.
+To run one topology, pass `single` or `multi` to the same runner. The default profile remains `full`. The focused CRM profile runs real property-instruction, client workspace (including ID search and multiple roles), client mailing bridge and appointment fixtures, without unrelated campaign orchestration and provider races:
+
+```sh
+PERACRM_BROWSER_QA=1 sh wp-content/plugins/peracrm/tests/integration/campaigns/run.sh single crm
+```
+
+The browser profile requires Playwright 1.55.0 installed under `PERACRM_BROWSER_DEPS` (default `/tmp/peracrm-browser`), and a writable evidence directory (`PERACRM_BROWSER_EVIDENCE`). The workflow installs it in CI.
+
+### CI policy
+
+The same path-scoped `.github/workflows/peracrm-campaign-foundations.yml` retains the existing full single/multisite job names and now runs the inexpensive standalone PHP/JS regressions and syntax checks **once** on every relevant PR. `.github/scripts/peracrm_ci_scope.py` selects additional coverage:
+
+- Routine CRM view, search, shared frontend styling/JS, panel and appointment changes: focused single-site WordPress/browser profile.
+- Campaign/provider/mailing changes, shared core (schema, authorization, bootstrap, REST and other unknown production paths), or other high-risk changes (including changes with campaign/subscriber/mailing context in shared frontend patches): full single-site and multisite matrix. The full profile includes all focused assertions.
+- Documentation or standalone regression-test changes: fast checks only. Changing the integration runner or CI classifier itself validates both profiles.
+- Nightly (02:00 UTC / 05:00 Istanbul) and manual `full` runs: the complete matrix. Manual `crm` runs are also supported. Use the full run before major releases or when a change to a shared frontend asset affects campaign screens.
+
+Neither the focused profile nor CI selection suppresses a failing assertion: both use the same fixtures and fail normally. The setup grants only repository read permission, uses no secrets or production environment, and retains synthetic integration logs/screenshots for 14 days. A configured workflow is not evidence of a successful run; record its actual result below and in the living plan.
 
 The runner creates a unique Compose project, runs both fixtures, exits nonzero on any failed assertion/worker, and removes only its own containers/volumes on exit. It publishes no host ports, mounts the plugin read-only, uses an internal Docker network and synthetic fixture-only passwords. The fixture-only MU plugin blocks `wp_mail` and outgoing WordPress HTTP; `DISABLE_WP_CRON` prevents background execution. The fixture guard constant is required before any test can write/drop data. These tests deliberately drop campaign tables **only in disposable fixtures**; PeraCRM has no down migration.
 

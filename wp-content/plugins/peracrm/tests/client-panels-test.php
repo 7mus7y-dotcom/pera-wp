@@ -82,6 +82,8 @@ foreach (['seller','landlord','investor','','Seller'] as $type) {
     panel_expect(isset($eligible['seller_properties']) === ($type==='seller'), 'seller eligibility: ' . $type);
     panel_expect(isset($eligible['landlord_properties']) === ($type==='landlord'), 'landlord eligibility: ' . $type);
 }
+$mixed=peracrm_client_panels_eligible(['client_type'=>'landlord','role_types'=>['seller','landlord']],[]);
+panel_expect(isset($mixed['sale_rental_properties']) && !isset($mixed['seller_properties']) && !isset($mixed['landlord_properties']),'both roles expose one combined panel');
 $before=$GLOBALS['meta'];
 foreach (['profile','reminders','bogus','DEALS','deals!'] as $key) { panel_expect(is_wp_error(peracrm_client_panels_change(125,'hide',$key)), 'invalid/protected key rejected: ' . $key); }
 panel_expect($GLOBALS['meta']===$before,'rejections do not write');

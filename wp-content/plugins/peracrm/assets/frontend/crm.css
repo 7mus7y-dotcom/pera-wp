@@ -4934,7 +4934,10 @@ body.crm-route #site-header.peracrm-shell-header.is-scrolled .peracrm-header-act
   top: var(--crm-shell-sticky-offset);
   z-index: 110;
   display: flex;
+  box-sizing: border-box;
   width: fit-content;
+  max-width: 100%;
+  min-width: 0;
   align-items: center;
   justify-content: flex-start;
   gap: 10px;
@@ -4959,11 +4962,19 @@ body.crm-route #site-header.peracrm-shell-header.is-scrolled .peracrm-header-act
 }
 
 .crm-page--client-view .crm-client-sticky-name__meta {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.crm-page--client-view .crm-client-sticky-name__meta .crm-chip {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 767px) {
@@ -5023,14 +5034,22 @@ body.crm-route #site-header.peracrm-shell-header.is-scrolled .peracrm-header-act
 
   .crm-page--client-view .crm-client-sticky-name {
     box-sizing: border-box;
+    width: 100%;
     max-width: 100%;
+    flex-direction: column;
+    align-items: stretch;
     margin-bottom: 6px;
     padding: 6px 10px;
-    gap: 8px;
+    gap: 5px;
   }
 
   .crm-page--client-view .crm-client-sticky-name__title {
+    flex: 0 1 auto;
     font-size: 0.92rem;
+  }
+
+  .crm-page--client-view .crm-client-sticky-name__meta {
+    gap: 4px 6px;
   }
 
   .crm-page--client-view .crm-client-summary {
@@ -9948,4 +9967,49 @@ body.crm-route { margin: 0; background: var(--pera-ui-bg); }
 }
 @media print {
   .crm-side-nav .crm-appearance { display: none; }
+}
+
+/* #296: the repeat-enquiries total is a count, not a full-width action. */
+.crm-page .crm-repeat-enquiries > .crm-section__header > .crm-chip--selected {
+  align-self: flex-start;
+  flex: 0 0 auto;
+  width: fit-content;
+  white-space: nowrap;
+}
+
+/* Role selection uses compact controls rather than oversized action buttons. */
+.crm-page .crm-party-roles {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--crm-chip-border);
+}
+.crm-page .crm-party-roles fieldset {
+  display: grid;
+  min-width: 0;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.crm-page .crm-party-roles legend {
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+.crm-page .crm-party-roles__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.crm-page .crm-party-roles__options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.crm-page .crm-party-roles__options input {
+  width: auto;
+  flex: 0 0 auto;
+  margin: 0;
+}
+.crm-page .crm-party-roles > button {
+  justify-self: start;
 }

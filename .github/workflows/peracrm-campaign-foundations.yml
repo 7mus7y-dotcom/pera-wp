@@ -5,33 +5,85 @@ on:
     branches: [main]
     paths:
       - 'wp-content/plugins/peracrm/**'
+      - 'wp-content/plugins/pera-multilingual/**'
+      - 'wp-content/themes/hello-elementor-child/inc/crm*.php'
       - '.github/workflows/peracrm-campaign-foundations.yml'
+      - '.github/scripts/peracrm_ci_scope.py'
+      - '.github/scripts/test_peracrm_ci_scope.py'
+  schedule:
+    - cron: '0 2 * * *'
   workflow_dispatch:
+    inputs:
+      profile:
+        description: 'Integration profile'
+        type: choice
+        options: [full, crm]
+        default: full
 
 permissions:
   contents: read
 
 concurrency:
-  group: peracrm-campaign-foundations-${{ github.event.pull_request.number || github.ref }}
+  group: peracrm-campaign-foundations-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
-  integration:
-    name: WordPress/MySQL (${{ matrix.topology }})
+  scope:
+    name: Select test profile
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        topology: [single, multi]
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.select.outputs.full }}
+      focused: ${{ steps.select.outputs.focused }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Select integration coverage
+        id: select
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MANUAL_PROFILE: ${{ inputs.profile }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = pull_request ]; then
+            # Compare the tested merge candidate against the PR base. Include
+            # removed/renamed paths; default to the full profile if unavailable.
+            if git diff --name-only --no-renames -z "$BASE_SHA" "$GITHUB_SHA" > /tmp/peracrm-changed-paths &&
+               git diff --no-renames --unified=3 "$BASE_SHA" "$GITHUB_SHA" -- \
+                 wp-content/plugins/peracrm/assets/frontend/crm.css \
+                 wp-content/plugins/peracrm/assets/frontend/crm.js \
+                 wp-content/plugins/peracrm/inc/views/pages/crm-client.php \
+                 wp-content/plugins/peracrm/inc/views/partials/crm-side-nav.php > /tmp/peracrm-shared.patch; then
+              python3 .github/scripts/peracrm_ci_scope.py --shared-diff /tmp/peracrm-shared.patch < /tmp/peracrm-changed-paths | tee -a "$GITHUB_OUTPUT"
+            else
+              echo "::warning::Cannot classify changed paths; retaining full integration coverage."
+              printf 'full=true\nfocused=false\n' >> "$GITHUB_OUTPUT"
+            fi
+          elif [ "$EVENT_NAME" = workflow_dispatch ] && [ "$MANUAL_PROFILE" = crm ]; then
+            printf 'full=false\nfocused=true\n' >> "$GITHUB_OUTPUT"
+          else
+            # Nightly and manually requested full runs retain both topologies.
+            printf 'full=true\nfocused=false\n' >> "$GITHUB_OUTPUT"
+          fi
+
+  quick:
+    name: Fast CRM regression checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Validate disposable configuration
+      - name: Validate profiles and disposable configuration
         run: |
+          python3 .github/scripts/test_peracrm_ci_scope.py
           sh -n wp-content/plugins/peracrm/tests/integration/campaigns/run.sh
           sh -n wp-content/plugins/peracrm/tests/integration/campaigns/run-inside.sh
+          node --check wp-content/plugins/peracrm/tests/integration/campaigns/crm-browser.cjs
+          node --check wp-content/plugins/peracrm/tests/integration/campaigns/client-panels-browser.cjs
           docker compose -f wp-content/plugins/peracrm/tests/integration/campaigns/compose.yaml config --quiet
       - name: Run plugin regressions and syntax checks
         run: |
@@ -44,6 +96,51 @@ jobs:
           node wp-content/plugins/peracrm/tests/client-panels-js-test.js
           node wp-content/plugins/peracrm/tests/appointments-js-test.js
           node --check wp-content/plugins/peracrm/assets/frontend/appointments.js
+
+  focused:
+    name: Focused CRM WordPress/browser
+    needs: [scope, quick]
+    if: needs.scope.outputs.focused == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable browser tooling
+        run: npm install --prefix /tmp/peracrm-browser playwright@1.55.0
+      - name: Run focused WordPress/browser fixtures
+        env:
+          PERACRM_BROWSER_QA: '1'
+          PERACRM_BROWSER_DEPS: /tmp/peracrm-browser
+          PERACRM_BROWSER_EVIDENCE: ${{ github.workspace }}/crm-evidence
+        run: |
+          set -euo pipefail
+          mkdir -p crm-evidence
+          sh wp-content/plugins/peracrm/tests/integration/campaigns/run.sh single crm 2>&1 | tee crm-evidence/single.log
+      - name: Retain focused integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: peracrm-crm-focused-${{ github.run_id }}
+          path: crm-evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  integration:
+    name: WordPress/MySQL (${{ matrix.topology }})
+    needs: [scope, quick]
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        topology: [single, multi]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Prepare disposable browser tooling
         run: npm install --prefix /tmp/peracrm-browser playwright@1.55.0
       - name: Run synthetic WordPress/MySQL fixtures
@@ -55,7 +152,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p campaign-evidence
-          sh wp-content/plugins/peracrm/tests/integration/campaigns/run.sh "$FIXTURE_TOPOLOGY" 2>&1 | tee "campaign-evidence/$FIXTURE_TOPOLOGY.log"
+          sh wp-content/plugins/peracrm/tests/integration/campaigns/run.sh "$FIXTURE_TOPOLOGY" full 2>&1 | tee "campaign-evidence/$FIXTURE_TOPOLOGY.log"
       - name: Retain integration evidence
         if: always()
         uses: actions/upload-artifact@v4
