@@ -9430,7 +9430,7 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-shell-date-pill .crm-p
 
 /* Suppress browser scroll anchoring only while the sticky shell resizes;
    the ordinary document anchoring behaviour resumes after the animation. */
-html:has(body.crm-route #site-header.peracrm-shell-header.has-client-context.is-header-morphing) {
+html[data-pera-preference-key="peracrm:appearance"]:has(body.crm-route #site-header.peracrm-shell-header.has-client-context.is-header-morphing) {
   overflow-anchor: none;
 }
 
