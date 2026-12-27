@@ -9428,59 +9428,73 @@ body.crm-route #site-header.peracrm-shell-header .peracrm-shell-date-pill .crm-p
   }
 }
 
-/* Authorised client pages share one date node and one sticky shell. On the
-   unscrolled record the context takes exactly the original date slot. */
-body.crm-route #site-header.peracrm-shell-header .crm-client-sticky-name {
-  display: flex;
-  justify-content: flex-end;
-  grid-column: 2;
-  grid-row: 2;
-  justify-self: end;
-  align-self: start;
-  min-width: 0;
-  max-width: 100%;
+/* The original shell scroll state drives all client header changes together.
+   Keep the context in one grid throughout the animation; only its tracks,
+   spacing, translucency and text visibility change. */
+body.crm-route #site-header.peracrm-shell-header.has-client-context {
+  --crm-header-motion: 180ms ease;
 }
 
-body.crm-route #site-header.peracrm-shell-header .crm-client-sticky-name__identity,
-body.crm-route #site-header.peracrm-shell-header .crm-client-sticky-name__meta {
-  display: none;
+body.crm-route #site-header.peracrm-shell-header.has-client-context .header-inner {
+  transition: padding var(--crm-header-motion);
 }
 
-body.crm-route #site-header.peracrm-shell-header.has-compact-client-context {
-  background: var(--pera-ui-shell);
-  box-shadow: 0 4px 18px color-mix(in srgb, var(--pera-ui-black) 12%, transparent);
-}
-
-body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .header-inner {
+body.crm-route #site-header.peracrm-shell-header.has-client-context.is-scrolled .header-inner {
   padding-block: 6px 8px;
 }
 
-body.crm-route #site-header.peracrm-shell-header.has-compact-client-context :is(.peracrm-shell-logo-block, .peracrm-header-actions__cluster) {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .crm-client-sticky-name {
+body.crm-route #site-header.peracrm-shell-header.has-client-context .crm-client-sticky-name {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto;
+  grid-template-rows: auto minmax(0, 0fr);
+  grid-column: 1 / -1;
+  grid-row: 2;
   align-items: baseline;
   justify-self: stretch;
   align-self: center;
-  gap: 2px 8px;
+  gap: 0 8px;
   box-sizing: border-box;
-  width: 100%;
-  padding: 7px 10px;
-  border: 1px solid var(--border);
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 1px solid transparent;
   border-radius: 10px;
-  background: var(--surface);
+  background: transparent;
   color: var(--text);
+  transition: grid-template-rows var(--crm-header-motion), padding var(--crm-header-motion),
+    row-gap var(--crm-header-motion), background-color var(--crm-header-motion),
+    border-color var(--crm-header-motion), box-shadow var(--crm-header-motion),
+    backdrop-filter var(--crm-header-motion), -webkit-backdrop-filter var(--crm-header-motion),
+    margin-right var(--crm-header-motion), transform var(--crm-header-motion);
 }
 
-body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .crm-client-sticky-name__identity {
+body.crm-route #site-header.peracrm-shell-header.has-client-context.is-scrolled .crm-client-sticky-name {
+  grid-template-rows: auto minmax(0, 1fr);
+  row-gap: 2px;
+  padding: 7px 10px;
+  border-color: var(--border);
+  /* Same floating glass treatment as the logo/menu, with a stronger tint
+     beneath the small client text for contrast in either colour scheme. */
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--pera-ui-black) 14%, transparent);
+}
+
+body.crm-route #site-header.peracrm-shell-header.has-client-context .crm-client-sticky-name__identity,
+body.crm-route #site-header.peracrm-shell-header.has-client-context .crm-client-sticky-name__meta {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--crm-header-motion), visibility 0s linear 180ms;
+}
+
+body.crm-route #site-header.peracrm-shell-header.has-client-context.is-scrolled :is(.crm-client-sticky-name__identity, .crm-client-sticky-name__meta) {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+body.crm-route #site-header.peracrm-shell-header.has-client-context .crm-client-sticky-name__identity {
   display: flex;
   grid-column: 1;
   grid-row: 1;
@@ -9510,11 +9524,11 @@ body.crm-route #site-header.peracrm-shell-header .crm-client-sticky-name__id {
   white-space: nowrap;
 }
 
-body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .crm-client-sticky-name__meta {
-  display: block;
+body.crm-route #site-header.peracrm-shell-header.has-client-context .crm-client-sticky-name__meta {
   grid-column: 1 / -1;
   grid-row: 2;
   min-width: 0;
+  min-height: 0;
   color: var(--text-soft);
   font-size: 0.79rem;
   line-height: 1.3;
@@ -9523,48 +9537,62 @@ body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .crm
   text-overflow: ellipsis;
 }
 
-body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .crm-client-sticky-name .peracrm-shell-date-pill {
+body.crm-route #site-header.peracrm-shell-header.has-client-context .crm-client-sticky-name .peracrm-shell-date-pill {
   grid-column: 2;
   grid-row: 1;
   align-self: baseline;
   justify-self: end;
+  transition: padding var(--crm-header-motion), border-color var(--crm-header-motion),
+    background-color var(--crm-header-motion), color var(--crm-header-motion);
+}
+
+body.crm-route #site-header.peracrm-shell-header.has-client-context.is-scrolled .crm-client-sticky-name .peracrm-shell-date-pill {
   padding: 0;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
+  border-color: transparent;
   background: transparent;
   box-shadow: none;
   color: var(--text-soft);
 }
 
-body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .crm-client-sticky-name .crm-page-date-pill__value {
+body.crm-route #site-header.peracrm-shell-header.has-client-context .crm-client-sticky-name .crm-page-date-pill__value {
+  transition: font-size var(--crm-header-motion);
+}
+
+body.crm-route #site-header.peracrm-shell-header.has-client-context.is-scrolled .crm-client-sticky-name .crm-page-date-pill__value {
   font-size: 0.76rem;
   font-weight: 600;
   line-height: 1.25;
 }
 
 @media (max-width: 1024px) {
-  body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .header-inner {
+  body.crm-route #site-header.peracrm-shell-header.has-client-context .header-inner {
     grid-template-rows: auto auto;
-    row-gap: 4px;
   }
 
-  body.crm-route #site-header.peracrm-shell-header.has-compact-client-context :is(.peracrm-shell-branding, .peracrm-header-actions) {
-    align-self: center;
+  body.crm-route #site-header.peracrm-shell-header.has-client-context .peracrm-header-actions {
+    transition: margin-top var(--crm-header-motion);
   }
 
-  body.crm-route #site-header.peracrm-shell-header.has-compact-client-context :is(.peracrm-shell-logo-image, .peracrm-shell-logo-link svg) {
+  body.crm-route #site-header.peracrm-shell-header.has-client-context.is-scrolled .peracrm-header-actions {
+    margin-top: 8px;
+  }
+
+  body.crm-route #site-header.peracrm-shell-header.has-client-context :is(.peracrm-shell-logo-image, .peracrm-shell-logo-link svg) {
+    transition: width var(--crm-header-motion);
+  }
+
+  body.crm-route #site-header.peracrm-shell-header.has-client-context.is-scrolled :is(.peracrm-shell-logo-image, .peracrm-shell-logo-link svg) {
     width: 104px;
-    height: auto;
   }
 
-  body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .peracrm-shell-logo-block {
-    padding: 0 2px;
+  body.crm-route #site-header.peracrm-shell-header.has-client-context .peracrm-shell-logo-block {
+    transition: background-color var(--crm-header-motion), border-color var(--crm-header-motion),
+      box-shadow var(--crm-header-motion), backdrop-filter var(--crm-header-motion),
+      -webkit-backdrop-filter var(--crm-header-motion), padding var(--crm-header-motion);
   }
 
-  body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .crm-client-sticky-name {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  body.crm-route #site-header.peracrm-shell-header.has-client-context.is-scrolled .peracrm-shell-logo-block {
+    padding: 2px 5px;
   }
 
   body.crm-route #site-header.peracrm-shell-header .crm-client-sticky-name__title {
@@ -9573,32 +9601,62 @@ body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .crm
 }
 
 @media (min-width: 1025px) {
-  body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .header-inner {
-    grid-template-columns: auto minmax(0, 1fr) minmax(180px, 340px);
+  /* Keep fixed grid placement, so the date can move from below search to
+     beside the identity without a discrete grid-cell jump. */
+  body.crm-route #site-header.peracrm-shell-header.has-client-context .header-inner {
+    --crm-header-search-width: clamp(180px, 26vw, 340px);
+    grid-template-columns: auto minmax(0, 1fr) var(--crm-header-search-width);
     grid-template-rows: auto;
     column-gap: 16px;
   }
 
-  body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .peracrm-shell-branding {
+  body.crm-route #site-header.peracrm-shell-header.has-client-context .peracrm-shell-branding {
     grid-column: 1;
     grid-row: 1;
     align-self: center;
   }
 
-  body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .crm-client-sticky-name {
-    grid-column: 2;
+  body.crm-route #site-header.peracrm-shell-header.has-client-context .crm-client-sticky-name {
+    grid-column: 2 / -1;
     grid-row: 1;
   }
 
-  body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .peracrm-header-search {
+  body.crm-route #site-header.peracrm-shell-header.has-client-context .header-inner:has(> .peracrm-header-search) .crm-client-sticky-name {
+    transform: translateY(23px);
+  }
+
+  body.crm-route #site-header.peracrm-shell-header.has-client-context.is-scrolled .header-inner:has(> .peracrm-header-search) .crm-client-sticky-name {
+    margin-right: calc(var(--crm-header-search-width) + 16px);
+    transform: none;
+  }
+
+  body.crm-route #site-header.peracrm-shell-header.has-client-context .peracrm-header-search {
     grid-column: 3;
     grid-row: 1;
+    transform: translateY(-23px);
+    transition: transform var(--crm-header-motion);
+  }
+
+  body.crm-route #site-header.peracrm-shell-header.has-client-context.is-scrolled .peracrm-header-search {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.crm-route #site-header.peracrm-shell-header.has-client-context,
+  body.crm-route #site-header.peracrm-shell-header.has-client-context * {
+    --crm-header-motion: 0s;
+  }
+
+  body.crm-route #site-header.peracrm-shell-header.has-client-context :is(.peracrm-header-actions__cluster, .crm-client-sticky-name__identity, .crm-client-sticky-name__meta) {
+    transition: none;
   }
 }
 
 @media print {
-  body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .crm-client-sticky-name__identity,
-  body.crm-route #site-header.peracrm-shell-header.has-compact-client-context .crm-client-sticky-name__meta { display: none; }
+  body.crm-route #site-header.peracrm-shell-header.has-client-context :is(.crm-client-sticky-name__identity, .crm-client-sticky-name__meta) {
+    display: none;
+  }
 }
 
 /* Advisor note activity and property selections */

@@ -530,54 +530,6 @@
 
 
 (function () {
-  var clientPage = document.querySelector('.crm-page--client-view');
-  if (!clientPage) {
-    return;
-  }
-
-  var header = document.querySelector('#site-header.peracrm-shell-header');
-  var stickyName = header && header.querySelector('[data-crm-client-sticky-name]');
-  var identity = clientPage.querySelector('.crm-summary-header__title-row');
-  if (!stickyName || !identity) {
-    return;
-  }
-  var scheduled = false;
-  var returnMargin = 16;
-
-  function syncStickyNameVisibility() {
-    scheduled = false;
-    // The name and date share one sticky shell, never two independently
-    // positioned cards. Use the in-flow name, not a fixed scroll distance.
-    var headerBounds = header.getBoundingClientRect();
-    var distance = identity.getBoundingClientRect().bottom - Math.max(0, headerBounds.bottom);
-    var compact = header.classList.contains('has-compact-client-context');
-    // Account for the collapsed logo/date geometry when returning toward the
-    // summary, including browsers that adjust scrolling to anchor content.
-    var visible = window.scrollY > 8 && (compact ? distance <= returnMargin : distance <= 0);
-    if (compact !== visible) {
-      header.classList.toggle('has-compact-client-context', visible);
-      returnMargin = visible ? Math.max(16, headerBounds.height - header.getBoundingClientRect().height + 16) : 16;
-    }
-  }
-
-  function scheduleVisibility() {
-    if (!scheduled) {
-      scheduled = true;
-      window.requestAnimationFrame(syncStickyNameVisibility);
-    }
-  }
-
-  syncStickyNameVisibility();
-  window.addEventListener('scroll', scheduleVisibility, { passive: true });
-  window.addEventListener('resize', scheduleVisibility, { passive: true });
-  if (window.ResizeObserver) {
-    var observer = new window.ResizeObserver(scheduleVisibility);
-    observer.observe(identity);
-    if (header) { observer.observe(header); }
-  }
-})();
-
-(function () {
   var wrappers = document.querySelectorAll('[data-crm-client-name-edit]');
   if (!wrappers.length) {
     return;
