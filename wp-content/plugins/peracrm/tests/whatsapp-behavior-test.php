@@ -428,4 +428,54 @@ assert_same([77],peracrm_with_target_blog(function(){return peracrm_whatsapp_enq
 assert_same([],peracrm_with_target_blog(function(){return peracrm_whatsapp_enquiry_property_ids('https://other.example/ref:77');}),'external URLs cannot supply a numeric reference');
 assert_same([],peracrm_with_target_blog(function(){return peracrm_whatsapp_enquiry_property_ids('Ref: 77.50');}),'decimal value is not treated as a listing reference');
 assert_same([77],peracrm_with_target_blog(function(){return peracrm_whatsapp_enquiry_property_ids('Ref: 77.');}),'normal sentence punctuation is accepted');
+
+function wa_nontext_request($type, $data, $phone = '905551119887') {
+    $request = wa_property_enquiry_request('', 'wamid.MEDIA_' . $type, $phone);
+    $payload = json_decode($request->get_body(), true);
+    $message = &$payload['entry'][0]['changes'][0]['value']['messages'][0];
+    unset($message['text']);
+    $message['type'] = $type;
+    $message[$type] = $data;
+    $raw = json_encode($payload);
+    $request->set_body($raw);
+    $request->set_header('X-Hub-Signature-256', 'sha256=' . hash_hmac('sha256', $raw, 'environment-app-secret'));
+    return $request;
+}
+
+$before = $GLOBALS['created_clients'];
+$voice = wa_nontext_request('audio', ['voice'=>true, 'id'=>'private-media-id']);
+assert_same(200, peracrm_rest_whatsapp_receive_webhook($voice)->get_status(), 'signed first voice note accepted');
+$row = end($GLOBALS['wpdb']->rows);
+$media_client = $row['client_id'];
+assert_same('[Voice note]', $row['message_body'], 'voice note visible without raw media data');
+assert_same('new_enquiry', $GLOBALS['party_rows'][$media_client]['lead_pipeline_stage'], 'voice note opens a new enquiry');
+$GLOBALS['party_rows'][$media_client]['lead_pipeline_stage'] = 'completed';
+$before_events = count($GLOBALS['events']);
+peracrm_rest_whatsapp_receive_webhook($voice);
+assert_same($before_events, count($GLOBALS['events']), 'duplicate voice note emits no activity');
+$cases = [
+    'image'=>[['id'=>'img', 'caption'=>'Ref: 77'], '[Image] Ref: 77'],
+    'video'=>[['id'=>'vid'], '[Video]'],
+    'document'=>[['id'=>'doc', 'filename'=>'Ref: 78'], '[Document]'],
+    'location'=>[['latitude'=>1, 'longitude'=>2], '[Location]'],
+    'contacts'=>[[['name'=>['formatted_name'=>'Private']]], '[Contacts]'],
+    'sticker'=>[['id'=>'sticker'], '[Sticker]'],
+    'button'=>[['text'=>'Interested'], '[Button] Interested'],
+    'interactive'=>[['list_reply'=>['title'=>'View apartments']], '[Interactive] View apartments'],
+    'reaction'=>[['emoji'=>'👍'], '[Reaction] 👍'],
+    'order'=>[['text'=>'Details'], '[Order] Details'],
+    'unsupported'=>[[], '[Unsupported WhatsApp message]'],
+];
+foreach ($cases as $type=>[$content, $expected]) {
+    peracrm_rest_whatsapp_receive_webhook(wa_nontext_request($type, $content));
+    $row = end($GLOBALS['wpdb']->rows);
+    assert_same([$media_client, $type, $expected], [$row['client_id'], $row['message_type'], $row['message_body']], $type . ' updates the same conversation');
+}
+assert_same([77=>true], $GLOBALS['property_links'][2][$media_client]['enquiry'], 'caption links a property, filename does not');
+assert_same('completed', $GLOBALS['party_rows'][$media_client]['lead_pipeline_stage'], 'existing stage retained');
+foreach (['system'=>['type'=>'user_changed_number'], 'reaction'=>['emoji'=>''], 'image'=>[]] as $type=>$data) {
+    peracrm_rest_whatsapp_receive_webhook(wa_nontext_request($type, $data, '905551119886'));
+}
+assert_same($before+1, $GLOBALS['created_clients'], 'only one lead across messages, retries and ignored events');
+assert_same($before_events+count($cases), count($GLOBALS['events']), 'each accepted message logs one activity');
 echo "All executable WhatsApp behavior tests passed.\n";

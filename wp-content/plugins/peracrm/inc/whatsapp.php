@@ -656,8 +656,8 @@ function peracrm_whatsapp_link_enquiry_properties($client_id, $body)
     return $linked;
 }
 
-/** Resolve identity and persist a first/live inbound text while owning its phone claim. */
-function peracrm_whatsapp_resolve_and_persist_inbound_text($phone, $contact_name, array $record)
+/** Resolve identity and persist a live inbound message while owning its phone claim. */
+function peracrm_whatsapp_resolve_and_persist_inbound_message($phone, $contact_name, array $record)
 {
     $phone = peracrm_whatsapp_normalize_phone($phone);
     $wamid = sanitize_text_field((string) ($record['whatsapp_message_id'] ?? ''));
@@ -963,6 +963,53 @@ function peracrm_whatsapp_apply_status($wamid, $status, $timestamp = null)
     });
 }
 
+/** Render customer messages without downloading files or storing raw contact/flow data. */
+function peracrm_whatsapp_inbound_body(array $message)
+{
+    $type = $message['type'] ?? '';
+    if (!is_string($type) || !preg_match('/^[a-z_]{1,32}$/D', $type)
+        || in_array($type, ['system', 'deleted', 'status', 'notification'], true)) {
+        return '';
+    }
+
+    $data = $message[$type] ?? [];
+    if ($type === 'text') {
+        return is_string($data['body'] ?? null) ? trim($data['body']) : '';
+    }
+    // Meta can report an unreadable customer message without a content block.
+    if (in_array($type, ['unknown', 'unsupported'], true)) {
+        return '[Unsupported WhatsApp message]';
+    }
+    if (!is_array($data) || !$data) return '';
+
+    $label = ucfirst(str_replace('_', ' ', $type));
+    $detail = '';
+    switch ($type) {
+        case 'audio':
+            if (!empty($data['voice'])) $label = 'Voice note';
+            break;
+        case 'image':
+        case 'video':
+        case 'document':
+            $detail = $data['caption'] ?? '';
+            break;
+        case 'interactive':
+            $detail = $data['button_reply']['title'] ?? $data['list_reply']['title'] ?? $data['nfm_reply']['body'] ?? '';
+            break;
+        case 'button':
+        case 'order':
+            $detail = $data['text'] ?? '';
+            break;
+        case 'reaction':
+            $detail = $data['emoji'] ?? '';
+            if ($detail === '') return ''; // Reaction removed.
+            break;
+    }
+
+    $detail = is_string($detail) ? trim($detail) : '';
+    return '[' . $label . ']' . ($detail === '' ? '' : ' ' . $detail);
+}
+
 function peracrm_whatsapp_process_inbound_payload(array $payload)
 {
     $settings = peracrm_whatsapp_get_settings();
@@ -1001,17 +1048,17 @@ function peracrm_whatsapp_process_inbound_payload(array $payload)
                 if (!empty($contact['wa_id'])) $names[(string) $contact['wa_id']] = sanitize_text_field((string) ($contact['profile']['name'] ?? ''));
             }
             foreach ((array) ($value['messages'] ?? []) as $message) {
-                if (!is_array($message) || ($message['type'] ?? '') !== 'text') continue;
+                if (!is_array($message) || !is_string($message['from'] ?? null) || !is_string($message['id'] ?? null)) continue;
                 $wamid = sanitize_text_field((string) ($message['id'] ?? ''));
                 $wa_id = preg_replace('/\D+/', '', (string) ($message['from'] ?? ''));
-                $body = isset($message['text']['body']) ? trim((string) $message['text']['body']) : '';
+                $body = peracrm_whatsapp_inbound_body($message);
                 if ($wamid === '' || $wa_id === '' || $body === '') continue;
                 $phone = peracrm_whatsapp_normalize_meta_wa_id($wa_id);
                 if (peracrm_whatsapp_is_business_phone($phone)) continue;
-                $processed += peracrm_whatsapp_resolve_and_persist_inbound_text($phone, $names[$wa_id] ?? '', [
+                $processed += peracrm_whatsapp_resolve_and_persist_inbound_message($phone, $names[$wa_id] ?? '', [
                     'sender_wa_id' => $wa_id,
                     'recipient_phone_number_id' => $recipient_id, 'whatsapp_contact_name' => $names[$wa_id] ?? '',
-                    'direction' => 'inbound', 'message_type' => 'text', 'message_body' => $body,
+                    'direction' => 'inbound', 'message_type' => $message['type'], 'message_body' => $body,
                     'whatsapp_message_id' => $wamid, 'message_status' => 'received',
                     'meta_timestamp' => peracrm_whatsapp_meta_datetime($message['timestamp'] ?? 0),
                     'raw_payload_json' => '{}', 'source' => 'whatsapp',
