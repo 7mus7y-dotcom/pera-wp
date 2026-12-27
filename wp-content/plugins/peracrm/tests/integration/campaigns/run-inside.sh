@@ -3,6 +3,8 @@ set -eu
 cd /var/www/html
 fixture_mode="${1:?single or multi required}"
 case "$fixture_mode" in single|multi) ;; *) exit 2 ;; esac
+fixture_profile="${2:-full}"
+case "$fixture_profile" in full|crm) ;; *) exit 2 ;; esac
 for attempt in $(seq 1 60); do
     [ -f wp-config.php ] && break
     sleep 1
@@ -20,6 +22,49 @@ else
     wp rewrite structure '/%postname%/' --hard
     wp plugin activate peracrm
 fi
+# The full suite and focused suite use the same real CRM fixtures.
+run_crm_workspace_fixtures() {
+    wp eval-file /tests/client-panels.php
+    wp eval-file /tests/client-mailing.php
+    wp --user=fixture-admin peracrm campaigns client-mailing-audit --format=json > /var/www/html/client-mailing-audit.json
+    wp eval-file /tests/appointments.php
+
+    wp eval-file /tests/appointments-upgrade.php
+    wp eval-file /tests/appointments-race.php prepare-create
+    wp eval-file /tests/appointments-race.php create-a &
+    appointment_a=$!
+    wp eval-file /tests/appointments-race.php create-b &
+    appointment_b=$!
+    wait "$appointment_a"
+    wait "$appointment_b"
+    wp eval-file /tests/appointments-race.php verify-create
+    wp eval-file /tests/appointments-race.php prepare-edit
+    wp eval-file /tests/appointments-race.php edit-a &
+    appointment_a=$!
+    wp eval-file /tests/appointments-race.php edit-b &
+    appointment_b=$!
+    wait "$appointment_a"
+    wait "$appointment_b"
+    wp eval-file /tests/appointments-race.php verify-edit
+}
+
+# The routine CRM profile uses the same pinned WordPress/MySQL containers and
+# fixture guard, but does not run unrelated campaign/provider/race scenarios.
+if [ "$fixture_profile" = crm ]; then
+    # The live search UI requires at least two characters. Preallocate only
+    # disposable private pages so synthetic CRM IDs are representative.
+    wp eval 'if (!defined("PERACRM_DISPOSABLE_CAMPAIGN_FIXTURE") || !PERACRM_DISPOSABLE_CAMPAIGN_FIXTURE) { throw new RuntimeException("Fixture guard missing"); } peracrm_with_target_blog(static function () { for ($i = 0; $i < 12; $i++) { $seed = wp_insert_post(["post_type"=>"page","post_status"=>"private","post_title"=>"Synthetic ID search seed"], true); if (is_wp_error($seed) || !$seed) { throw new RuntimeException("Synthetic ID seed failed"); } } });'
+    if [ "$fixture_mode" = multi ]; then
+        wp plugin activate pera-multilingual --network
+    else
+        wp plugin activate pera-multilingual
+    fi
+    wp eval-file /tests/property-instructions.php
+    run_crm_workspace_fixtures
+    printf 'PASS focused %s WordPress/MySQL CRM fixtures\n' "$fixture_mode"
+    exit 0
+fi
+
 wp eval-file /tests/assertions.php migrations
 wp eval-file /tests/property-instructions.php
 rm -f /tmp/peracrm-campaign-holder-ready /tmp/peracrm-campaign-duration-*
@@ -488,28 +533,7 @@ readiness_exit=0
 wp --user=fixture-admin peracrm campaigns readiness --format=json > /var/www/html/readiness-cli.json || readiness_exit=$?
 [ "$readiness_exit" -eq 4 ]
 echo 'PASS actual administrator readiness CLI snapshot for browser agreement'
-wp eval-file /tests/client-panels.php
-wp eval-file /tests/client-mailing.php
-wp --user=fixture-admin peracrm campaigns client-mailing-audit --format=json > /var/www/html/client-mailing-audit.json
-wp eval-file /tests/appointments.php
-
-wp eval-file /tests/appointments-upgrade.php
-wp eval-file /tests/appointments-race.php prepare-create
-wp eval-file /tests/appointments-race.php create-a &
-appointment_a=$!
-wp eval-file /tests/appointments-race.php create-b &
-appointment_b=$!
-wait "$appointment_a"
-wait "$appointment_b"
-wp eval-file /tests/appointments-race.php verify-create
-wp eval-file /tests/appointments-race.php prepare-edit
-wp eval-file /tests/appointments-race.php edit-a &
-appointment_a=$!
-wp eval-file /tests/appointments-race.php edit-b &
-appointment_b=$!
-wait "$appointment_a"
-wait "$appointment_b"
-wp eval-file /tests/appointments-race.php verify-edit
+run_crm_workspace_fixtures
 
 # Leave review browser fixtures after suites that intentionally select global source rows.
 wp eval-file /tests/delivery-review.php
