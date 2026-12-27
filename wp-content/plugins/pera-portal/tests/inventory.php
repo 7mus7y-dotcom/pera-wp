@@ -11,11 +11,17 @@ function reject($fn) {
 function add_action(...$args) {}
 function add_filter(...$args) {}
 function absint($id) {return abs((int)$id);}
-function current_user_can(...$args) {return !($GLOBALS['deny_delete'] ?? false) || $args[0]!=='delete_post';}
+function current_user_can(...$args) {
+    if ($args[0]==='manage_options') return $GLOBALS['site_admin'] ?? true;
+    return !($GLOBALS['deny_delete'] ?? false) || $args[0]!=='delete_post';
+}
+function pera_portal_inventory_access() {return $GLOBALS['inventory_access'] ?? true;}
+function wp_get_current_user() {return (object)['roles'=>$GLOBALS['portal_roles'] ?? []];}
 function clean_post_cache($id) {}
 function get_post_type($id) {global $wpdb; return $wpdb->get_var("SELECT post_type FROM posts WHERE ID=".(int)$id);}
 function get_post_status($id) {global $wpdb; return $wpdb->get_var("SELECT post_status FROM posts WHERE ID=".(int)$id);}
 function get_the_title($id) {return 'Floor '.$id;}
+function get_post_field($field,$id,$context='display') {return 'Development '.$id;}
 function wp_trash_post($id) {global $wpdb; return $wpdb->query("UPDATE posts SET post_status='trash' WHERE ID=".(int)$id);}
 
 function get_current_user_id() {return 21;}
@@ -129,3 +135,39 @@ check(get_post_status(11)==='trash' && get_post_meta(11,'building',true)==='10')
 check(count(get_post_meta(10,'_pera_inventory_event',false))===1);
 reject(fn()=>pera_inventory_delete_floor(11,10));
 echo "Empty floor trash, permission, wrong parent, hidden units and rollback passed.\n";
+
+
+$wpdb->query("INSERT INTO posts VALUES(20,'pera_development','publish'),(21,'pera_development','publish'),(22,'pera_building','draft'),(23,'pera_building','trash'),(24,'pera_development','publish'),(25,'pera_building','publish')");
+add_post_meta(22,'_pera_development','21');
+add_post_meta(23,'_pera_development','024');
+check(pera_inventory_development_buildings(20)===0);
+check(pera_inventory_development_buildings(21)===1);
+check(pera_inventory_development_buildings(24)===1);
+$site_admin=false;
+$portal_roles=['pera_portal_manager'];
+check(!pera_inventory_can_delete_development());
+reject(fn()=>pera_inventory_delete_development(20,'Development 20'));
+$portal_roles=['pera_portal_admin'];
+$inventory_access=false;
+reject(fn()=>pera_inventory_delete_development(20,'Development 20'));
+$inventory_access=true;
+check(pera_inventory_can_delete_development());
+reject(fn()=>pera_inventory_delete_development(20,'wrong name'));
+reject(fn()=>pera_inventory_delete_development(25,'Development 25'));
+reject(fn()=>pera_inventory_delete_development(21,'Development 21'));
+reject(fn()=>pera_inventory_delete_development(24,'Development 24'));
+check(get_post_status(21)==='publish' && get_post_status(22)==='draft');
+check(get_post_status(24)==='publish' && get_post_status(23)==='trash');
+$wpdb->fail=true;
+try { pera_inventory_delete_development(20,'Development 20'); check(false); } catch (RuntimeException $e) {}
+check(get_post_status(20)==='publish');
+$wpdb->fail=false;
+check(pera_inventory_delete_development(20,'Development 20')===['id'=>20,'deleted'=>true]);
+check(get_post_status(20)==='trash' && count(get_post_meta(20,'_pera_inventory_event',false))===1);
+check(get_post_meta(22,'_pera_development',true)==='21' && get_post_meta(23,'_pera_development',true)==='024');
+reject(fn()=>pera_inventory_delete_development(20,'Development 20'));
+reject(fn()=>pera_inventory_development_transaction(20,static fn()=>['id'=>20]));
+$site_admin=true;
+$portal_roles=[];
+check(pera_inventory_can_delete_development());
+echo "Development admin scope, name confirmation, hidden buildings, Trash, audit and rollback passed.\n";

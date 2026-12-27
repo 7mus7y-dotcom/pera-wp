@@ -5,6 +5,7 @@
     const endpoint = cfg.rest+'office/inventory';
     const statuses = ['available','reserved','sold'];
     const labels = {unit_code:'Apartment code',unit_type:'Layout',price:'List price',net_size:'Net m²',gross_size:'Gross m²'};
+    const tr = text => cfg.labels?.[text] || text;
     const label = key => labels[key] || key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
     const el = (tag,text='',cls='') => {
         const node = document.createElement(tag);
@@ -56,7 +57,7 @@
     }
     let tree, project, building, floor, stock, serial=0;
     const current = (rows,id)=>rows.find(r=>r.id===id)?.id ?? rows[0]?.id ?? 0;
-    function modal(title,submit,callback) {
+    function modal(title,submit,callback,danger=false) {
         const dialog = el('dialog','','po-editor pi-modal');
         const form = el('form','','po-card');
         const body = box('pi-body');
@@ -67,6 +68,11 @@
         if (submit) {
             const save = el('button',submit);
             save.type='submit';
+            if (danger) {
+                save.classList.remove('pera-btn--primary');
+                save.classList.add('pera-btn--danger');
+                dialog.classList.add('pi-danger-dialog');
+            }
             form.append(save);
             form.onsubmit=async event=>{
                 event.preventDefault();
@@ -127,6 +133,41 @@
         });
         body.append(el('p','Move “'+record.name+'” to WordPress Trash? Only empty floors can be deleted. Existing apartments, drawings and other floors will not be deleted.'));
     }
+    function deleteDevelopment(record) {
+        const body = modal(tr('Delete development'),tr('Move to Trash'),async data=>{
+            const confirm_name = data.get('confirm_name');
+            if (confirm_name!==record.name) throw Error(tr('Enter the current development name exactly to confirm.'));
+            await api({}, {op:'structure',kind:'delete_development',id:record.id,confirm_name});
+            project=null;
+            building=floor=0;
+            await load(tr('Development moved to Trash'));
+        },true);
+        body.append(el('p',tr('Move “{name}” to WordPress Trash?').replace('{name}',record.name)));
+        body.append(el('p',tr('No buildings, apartments, media, quotes or reservations will be deleted. Only an empty development can be removed.')));
+        const confirmation=field(body,'confirm_name','Type the development name to confirm');
+        confirmation.required=true;
+        confirmation.autocomplete='off';
+    }
+    function developmentDanger(record) {
+        if (!record?.can_delete) return;
+        const count = record.linked_buildings;
+        const blocked = count!==0 || record.trash_available!==true;
+        const remove = button('Delete development',()=>deleteDevelopment(record));
+        remove.classList.remove('pera-btn--primary');
+        remove.classList.add('pera-btn--danger');
+        remove.disabled=blocked;
+        const description = record.trash_available!==true
+            ? tr('WordPress Trash must be enabled before deleting a development.')
+            : count!==0
+                ? tr('Linked buildings: {count}. All buildings, including drafts and trashed buildings, must be reassigned or resolved first.').replace('{count}',String(count))
+                : tr('This development is empty. Deletion moves it to WordPress Trash and leaves all other records untouched.');
+        const card = el('section','','po-card pi-danger');
+        card.setAttribute('aria-labelledby','pi-danger-title');
+        const heading = el('h2',tr('Danger zone'));
+        heading.id='pi-danger-title';
+        card.append(heading,el('p',record.name,'pi-danger-name'),el('p',description),remove);
+        panel.append(card);
+    }
     async function load(message='') {
         const ticket = ++serial;
         note.textContent='Loading inventory…';
@@ -137,8 +178,9 @@
             tree = data;
             const projects = [...tree.pera_development];
             if (tree.pera_building.some(r=>!r.parent)) projects.push({id:0,name:'Unassigned buildings'});
-            project=current(projects,project);
-            const buildings=tree.pera_building.filter(r=>r.parent===project);
+            if (project===null) projects.unshift({id:'',name:tr('Select a development')});
+            else project=current(projects,project);
+            const buildings=project===null?[]:tree.pera_building.filter(r=>r.parent===project);
             building=current(buildings,building);
             const floors=tree.pera_floor.filter(r=>r.parent===building);
             floor=current(floors,floor);
@@ -146,9 +188,9 @@
             function picker(name,value,rows,change) {
                 if (!rows.length) return;
                 const input = field(select,name,name,value,rows);
-                input.onchange=()=>{change(Number(input.value));load();};
+                input.onchange=()=>{change(input.value===''?null:Number(input.value));load();};
             }
-            picker('Development',project,projects,v=>project=v);
+            picker('Development',project??'',projects,v=>project=v);
             picker('Building',building,buildings,v=>building=v);
             picker('Floor',floor,floors,v=>floor=v);
             const actions = box('po-row',button('New development',()=>structure('development')));
@@ -171,7 +213,8 @@
                     actions.append(remove);
                 }
                 renderFloor();
-            } else panel.append(el('p','Create or select a floor to manage apartments.'));
+            } else panel.append(el('p',project===null?tr('Select a development to manage stock.'):'Create or select a floor to manage apartments.'));
+            developmentDanger(tree.pera_development.find(row=>row.id===project));
             note.textContent=message;
         } catch(e) {
             if (ticket===serial) note.replaceChildren(message+' '+e.message,button('Retry',()=>load()));

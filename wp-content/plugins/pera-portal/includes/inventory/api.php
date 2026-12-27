@@ -25,12 +25,19 @@ function pera_inventory_require($id,$type)
 function pera_inventory_tree()
 {
     $tree = [];
+    $can_delete_development = pera_inventory_can_delete_development();
     foreach (['pera_development'=>'','pera_building'=>'_pera_development','pera_floor'=>'building'] as $type=>$parent) {
         $tree[$type]=[];
         foreach (get_posts(['post_type'=>$type,'post_status'=>'publish','numberposts'=>-1,'orderby'=>'title','order'=>'ASC','suppress_filters'=>false]) as $post) {
             if ($parent && !current_user_can('edit_post',$post->ID)) continue;
-            $tree[$type][]=['id'=>$post->ID,'name'=>$post->post_title,'parent'=>$parent ? (int)get_post_meta($post->ID,$parent,true) : 0] +
-                ($type==='pera_floor' ? ['can_delete'=>current_user_can('delete_post',$post->ID)] : []);
+            $record = ['id'=>$post->ID,'name'=>$post->post_title,'parent'=>$parent ? (int)get_post_meta($post->ID,$parent,true) : 0];
+            if ($type==='pera_floor') $record['can_delete'] = current_user_can('delete_post',$post->ID);
+            if ($type==='pera_development' && $can_delete_development) {
+                $record['can_delete'] = true;
+                $record['linked_buildings'] = pera_inventory_development_buildings((int)$post->ID);
+                $record['trash_available'] = defined('EMPTY_TRASH_DAYS') && (bool)EMPTY_TRASH_DAYS;
+            }
+            $tree[$type][]=$record;
         }
     }
     return $tree;
@@ -41,6 +48,12 @@ function pera_inventory_structure($data)
     $kind = $data['kind'] ?? '';
     $parent = absint($data['parent'] ?? 0);
     $name = pera_portal_booking_text($data,'name',160);
+    if ($kind==='delete_development') {
+        if (!pera_inventory_can_delete_development()) return pera_desk_error('Administrator permission required.',403);
+        $id = absint($data['id'] ?? 0);
+        pera_inventory_require($id,'pera_development');
+        return pera_inventory_delete_development($id,$data['confirm_name'] ?? null);
+    }
     if ($kind==='delete_floor') {
         $id = absint($data['id'] ?? 0);
         pera_inventory_require($id,'pera_floor');
@@ -53,43 +66,58 @@ function pera_inventory_structure($data)
         if (!$name || !in_array($type,['development','building'],true)) throw new InvalidArgumentException('Enter a name and record type.');
         $id = absint($data['id'] ?? 0);
         pera_inventory_require($id,'pera_'.$type);
-        $old = (string)get_post_field('post_title',$id);
-        if ($old!==$name) {
-            $saved = wp_update_post(['ID'=>$id,'post_title'=>wp_slash($name)],true);
-            if (is_wp_error($saved) || !$saved) throw new RuntimeException('Unable to rename record.');
-            pera_inventory_log($id,'Rename '.$type,['name'=>$old],['name'=>$name]);
-        }
-        return ['id'=>$id];
+        $rename = static function () use ($id,$name,$type) {
+            $old = (string)get_post_field('post_title',$id);
+            if ($old!==$name) {
+                $saved = wp_update_post(['ID'=>$id,'post_title'=>wp_slash($name)],true);
+                if (is_wp_error($saved) || !$saved) throw new RuntimeException('Unable to rename record.');
+                pera_inventory_log($id,'Rename '.$type,['name'=>$old],['name'=>$name]);
+            }
+            return ['id'=>$id];
+        };
+        return $type==='development' ? pera_inventory_development_transaction($id,$rename) : $rename();
     }
     if ($kind==='assign') {
         $id = absint($data['id'] ?? 0);
         pera_inventory_require($id,'pera_building');
         pera_inventory_require($parent,'pera_development');
-        $old = get_post_meta($id,'_pera_development',true);
-        pera_inventory_meta($id,'_pera_development',$parent);
-        pera_inventory_log($id,'Assign building',['development'=>$old],['development'=>$parent]);
-        return ['id'=>$id];
+        try {
+            return pera_inventory_development_transaction($parent,static function () use ($id,$parent) {
+                pera_inventory_require($id,'pera_building');
+                $old = get_post_meta($id,'_pera_development',true);
+                pera_inventory_meta($id,'_pera_development',$parent);
+                pera_inventory_log($id,'Assign building',['development'=>$old],['development'=>$parent]);
+                return ['id'=>$id];
+            });
+        } finally {
+            clean_post_cache($id);
+        }
     }
     if (!$name || !in_array($kind,['development','building','floor'],true)) throw new InvalidArgumentException('Enter a name and record type.');
     if ($kind==='building') pera_inventory_require($parent,'pera_development');
+    $number = '';
     if ($kind==='floor') {
         pera_inventory_require($parent,'pera_building');
         $number = pera_portal_booking_text($data,'number',12);
         if (!preg_match('/^-?[0-9]+$/D',$number)) throw new InvalidArgumentException('Enter a numeric floor, including zero or basement levels.');
     }
-    $id = pera_inventory_insert('pera_'.$kind,$name);
-    try {
-        if ($kind==='building') pera_inventory_meta($id,'_pera_development',$parent);
-        if ($kind==='floor') {
-            pera_inventory_meta($id,'building',$parent);
-            pera_inventory_meta($id,'floor_number',$number);
+    $create = static function () use ($kind,$name,$parent,$number) {
+        $id = pera_inventory_insert('pera_'.$kind,$name);
+        try {
+            if ($kind==='building') pera_inventory_meta($id,'_pera_development',$parent);
+            if ($kind==='floor') {
+                pera_inventory_meta($id,'building',$parent);
+                pera_inventory_meta($id,'floor_number',$number);
+            }
+            pera_inventory_log($id,'Create '.$kind,[],['name'=>$name,'parent'=>$parent]);
+        } catch (Throwable $e) {
+            wp_delete_post($id,true);
+            clean_post_cache($id);
+            throw $e;
         }
-        pera_inventory_log($id,'Create '.$kind,[],['name'=>$name,'parent'=>$parent]);
-    } catch (Throwable $e) {
-        wp_delete_post($id,true);
-        throw $e;
-    }
-    return ['id'=>$id];
+        return ['id'=>$id];
+    };
+    return $kind==='building' ? pera_inventory_development_transaction($parent,$create) : $create();
 }
 
 function pera_inventory_plan($floor,$id,$files)
