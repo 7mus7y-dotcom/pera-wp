@@ -347,7 +347,18 @@ if ( $deal_edit_id > 0 ) {
 	}
 }
 
-peracrm_frontend_render_shell_header();
+// Only an authorised client view supplies record identity to the shared shell.
+$client_title_name = '';
+$client_header_args = array();
+if ( ! empty( $access['allowed'] ) ) {
+    $client_title_name = get_the_title( $client );
+    $client_header_args['client_context'] = array(
+        'id'   => $client_id,
+        'name' => $client_title_name,
+        'meta' => implode( ' · ', array_filter( array_merge( array( $derived_type_label, $status_stage_label ), $role_labels ) ) ),
+    );
+}
+peracrm_frontend_render_shell_header( $client_header_args );
 ?>
 
 <main id="primary" class="site-main crm-page crm-page--client-view">
@@ -450,24 +461,12 @@ peracrm_frontend_render_shell_header();
           array( 'label' => __( 'Properties', 'peracrm' ), 'value' => $property_total ),
           array( 'label' => __( 'Deals', 'peracrm' ), 'value' => $deals_count ),
         );
-        $client_title_name = get_the_title( $client );
         $portfolio_items   = is_array( $property_groups['portfolio'] ?? null ) ? $property_groups['portfolio'] : array();
         $enquiry_relations = array( 'favourite', 'enquiry' );
         ?>
 
         <div class="crm-client-toolbar" aria-label="<?php esc_attr_e( 'Client navigation', 'peracrm' ); ?>">
           <a class="btn btn--ghost btn--blue crm-client-toolbar__back" href="<?php echo esc_url( 'lead' === $derived_type ? $leads_url : $clients_url ); ?>"><?php esc_html_e( '← Back to clients', 'peracrm' ); ?></a>
-        </div>
-
-        <?php $sticky_meta = implode( ' · ', array_filter( array_merge( array( $derived_type_label, $status_stage_label ), $role_labels ) ) ); ?>
-        <div class="crm-client-sticky-anchor">
-          <div class="crm-client-sticky-name is-hidden" data-crm-client-sticky-name aria-hidden="true">
-            <div class="crm-client-sticky-name__identity">
-              <p class="crm-client-sticky-name__title" title="<?php echo esc_attr( $client_title_name ); ?>"><?php echo esc_html( $client_title_name ); ?></p>
-              <span class="crm-client-sticky-name__id" aria-label="<?php echo esc_attr( sprintf( __( 'Record ID %d', 'peracrm' ), $client_id ) ); ?>">#<?php echo esc_html( (string) $client_id ); ?></span>
-            </div>
-            <div class="crm-client-sticky-name__meta" data-crm-sticky-meta title="<?php echo esc_attr( $sticky_meta ); ?>"><?php echo esc_html( $sticky_meta ); ?></div>
-          </div>
         </div>
 
         <section id="crm-client-summary" class="crm-summary-header crm-client-summary" data-crm-panel="crm-client-summary">

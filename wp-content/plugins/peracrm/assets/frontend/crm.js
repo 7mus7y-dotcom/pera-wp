@@ -535,22 +535,29 @@
     return;
   }
 
-  var stickyName = clientPage.querySelector('.crm-client-sticky-name');
-  var identity = clientPage.querySelector('.crm-summary-header__title-row');
   var header = document.querySelector('#site-header.peracrm-shell-header');
+  var stickyName = header && header.querySelector('[data-crm-client-sticky-name]');
+  var identity = clientPage.querySelector('.crm-summary-header__title-row');
   if (!stickyName || !identity) {
     return;
   }
   var scheduled = false;
+  var returnMargin = 16;
 
   function syncStickyNameVisibility() {
     scheduled = false;
-    // Show only when the actual client name has scrolled past the header.
-    // A fixed scroll distance is unreliable with long names or mobile layouts.
-    var headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
-    var hidden = identity.getBoundingClientRect().bottom > headerBottom;
-    stickyName.classList.toggle('is-hidden', hidden);
-    stickyName.setAttribute('aria-hidden', hidden ? 'true' : 'false');
+    // The name and date share one sticky shell, never two independently
+    // positioned cards. Use the in-flow name, not a fixed scroll distance.
+    var headerBounds = header.getBoundingClientRect();
+    var distance = identity.getBoundingClientRect().bottom - Math.max(0, headerBounds.bottom);
+    var compact = header.classList.contains('has-compact-client-context');
+    // Account for the collapsed logo/date geometry when returning toward the
+    // summary, including browsers that adjust scrolling to anchor content.
+    var visible = window.scrollY > 8 && (compact ? distance <= returnMargin : distance <= 0);
+    if (compact !== visible) {
+      header.classList.toggle('has-compact-client-context', visible);
+      returnMargin = visible ? Math.max(16, headerBounds.height - header.getBoundingClientRect().height + 16) : 16;
+    }
   }
 
   function scheduleVisibility() {
@@ -3170,7 +3177,7 @@ document.addEventListener('DOMContentLoaded', function () {
       // Retain unsaved form contents when eligibility has not changed.
       if (oldKey !== newKey) { current.replaceWith(incoming); }
     });
-    // Keep the sticky name element itself mounted; its scroll handler retains a reference.
+    // Keep the shell context and its date mounted; replace only the record metadata.
     [['sticky', '[data-crm-sticky-meta]'], ['roles', '[data-crm-summary-roles]'], ['status', '[data-crm-summary-status]'], ['stage', '[data-crm-summary-stage]']].forEach(function (entry) {
       if (!fragments[entry[0]]) { return; }
       var current = document.querySelector(entry[1]);
