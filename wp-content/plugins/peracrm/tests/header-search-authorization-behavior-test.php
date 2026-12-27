@@ -6,6 +6,8 @@ class Header_Search_Test_WPDB {
     public $posts = 'wp_posts';
     public $postmeta = 'wp_postmeta';
     public $last_query = '';
+    public $text_results_empty = false;
+    public $queries = 0;
     public function esc_like($value) { return addcslashes($value, '_%\\'); }
     public function prepare($sql, $params) {
         foreach ($params as $value) {
@@ -16,13 +18,12 @@ class Header_Search_Test_WPDB {
     }
     public function get_col($sql) {
         $this->last_query = $sql;
-        // Model scope enforcement, canonical database ordering and SQL LIMIT.
-        $ids = strpos($sql, 'p.ID IN (101,102,103)') !== false ? [101, 102, 103] : [101, 102, 103, 106];
-        if (preg_match('/AND p.ID = ([0-9]+)/', $sql, $exact)) {
-            $ids = in_array((int) $exact[1], $ids, true) ? [(int) $exact[1]] : [];
-        } elseif (preg_match('/WHEN p.ID = ([0-9]+) THEN -1/', $sql, $exact) && in_array((int) $exact[1], $ids, true)) {
-            $ids = array_values(array_unique(array_merge([(int) $exact[1]], $ids)));
+        ++$this->queries;
+        if ($this->text_results_empty) {
+            return [];
         }
+        // Model the non-ID text search. Exact record lookup deliberately does not depend on it.
+        $ids = strpos($sql, 'p.ID IN (101,102,103)') !== false ? [101, 102, 103] : [101, 102, 103, 106];
         if (preg_match('/LIMIT ([0-9]+)/', $sql, $matches)) {
             $ids = array_slice($ids, 0, (int) $matches[1]);
         }
@@ -37,11 +38,24 @@ function is_user_logged_in() { return true; }
 function get_current_user_id() { return 7; }
 function peracrm_get_effective_crm_user_id() { return 7; }
 function peracrm_is_impersonating_crm_user() { return false; }
-function peracrm_get_client_access_scope() { return ['type' => 'assigned', 'ids' => [101, 102, 103]]; }
+function peracrm_get_client_access_scope() { return $GLOBALS['search_scope'] ?? ['type' => 'assigned', 'ids' => [101, 102, 103]]; }
 function wp_strip_all_tags($value) { return strip_tags($value); }
 function absint($value) { return abs((int) $value); }
 function sanitize_key($value) { return strtolower(preg_replace('/[^a-z0-9_\-]/i', '', (string) $value)); }
-function get_the_title($id) { return 'Client ' . (int) $id; }
+function get_the_title($id) {
+    return [101 => 'Alice Example', 102 => 'Bob Example', 103 => 'Chen Example'][(int) $id] ?? 'Other';
+}
+function get_post($id) {
+    $posts = [
+        101 => ['crm_client', 'publish'],
+        102 => ['crm_client', 'private'],
+        103 => ['crm_client', 'publish'],
+        104 => ['crm_client', 'trash'],
+        105 => ['property', 'publish'],
+        106 => ['crm_client', 'publish'],
+    ];
+    return isset($posts[$id]) ? (object) ['ID' => $id, 'post_type' => $posts[$id][0], 'post_status' => $posts[$id][1]] : null;
+}
 function get_post_meta($id, $key) {
     $values = [101 => ['_peracrm_email' => 'a@example.test', '_peracrm_phone' => '+1001']];
     return $values[(int) $id][$key] ?? '';
@@ -75,7 +89,36 @@ search_expect(true, strpos($GLOBALS['wpdb']->last_query, "'_peracrm_phone'") !==
 search_expect([], peracrm_header_search_matching_ids(' '), 'blank terms cannot produce an unbounded result set');
 search_expect([], peracrm_header_search_matching_ids('x'), 'terms shorter than the live-search minimum do not query records');
 
-search_expect([102], peracrm_header_search_matching_ids('#102'), 'exact ID finds an assigned record');
+$queries = $GLOBALS['wpdb']->queries;
+search_expect([102], peracrm_header_search_matching_ids('#102'), 'exact ID finds an assigned private record');
+search_expect($queries, $GLOBALS['wpdb']->queries, 'explicit ID never executes the text search');
 search_expect([], peracrm_header_search_matching_ids('#106'), 'exact ID cannot expose another advisor record');
 search_expect(102, peracrm_header_search_matching_ids('102', 1)[0], 'numeric ID takes priority over partial phone/name hits');
+$GLOBALS['wpdb']->text_results_empty = true;
+search_expect([102], peracrm_header_search_matching_ids('102'), 'numeric ID matches even when text search finds nothing');
+search_expect([102], array_column(peracrm_header_search_results('102'), 'id'), 'live header preview also finds a record with no matching text');
+search_expect([102], peracrm_header_search_matching_ids(' #000102 '), 'ID search trims whitespace and accepts leading zeroes');
+search_expect([], peracrm_header_search_matching_ids('#999999999999999999999999'), 'overflowing ID cannot return another record');
+search_expect([], peracrm_header_search_matching_ids('106'), 'a restricted numeric ID cannot bypass the effective advisor scope');
+$GLOBALS['search_scope'] = ['type' => 'full', 'ids' => []];
+search_expect([106], peracrm_header_search_matching_ids('#106'), 'full access can find a permitted record outside assigned scope');
+search_expect([], peracrm_header_search_matching_ids('#104'), 'trashed CRM records cannot be opened by ID search');
+search_expect([], peracrm_header_search_matching_ids('#105'), 'non-CRM WordPress post IDs cannot be exposed');
+search_expect([], peracrm_header_search_matching_ids('#999'), 'unknown record IDs do not return unrelated contacts');
+$GLOBALS['search_scope'] = ['type' => 'assigned', 'ids' => []];
+search_expect([], peracrm_header_search_matching_ids('#102'), 'empty employee scope stays empty');
+
+$scoped_list = [103, 101, 102];
+search_expect([102], peracrm_client_list_search_ids($scoped_list, '102'), 'list numeric search matches an ID even when title and email do not contain it');
+search_expect([102], peracrm_client_list_search_ids($scoped_list, '#102'), 'list accepts explicit #ID syntax');
+search_expect([102], peracrm_client_list_search_ids($scoped_list, ' #000102 '), 'list accepts normalized IDs');
+search_expect([], peracrm_client_list_search_ids([101, 103], '#102'), 'list ID search respects the selected filters and authorization');
+search_expect([], peracrm_client_list_search_ids($scoped_list, '#106'), 'list does not expand its authorized input IDs');
+search_expect([101], peracrm_client_list_search_ids($scoped_list, 'alice'), 'existing case-insensitive title search still works');
+search_expect([101], peracrm_client_list_search_ids($scoped_list, 'A@EXAMPLE.TEST'), 'existing email search still works');
+search_expect([], peracrm_client_list_search_ids($scoped_list, '10'), 'partial digits do not match a record ID');
+search_expect([103, 101, 102], peracrm_client_list_search_ids($scoped_list, 'Example'), 'ordinary list searches keep the existing result order');
+$frontend = file_get_contents(dirname(__DIR__) . '/inc/frontend-data/crm-data.php');
+search_expect(true, strpos($frontend, '$filtered_ids = peracrm_client_list_search_ids( $filtered_ids, $q );') !== false, 'the production list calls the tested ID matcher');
+
 echo "PeraCRM header search authorization behavior tests passed\n";

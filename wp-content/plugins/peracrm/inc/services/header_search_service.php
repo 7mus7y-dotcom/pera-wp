@@ -257,6 +257,81 @@ if (!function_exists('peracrm_header_search_note_previews')) {
     }
 }
 
+/**
+ * Parse a full positive record ID without treating phone fragments or oversized
+ * numbers as an ID. Both plain numbers and #numbers are accepted.
+ */
+function peracrm_search_record_id(string $term): int
+{
+    $term = trim($term);
+    if (!preg_match('/^#?([0-9]+)$/D', $term, $matches)) {
+        return 0;
+    }
+    $digits = ltrim($matches[1], '0');
+    $id = (int) $digits;
+    return $id > 0 && (string) $id === $digits ? $id : 0;
+}
+
+/** The #number form asks for a record ID only, never title, contact or notes. */
+function peracrm_search_is_id_only(string $term): bool
+{
+    return (bool) preg_match('/^#[0-9]+$/D', trim($term));
+}
+
+/**
+ * Apply the list search only to already authorized, already filtered IDs.
+ * Prioritize an exact ID while retaining the existing name/email search for
+ * plain numeric input. A #number matches only that ID.
+ *
+ * @param int[] $ids
+ * @return int[]
+ */
+function peracrm_client_list_search_ids(array $ids, string $term): array
+{
+    $term = trim($term);
+    $record_id = peracrm_search_record_id($term);
+    $exact = $record_id > 0 && in_array($record_id, $ids, true) ? [$record_id] : [];
+    if (peracrm_search_is_id_only($term)) {
+        return $exact;
+    }
+    if ($term === '') {
+        return $ids;
+    }
+    $term = function_exists('mb_strtolower') ? mb_strtolower($term) : strtolower($term);
+    $matches = array_values(array_filter($ids, static function (int $id) use ($term, $record_id): bool {
+        if ($id === $record_id) {
+            return false; // Already prioritized above.
+        }
+        $title = (string) get_the_title($id);
+        $title = function_exists('mb_strtolower') ? mb_strtolower($title) : strtolower($title);
+        if (strpos($title, $term) !== false) {
+            return true;
+        }
+        foreach (['_peracrm_email', 'crm_primary_email', 'primary_email'] as $key) {
+            $value = (string) get_post_meta($id, $key, true);
+            $value = function_exists('mb_strtolower') ? mb_strtolower($value) : strtolower($value);
+            if ($value !== '' && strpos($value, $term) !== false) {
+                return true;
+            }
+        }
+        return false;
+    }));
+    return array_merge($exact, $matches);
+}
+
+/** Look up an exact ID without depending on the text-search SQL or meta rows. */
+function peracrm_header_search_exact_id(int $record_id, ?array $scoped_ids): array
+{
+    if ($record_id <= 0 || (is_array($scoped_ids) && !in_array($record_id, array_map('intval', $scoped_ids), true))) {
+        return [];
+    }
+    $post = get_post($record_id);
+    if (!$post || $post->post_type !== 'crm_client' || !in_array($post->post_status, ['publish', 'private', 'draft', 'pending', 'future'], true)) {
+        return [];
+    }
+    return [$record_id];
+}
+
 if (!function_exists('peracrm_header_search_matching_ids')) {
     /**
      * Return accessible matching record IDs in the canonical search order.
@@ -280,9 +355,11 @@ if (!function_exists('peracrm_header_search_matching_ids')) {
             return [];
         }
 
-        $exact_only = isset($term[0]) && $term[0] === '#' && ctype_digit(substr($term, 1));
-        $id_term = $exact_only ? substr($term, 1) : $term;
-        $numeric_id = ctype_digit($id_term) && (string) (int) $id_term === ltrim($id_term, '0') ? (int) $id_term : 0;
+        $numeric_id = peracrm_search_record_id($term);
+        $exact_ids = peracrm_header_search_exact_id($numeric_id, $scoped_ids);
+        if (peracrm_search_is_id_only($term)) {
+            return $exact_ids;
+        }
         $meta_keys = [
             '_peracrm_email', 'crm_primary_email', 'primary_email',
             '_peracrm_phone', 'crm_phone', 'crm_primary_phone', 'primary_phone', 'phone',
@@ -292,18 +369,7 @@ if (!function_exists('peracrm_header_search_matching_ids')) {
         $prefix_like = $wpdb->esc_like($term) . '%';
         $meta_placeholders = implode(',', array_fill(0, count($meta_keys), '%s'));
         $status_placeholders = implode(',', array_fill(0, count($post_statuses), '%s'));
-        $params = array_merge($meta_keys, $post_statuses);
-        $match_sql = '(p.post_title LIKE %s OR pm.meta_value LIKE %s)';
-        if ($exact_only && $numeric_id > 0) {
-            $match_sql = 'p.ID = %d';
-            $params[] = $numeric_id;
-        } else {
-            $params = array_merge($params, [$like, $like]);
-            if ($numeric_id > 0) {
-                $match_sql = '(p.post_title LIKE %s OR pm.meta_value LIKE %s OR p.ID = %d)';
-                $params[] = $numeric_id;
-            }
-        }
+        $params = array_merge($meta_keys, $post_statuses, [$like, $like]);
         $scope_sql = '';
 
         if (is_array($scoped_ids)) {
@@ -312,11 +378,6 @@ if (!function_exists('peracrm_header_search_matching_ids')) {
             $params = array_merge($params, $scoped_ids);
         }
 
-        $id_order = '';
-        if ($numeric_id > 0) {
-            $id_order = 'WHEN p.ID = %d THEN -1';
-            $params[] = $numeric_id;
-        }
         $params[] = $prefix_like;
         $params[] = $like;
         $limit_sql = '';
@@ -327,16 +388,16 @@ if (!function_exists('peracrm_header_search_matching_ids')) {
         }
 
         $sql = "
-            SELECT DISTINCT p.ID
+            SELECT p.ID
             FROM {$wpdb->posts} p
             LEFT JOIN {$wpdb->postmeta} pm
                 ON pm.post_id = p.ID AND pm.meta_key IN ({$meta_placeholders})
             WHERE p.post_type = 'crm_client'
                 AND p.post_status IN ({$status_placeholders})
-                AND {$match_sql}
+                AND (p.post_title LIKE %s OR pm.meta_value LIKE %s)
                 {$scope_sql}
+            GROUP BY p.ID, p.post_title
             ORDER BY CASE
-                {$id_order}
                 WHEN p.post_title LIKE %s THEN 0
                 WHEN p.post_title LIKE %s THEN 1
                 ELSE 2
@@ -345,8 +406,7 @@ if (!function_exists('peracrm_header_search_matching_ids')) {
         ";
 
         $client_ids = array_values(array_filter(array_map('absint', (array) $wpdb->get_col($wpdb->prepare($sql, $params))))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
-        $note_ids = $exact_only ? [] : peracrm_header_search_note_matching_client_ids($term, $limit);
-        $exact_ids = $numeric_id > 0 && in_array($numeric_id, $client_ids, true) ? [$numeric_id] : [];
+        $note_ids = peracrm_header_search_note_matching_client_ids($term, $limit);
         $ids = array_values(array_unique(array_merge($exact_ids, $note_ids, $client_ids)));
 
         return null === $limit ? $ids : array_slice($ids, 0, max(1, absint($limit)));
@@ -373,7 +433,7 @@ if (!function_exists('peracrm_header_search_results')) {
         $type_options = function_exists('peracrm_client_type_options') ? (array) peracrm_client_type_options() : [];
         $stage_options = function_exists('pera_crm_get_pipeline_stages') ? (array) pera_crm_get_pipeline_stages() : [];
         $party_map = function_exists('peracrm_party_get_status_by_ids') ? (array) peracrm_party_get_status_by_ids($ids) : [];
-        $note_previews = peracrm_header_search_note_previews($term, $ids);
+        $note_previews = peracrm_search_is_id_only($term) ? [] : peracrm_header_search_note_previews($term, $ids);
         $results = [];
         $client_lookup = function_exists('peracrm_party_batch_get_client_ids')
             ? array_fill_keys(peracrm_party_batch_get_client_ids($ids), true) : [];

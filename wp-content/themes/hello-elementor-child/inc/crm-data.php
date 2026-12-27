@@ -1115,7 +1115,9 @@ if ( ! function_exists( 'pera_crm_get_leads_view_data' ) ) {
 			);
 		}
 
-		if ( '' !== $q ) {
+		if ( '' !== $q && function_exists( 'peracrm_client_list_search_ids' ) ) {
+			$filtered_ids = peracrm_client_list_search_ids( $filtered_ids, $q );
+		} elseif ( '' !== $q ) {
 			$term = function_exists( 'mb_strtolower' ) ? mb_strtolower( $q ) : strtolower( $q );
 			$filtered_ids = array_values(
 				array_filter(

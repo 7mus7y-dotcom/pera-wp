@@ -17,6 +17,28 @@ module.exports = async function ({browser}) {
  const settle=async()=>{await page.waitForFunction(()=>document.querySelector('[data-crm-manage-panels]').getAttribute('aria-busy')==='false');};
  await page.goto(clientURL);
  await page.locator('[data-crm-manage-panels]').waitFor();
+ // Exercise both actual search paths against a synthetic seller whose name has no numeric ID.
+ const recordID=String(fixture.client);
+ const searchInput=page.locator('[data-peracrm-header-search-input]');
+ for(const term of [recordID,'#'+recordID]) {
+  const [response]=await Promise.all([
+   page.waitForResponse(r=>r.url().includes('admin-ajax.php') && (r.request().postData()||'').includes('peracrm_header_search')),
+   searchInput.fill(term)
+  ]);
+  const payload=await response.json();
+  if(!payload.success || String(payload.data.results[0]?.id)!==recordID) throw Error('Header ID search did not prioritize exact record '+term);
+  if(term.startsWith('#') && payload.data.results.length!==1) throw Error('Explicit header ID returned other records');
+ }
+ for(const term of [recordID,'#'+recordID]) {
+  await page.goto(target+'/crm/clients/?type=leads&client_group=seller&q='+encodeURIComponent(term));
+  const rows=page.locator('table.crm-leads-table tr[data-row-url]');
+  if(await rows.count()!==1 || new URL(await rows.first().getAttribute('data-row-url'),target).pathname!==new URL(clientURL).pathname) throw Error('Scoped list ID search did not return the exact seller '+term);
+ }
+ await page.goto(target+'/crm/clients/?crm_client_search='+encodeURIComponent('#'+recordID));
+ const globalRows=page.locator('table.crm-leads-table tr[data-row-url]');
+ if(await globalRows.count()!==1 || new URL(await globalRows.first().getAttribute('data-row-url'),target).pathname!==new URL(clientURL).pathname) throw Error('Full header ID search did not return the exact record');
+ await page.goto(clientURL);
+ await page.locator('[data-crm-manage-panels]').waitFor();
  const manager=page.locator('[data-crm-manage-panels]');
  if(await manager.locator('summary').count() || await manager.evaluate(el=>el.tagName!=='SECTION')) throw Error('Manage panels must be a permanent section');
  if(!await toggle('deals').isVisible()) throw Error('Visibility controls require expansion');

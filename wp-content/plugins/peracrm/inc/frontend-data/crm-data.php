@@ -1627,29 +1627,7 @@ if ( ! function_exists( 'pera_crm_get_leads_view_data' ) ) {
 		}
 
 		if ( ! $is_header_search && '' !== $q ) {
-			$term = function_exists( 'mb_strtolower' ) ? mb_strtolower( $q ) : strtolower( $q );
-			$filtered_ids = array_values(
-				array_filter(
-					$filtered_ids,
-					static function ( int $lead_id ) use ( $term ): bool {
-						$title = function_exists( 'mb_strtolower' ) ? mb_strtolower( get_the_title( $lead_id ) ) : strtolower( get_the_title( $lead_id ) );
-						if ( false !== strpos( $title, $term ) ) {
-							return true;
-						}
-
-						$email_fields = array( '_peracrm_email', 'crm_primary_email', 'primary_email' );
-						foreach ( $email_fields as $field_key ) {
-							$email_value = (string) get_post_meta( $lead_id, $field_key, true );
-							$email_value = function_exists( 'mb_strtolower' ) ? mb_strtolower( $email_value ) : strtolower( $email_value );
-							if ( '' !== $email_value && false !== strpos( $email_value, $term ) ) {
-								return true;
-							}
-						}
-
-						return false;
-					}
-				)
-			);
+			$filtered_ids = peracrm_client_list_search_ids( $filtered_ids, $q );
 		}
 
 		if ( ! $is_header_search && '' !== $client_type_filter ) {
