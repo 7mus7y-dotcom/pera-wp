@@ -185,7 +185,10 @@ module.exports = async function ({browser}) {
  if(!await page.getByText('Synthetic panel property',{exact:true}).first().isVisible()) throw Error('Historical instruction lost after type change');
  // AJAX reconciliation updates the compact meta instead of restoring pills.
  const roleMeta=await sticky.locator('[data-crm-sticky-meta]').textContent();
- if(!/landlord/i.test(roleMeta)||!/seller/i.test(roleMeta)||!/qualified/i.test(roleMeta)||await sticky.locator('.crm-chip').count()) throw Error('Sticky metadata did not reconcile combined roles and stage');
+ const summaryStage=(await page.locator('[data-crm-summary-stage]').textContent()).trim();
+ const summaryRoles=(await page.locator('[data-crm-summary-roles]').textContent()).trim();
+ // The landlord's stored qualified stage is deliberately labelled Property assessed.
+ if(summaryStage!=='Property assessed'||!/landlord/i.test(summaryRoles)||!/seller/i.test(summaryRoles)||!roleMeta.includes(summaryStage)||!roleMeta.includes(summaryRoles)||await sticky.locator('.crm-chip').count()) throw Error('Sticky metadata did not reconcile combined roles and role-specific stage: '+JSON.stringify({roleMeta,summaryStage,summaryRoles}));
  // Combined roles fit on a normal phone and the smallest supported viewport.
  await page.setViewportSize({width:390,height:844}); await assertLayout('multi-role-mobile');
  await page.setViewportSize({width:320,height:800}); await assertLayout('multi-role-narrow',false);
