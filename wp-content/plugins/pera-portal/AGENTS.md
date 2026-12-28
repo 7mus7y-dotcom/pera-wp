@@ -1,4 +1,8 @@
-# Portal development instructions
+# Legacy Pera Portal — retired for new development
+
+**Authoritative application:** https://portal.peraproperty.com/ (`7mus7y-dotcom/pera-portal`, `native/`). As of 28 December 2026, all new Portal features, fixes, UI changes and operator-guide revisions belong there. The WordPress plugin is frozen for historical compatibility, data retention and controlled retirement. Do not add new workflows or use WordPress as a parallel stock/sales writer. Only separately authorised compatibility, security, or decommissioning changes may be made here. See [RETIREMENT.md](RETIREMENT.md).
+
+The historical guidance below applies only when an explicitly approved legacy compatibility change requires it.
 
 ## Operator training documentation
 
