@@ -50,6 +50,12 @@ if ( function_exists('peracrm_campaigns_staff_can') && peracrm_campaigns_staff_c
 // Advanced contains operational logs and website-management utilities.
 // Keep current capability checks: grouping must never expose restricted routes.
 $advanced_items = array();
+if ( function_exists( 'peracrm_whatsapp_current_user_can_manage_target' ) && peracrm_whatsapp_current_user_can_manage_target() ) {
+    $advanced_items['whatsapp_connection'] = array(
+        'label' => __( 'WhatsApp connection', 'peracrm' ),
+        'url' => get_admin_url( peracrm_get_target_blog_id(), 'edit.php?post_type=crm_client&page=peracrm-whatsapp' ),
+    );
+}
 if ( $can_view_logs ) {
 	$advanced_items['whatsapp_logs'] = array( 'label' => __( 'WhatsApp logs', 'peracrm' ), 'url' => home_url( '/crm/whatsapp-logs/' ) );
 	$advanced_items['email_logs']    = array( 'label' => __( 'Email logs', 'peracrm' ), 'url' => home_url( '/crm/email-logs/' ) );

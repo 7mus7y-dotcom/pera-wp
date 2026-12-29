@@ -193,6 +193,33 @@ $response=peracrm_rest_whatsapp_receive_webhook($request);
 assert_same(200,$response->get_status(),'valid signature is accepted by the real REST callback');
 assert_same(1,count($GLOBALS['wpdb']->rows),'valid inbound message is persisted');
 assert_same(999,$GLOBALS['wpdb']->rows[0]['client_id'],'unknown sender is linked to its new client');
+require __DIR__ . '/../inc/admin/pages/whatsapp.php';
+function wp_remote_get($url, $args) { return wp_remote_post($url, $args); }
+$events = $GLOBALS['options'][2];
+assert_same(true, strpos($events['peracrm_whatsapp_event_inbound'], 'New enquiry created') !== false, 'new lead recorded on target site');
+foreach (['TEST_WABA' => 'Business account ID mismatch', 'SAVED_TARGET_PHONE_ID' => 'mismatched phone number ID'] as $id => $expected) {
+    $bad = str_replace($id, 'WRONG_ID', $fixture);
+    $bad_request = new WP_REST_Request('POST', '/peracrm/v1/whatsapp/webhook');
+    $bad_request->set_body($bad);
+    $bad_request->set_header('X-Hub-Signature-256', 'sha256=' . hash_hmac('sha256', $bad, 'environment-app-secret'));
+    peracrm_rest_whatsapp_receive_webhook($bad_request);
+    assert_same(true, strpos($GLOBALS['options'][2]['peracrm_whatsapp_event_ignored'], $expected) !== false, $expected);
+    assert_same(1, $GLOBALS['created_clients'], 'mismatch never creates a lead');
+    assert_same($events['peracrm_whatsapp_event_inbound'], $GLOBALS['options'][2]['peracrm_whatsapp_event_inbound'], 'mismatch preserves last saved timestamp');
+}
+$lookup = array_merge(peracrm_whatsapp_get_settings(), ['phone_number_id' => '12345', 'business_phone_e164' => '+15550000000']);
+$GLOBALS['http_code'] = 200;
+$GLOBALS['http_body'] = '{"id":"12345","display_phone_number":"+1 555 000 0000"}';
+assert_same(true, strpos(peracrm_whatsapp_check_number($lookup), 'ending in 0000') !== false, 'Meta lookup matches formatted number');
+assert_same(0, $GLOBALS['captured_http'][1]['redirection'], 'lookup refuses redirects');
+assert_same(false, strpos($GLOBALS['captured_http'][0], $lookup['access_token']), 'token never in URL');
+$lookup['business_phone_e164'] = '+15551112222';
+assert_same(true, strpos(peracrm_whatsapp_check_number($lookup), 'differs') !== false, 'wrong business number warned');
+$GLOBALS['http_code'] = 401;
+$GLOBALS['http_body'] = '{"error":{"code":190,"message":"private text"}}';
+$summary = peracrm_whatsapp_check_number($lookup);
+assert_same(true, strpos($summary, 'Meta 190') !== false && strpos($summary, 'private text') === false, 'only safe Meta error fields shown');
+
 assert_same('+905551112233',$GLOBALS['post_meta_by_blog'][2][999]['_peracrm_phone'],'new client stores canonical phone');
 assert_same(1,$GLOBALS['created_clients'],'first inbound creates one crm_client');
 assert_same('new_enquiry',$GLOBALS['party_rows'][999]['lead_pipeline_stage'],'new WhatsApp client receives canonical New enquiry stage');
