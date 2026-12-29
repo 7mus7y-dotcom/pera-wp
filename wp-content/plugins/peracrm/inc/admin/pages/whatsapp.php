@@ -23,6 +23,83 @@ function peracrm_admin_is_real_whatsapp_logs_screen($hook = '')
     return false;
 }
 
+function peracrm_whatsapp_check_number(array $settings)
+{
+    $id = trim((string) $settings['phone_number_id']);
+    $token = trim((string) $settings['access_token']);
+    if (!preg_match('/^[0-9]+$/D', $id) || $token === '') {
+        return 'Set a numeric Phone Number ID and an access token first.';
+    }
+    $version = preg_match('/^v[0-9]+\.[0-9]+$/D', $settings['graph_api_version']) ? $settings['graph_api_version'] : 'v22.0';
+    $response = wp_remote_get("https://graph.facebook.com/$version/$id?fields=id,display_phone_number", [
+        'timeout' => 10,
+        'redirection' => 0,
+        'headers' => ['Authorization' => 'Bearer ' . $token],
+    ]);
+    if (is_wp_error($response)) {
+        return 'Could not reach Meta from WordPress.';
+    }
+    $code = wp_remote_retrieve_response_code($response);
+    $data = json_decode(wp_remote_retrieve_body($response), true);
+    if ((int) $code !== 200 || (string) ($data['id'] ?? '') !== $id || empty($data['display_phone_number'])) {
+        return 'Phone lookup failed. Check number ID and token permissions. ' . peracrm_whatsapp_meta_error_summary($code, $data);
+    }
+    $number = preg_replace('/\D+/', '', $data['display_phone_number']);
+    $expected = preg_replace('/\D+/', '', $settings['business_phone_e164']);
+    if ($expected !== '' && $expected !== $number) {
+        return 'The Meta number differs from the configured business number. Verify both before sending.';
+    }
+    return 'Meta confirmed access to the number ending in ' . substr($number, -4) . '.';
+}
+
+function peracrm_whatsapp_connection_panel(array $settings)
+{
+    if (!peracrm_whatsapp_current_user_can_manage_target()) {
+        return;
+    }
+    echo '<section class="peracrm-whatsapp-admin__section"><h2>WhatsApp connection</h2>';
+    $requirements = [
+        'Sending' => ['enabled', 'phone_number_id', 'access_token'],
+        'Incoming messages' => ['enabled', 'phone_number_id', 'app_secret'],
+        'Webhook verification' => ['enabled', 'verify_token'],
+    ];
+    foreach ($requirements as $label => $keys) {
+        $missing = [];
+        foreach ($keys as $key) {
+            if (empty($settings[$key])) {
+                $missing[] = $key === 'enabled' ? 'integration disabled' : 'missing ' . str_replace('_', ' ', $key);
+            }
+        }
+        echo '<p><strong>' . esc_html($label) . '</strong> — ' . esc_html($missing ? implode(', ', $missing) : 'Settings present') . '</p>';
+    }
+    $locked = [];
+    foreach (array_keys(peracrm_whatsapp_default_settings()) as $key) {
+        if (defined('PERACRM_WHATSAPP_' . strtoupper($key))) {
+            $locked[] = str_replace('_', ' ', $key);
+        }
+    }
+    if ($locked) {
+        echo '<p>Server configuration overrides these fields even after saving — ' . esc_html(implode(', ', $locked)) . '</p>';
+    }
+    echo '<form method="post">';
+    wp_nonce_field('peracrm_check_whatsapp_number');
+    echo '<button class="button" name="peracrm_check_number" value="1">Check saved number with Meta</button></form>';
+    if (isset($_POST['peracrm_check_number'])) {
+        check_admin_referer('peracrm_check_whatsapp_number');
+        echo '<p role="status"><strong>' . esc_html(peracrm_whatsapp_check_number($settings)) . '</strong></p>';
+    }
+    echo '<p>This read-only lookup checks access to the phone number. It sends no message and cannot confirm delivery or webhook subscriptions.</p>';
+    echo '<table class="widefat striped"><tbody>';
+    foreach (['inbound' => 'Last customer message saved', 'ignored' => 'Last account or number mismatch',
+        'ingest_failure' => 'Last processing failure', 'outbound' => 'Last CRM send request', 'delivery_failure' => 'Last delivery failure'] as $key => $label) {
+        $result = peracrm_with_target_blog(static function () use ($key) {
+            return get_option('peracrm_whatsapp_event_' . $key, 'No event recorded yet');
+        });
+        echo '<tr><th scope="row">' . esc_html($label) . '</th><td>' . esc_html($result) . '</td></tr>';
+    }
+    echo '</tbody></table><p>Confirm the callback URL below and the <code>messages</code> subscription in Meta for this business account. Send a message from a new number and refresh. Existing contacts receive the message on their current record.</p></section>';
+}
+
 function peracrm_render_whatsapp_page()
 {
     if (!peracrm_whatsapp_current_user_can_manage_target()) {
@@ -48,6 +125,8 @@ function peracrm_render_whatsapp_page()
     }
     echo '<p class="peracrm-whatsapp-admin__intro">' . esc_html__('Manage WhatsApp Business webhook credentials, verify inbound delivery status, and review recent synced CRM messages. This page is reserved for CRM WhatsApp integration settings and diagnostics.', 'peracrm') . '</p>';
 
+    peracrm_whatsapp_connection_panel($settings);
+
     if (peracrm_whatsapp_current_user_can_manage_target() && function_exists('peracrm_whatsapp_embedded_signup_render_panel')) {
         peracrm_whatsapp_embedded_signup_render_panel();
     }
@@ -72,9 +151,9 @@ function peracrm_render_whatsapp_page()
     echo '<tr><th scope="row">' . esc_html__('Meta App Secret', 'peracrm') . '</th><td>' . ($settings['app_secret'] !== '' ? esc_html__('Configured', 'peracrm') : esc_html__('Missing', 'peracrm')) . '</td></tr>';
     echo '<tr><th scope="row">' . esc_html__('Graph API version', 'peracrm') . '</th><td>' . esc_html((string) ($settings['graph_api_version'] ?? 'v22.0')) . '</td></tr>';
     echo '<tr><th scope="row">' . esc_html__('Test mode', 'peracrm') . '</th><td>' . (!empty($settings['test_mode']) ? esc_html__('Enabled', 'peracrm') : esc_html__('Disabled', 'peracrm')) . '</td></tr>';
-    echo '<tr><th scope="row">' . esc_html__('Last inbound webhook received', 'peracrm') . '</th><td>' . ($diag['last_received_at'] ? esc_html($diag['last_received_at']) : '—') . '</td></tr>';
+    echo '<tr><th scope="row">' . esc_html__('Last webhook activity', 'peracrm') . '</th><td>' . ($diag['last_received_at'] ? esc_html($diag['last_received_at']) : '—') . '</td></tr>';
     echo '<tr><th scope="row">' . esc_html__('Last webhook status', 'peracrm') . '</th><td>' . ($diag['last_status'] ? esc_html($diag['last_status']) : '—') . '</td></tr>';
-    echo '<tr><th scope="row">' . esc_html__('Latest error summary', 'peracrm') . '</th><td>' . ($diag['last_error'] ? esc_html($diag['last_error']) : '—') . '</td></tr>';
+    echo '<tr><th scope="row">' . esc_html__('Latest webhook detail', 'peracrm') . '</th><td>' . ($diag['last_error'] ? esc_html($diag['last_error']) : '—') . '</td></tr>';
     echo '<tr><th scope="row">' . esc_html__('Stored WhatsApp messages', 'peracrm') . '</th><td>' . esc_html((string) $message_total) . '</td></tr>';
     echo '</tbody></table>';
     echo '</section>';

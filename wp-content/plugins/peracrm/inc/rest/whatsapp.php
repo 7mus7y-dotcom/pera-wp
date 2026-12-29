@@ -78,7 +78,6 @@ function peracrm_rest_whatsapp_verify_webhook(WP_REST_Request $request)
     }
 
     if ($mode !== 'subscribe' || $verify_token === '' || $challenge === '') {
-        peracrm_whatsapp_set_diagnostic('verify_failed', 'missing challenge parameters');
         return new WP_REST_Response(['ok' => false], 400);
     }
 
@@ -124,12 +123,13 @@ function peracrm_rest_whatsapp_receive_webhook(WP_REST_Request $request)
         $processed = (int) peracrm_with_target_blog(static function () use ($payload) {
             return peracrm_whatsapp_process_inbound_payload($payload);
         });
-        peracrm_whatsapp_set_diagnostic('ingest_ok', 'processed: ' . $processed);
+        peracrm_whatsapp_set_diagnostic($processed ? 'ingest_ok' : 'no_new_messages', 'New messages and echoes stored: ' . $processed);
         peracrm_whatsapp_log('Inbound webhook processed', ['processed' => $processed]);
 
         return new WP_REST_Response(['ok' => true, 'processed' => $processed], 200);
     } catch (Throwable $t) {
-        peracrm_whatsapp_set_diagnostic('ingest_failed', $t->getMessage());
+        peracrm_whatsapp_record_event('ingest_failure', 'Signed callback failed during CRM processing. Check server logs.');
+        peracrm_whatsapp_set_diagnostic('ingest_failed', 'CRM processing failed');
         peracrm_whatsapp_log('Webhook failure', ['error' => $t->getMessage()]);
 
         return new WP_REST_Response(['ok' => false], 500);

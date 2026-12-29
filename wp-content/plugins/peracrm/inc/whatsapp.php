@@ -237,6 +237,21 @@ function peracrm_whatsapp_log($message, array $context = [])
     error_log('[PeraCRM whatsapp] ' . sanitize_text_field($message) . ' ' . wp_json_encode($safe));
 }
 
+// Keep delivery receipts and verification attempts from hiding the last customer message.
+function peracrm_whatsapp_record_event($channel, $summary)
+{
+    peracrm_with_target_blog(static function () use ($channel, $summary) {
+        update_option('peracrm_whatsapp_event_' . $channel, peracrm_now_mysql() . ' — ' . $summary, false);
+    });
+}
+
+function peracrm_whatsapp_meta_error_summary($code, $decoded)
+{
+    $number = (int) ($decoded['error']['code'] ?? 0);
+    return 'HTTP ' . (int) $code . ($number ? ' / Meta ' . $number : '')
+        . ($number === 190 ? ' — Check the access token.' : '');
+}
+
 function peracrm_whatsapp_set_diagnostic($status, $message = '')
 {
     return peracrm_with_target_blog(static function () use ($status, $message) {
@@ -704,6 +719,7 @@ function peracrm_whatsapp_resolve_and_persist_inbound_message($phone, $contact_n
             throw new RuntimeException('Inbound WhatsApp message persistence failed.');
         }
 
+        peracrm_whatsapp_record_event('inbound', $client_state === 'created' ? 'New enquiry created' : 'Attached to existing client');
         $enquiry_property_ids = peracrm_whatsapp_link_enquiry_properties($client_id, $record['message_body'] ?? '');
         if (function_exists('peracrm_log_event')) {
             if ($client_state === 'created') {
@@ -1015,7 +1031,10 @@ function peracrm_whatsapp_process_inbound_payload(array $payload)
     $settings = peracrm_whatsapp_get_settings();
     $processed = 0;
     foreach ((array) ($payload['entry'] ?? []) as $entry) {
-        if (!empty($settings['waba_id']) && !hash_equals((string) $settings['waba_id'], (string) ($entry['id'] ?? ''))) continue;
+        if (!empty($settings['waba_id']) && !hash_equals((string) $settings['waba_id'], (string) ($entry['id'] ?? ''))) {
+            peracrm_whatsapp_record_event('ignored', 'Business account ID mismatch. Check the WABA ID.');
+            continue;
+        }
         foreach ((array) ($entry['changes'] ?? []) as $change) {
             $field = sanitize_key((string) ($change['field'] ?? ''));
             $value = is_array($change['value'] ?? null) ? $change['value'] : [];
@@ -1037,7 +1056,10 @@ function peracrm_whatsapp_process_inbound_payload(array $payload)
                 continue;
             }
             $recipient_id = sanitize_text_field((string) ($value['metadata']['phone_number_id'] ?? ''));
-            if ($recipient_id === '' || !hash_equals((string) $settings['phone_number_id'], $recipient_id)) continue;
+            if ($recipient_id === '' || !hash_equals((string) $settings['phone_number_id'], $recipient_id)) {
+                peracrm_whatsapp_record_event('ignored', 'Missing or mismatched phone number ID.');
+                continue;
+            }
             if ($field === 'smb_message_echoes') {
                 $processed += peracrm_whatsapp_process_message_echoes($value, $recipient_id);
                 continue;
@@ -1068,6 +1090,9 @@ function peracrm_whatsapp_process_inbound_payload(array $payload)
                 $wamid = sanitize_text_field((string) ($status['id'] ?? ''));
                 $state = sanitize_key((string) ($status['status'] ?? ''));
                 if ($wamid !== '' && in_array($state, ['sent', 'delivered', 'read', 'failed'], true)) {
+                    if ($state === 'failed') {
+                        peracrm_whatsapp_record_event('delivery_failure', 'Delivery failed. Meta code ' . (int) ($status['errors'][0]['code'] ?? 0));
+                    }
                     peracrm_whatsapp_apply_status($wamid, $state, $status['timestamp'] ?? null);
                 }
             }
@@ -1122,7 +1147,7 @@ function peracrm_whatsapp_send_client_text($client_id, $body)
     $client_id = absint($client_id);
     $body = trim(sanitize_textarea_field((string) $body));
     if (!peracrm_whatsapp_user_can_access_client($client_id)) return new WP_Error('forbidden', 'Client access denied.', ['status' => 403]);
-    if ($body === '' || mb_strlen($body) > 4096) return new WP_Error('invalid_message', 'A message of 1–4096 characters is required.', ['status' => 400]);
+    if ($body === '' || (function_exists('mb_strlen') ? mb_strlen($body, 'UTF-8') : preg_match_all('/./us', $body)) > 4096) return new WP_Error('invalid_message', 'A message of 1–4096 characters is required.', ['status' => 400]);
     $missing = peracrm_whatsapp_configuration_errors();
     if ($missing) return new WP_Error('not_configured', 'WhatsApp is not fully configured.', ['status' => 503]);
     $settings = peracrm_whatsapp_get_settings();
@@ -1135,11 +1160,19 @@ function peracrm_whatsapp_send_client_text($client_id, $body)
         'headers' => ['Authorization' => 'Bearer ' . $settings['access_token'], 'Content-Type' => 'application/json'],
         'body' => wp_json_encode(['messaging_product' => 'whatsapp', 'recipient_type' => 'individual', 'to' => $recipient, 'type' => 'text', 'text' => ['preview_url' => false, 'body' => $body]]),
     ]);
-    if (is_wp_error($response)) return new WP_Error('meta_unavailable', 'Meta could not be reached.', ['status' => 502]);
+    if (is_wp_error($response)) {
+        peracrm_whatsapp_record_event('outbound', 'Meta could not be reached.');
+        return new WP_Error('meta_unavailable', 'Meta could not be reached.', ['status' => 502]);
+    }
     $code = (int) wp_remote_retrieve_response_code($response);
     $decoded = json_decode((string) wp_remote_retrieve_body($response), true);
     $wamid = sanitize_text_field((string) ($decoded['messages'][0]['id'] ?? ''));
-    if ($code < 200 || $code >= 300 || $wamid === '') return new WP_Error('meta_rejected', 'Meta rejected the message request.', ['status' => 502]);
+    if ($code < 200 || $code >= 300 || $wamid === '') {
+        $reason = peracrm_whatsapp_meta_error_summary($code, $decoded);
+        peracrm_whatsapp_record_event('outbound', 'Rejected. ' . $reason);
+        return new WP_Error('meta_rejected', 'Meta rejected the message request. ' . $reason, ['status' => 502]);
+    }
+    peracrm_whatsapp_record_event('outbound', 'Accepted by Meta. Check conversation for delivery.');
     $write = peracrm_whatsapp_store_message_result([
         'client_id' => $client_id, 'phone_e164' => $phone, 'recipient_phone_number_id' => $settings['phone_number_id'],
         'direction' => 'outbound', 'message_type' => 'text', 'message_body' => $body,
