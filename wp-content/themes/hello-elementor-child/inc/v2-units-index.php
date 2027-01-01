@@ -257,9 +257,10 @@ function pera_v2_units_reindex_on_save( $post_id ) {
       // Flat bed token
       $flat_tokens[] = '|' . $beds;
 
-      // Compact decimals for size (avoid 55.00 etc.)
-      $fmt_size_min = rtrim( rtrim( (string) $size_min, '0' ), '.' );
-      $fmt_size_max = rtrim( rtrim( (string) $size_max, '0' ), '.' );
+      // Float casts already remove fractional padding. Trimming '0' also
+      // stripped significant digits from whole sizes such as 80 and 100.
+      $fmt_size_min = (string) $size_min;
+      $fmt_size_max = (string) $size_max;
 
       // Per-row v2_index_key
       // Format: beds|sizeMin-sizeMax|priceMin-priceMax

@@ -1,0 +1,1574 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Pera Property",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://www.peraproperty.com/wp-json/pera-property/v1"
+    }
+  ],
+  "security": [
+    {
+      "PropertyToken": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Check dependencies, secure staging and enabled permissions.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/schema": {
+      "get": {
+        "operationId": "schema",
+        "summary": "Read live ACF choices, required fields, taxonomies and upload constraints before preparing a listing.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/taxonomies": {
+      "get": {
+        "operationId": "taxonomies",
+        "summary": "List registered property taxonomies.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/taxonomies/{taxonomy}": {
+      "get": {
+        "operationId": "terms",
+        "summary": "Find existing terms and their parent IDs. Never create terms.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "taxonomy",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/properties": {
+      "get": {
+        "operationId": "searchProperties",
+        "summary": "Find duplicates by reference, ID, exact title, partial project name, district, status or import key.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "title",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project_name",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "district",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "import_reference",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "reference",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/properties/validate": {
+      "post": {
+        "operationId": "validateNew",
+        "summary": "Dry-run a new listing before uploading images.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "property": {
+                    "$ref": "#/components/schemas/Property"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "property"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/imports": {
+      "post": {
+        "operationId": "createImport",
+        "summary": "Start or resume a 24-hour import. Supply property_id only for an existing listing.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "project_name": {
+                    "type": "string"
+                  },
+                  "idempotency_key": {
+                    "type": "string"
+                  },
+                  "property_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "project_name",
+                  "idempotency_key"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/imports/{import_id}": {
+      "get": {
+        "operationId": "getImport",
+        "summary": "Read staged files, expiry and validation state.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/imports/{import_id}/media": {
+      "post": {
+        "operationId": "uploadMedia",
+        "summary": "Stage one image. Reference as @reference in the proposed property.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reference": {
+                    "type": "string"
+                  },
+                  "filename": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "alt": {
+                    "type": "string"
+                  },
+                  "caption": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "checksum": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "role": {
+                    "enum": [
+                      "main_image",
+                      "featured_image",
+                      "main_gallery",
+                      "floor_plans",
+                      "seo_social_image"
+                    ]
+                  },
+                  "order": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "offer": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "file",
+                  "reference",
+                  "filename",
+                  "title",
+                  "alt",
+                  "role"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/imports/{import_id}/validate": {
+      "post": {
+        "operationId": "validateImport",
+        "summary": "Validate the full proposal including staged references and get confirmation digest.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "property": {
+                    "$ref": "#/components/schemas/Property"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "property"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/imports/{import_id}/commit": {
+      "post": {
+        "operationId": "commitImport",
+        "summary": "Submit the validated property and confirmation. For updates include version. Published changes require explicit owner approval naming the ID.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "property": {
+                    "$ref": "#/components/schemas/Property"
+                  },
+                  "version": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "confirmation": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "confirmed_property_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "property",
+                  "confirmation"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/imports/{import_id}/cancel": {
+      "post": {
+        "operationId": "cancelImport",
+        "summary": "Discard this session's private staged files.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/properties/{id}": {
+      "get": {
+        "operationId": "getProperty",
+        "summary": "Read listing, attachments and version.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateProperty",
+        "summary": "Apply only validated fields. For published listings obtain explicit approval naming ID and changes.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "property": {
+                    "$ref": "#/components/schemas/Property"
+                  },
+                  "version": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "confirmation": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "confirmed_property_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "property",
+                  "version",
+                  "confirmation"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/properties/{id}/preview": {
+      "get": {
+        "operationId": "preview",
+        "summary": "Get edit and preview links for a signed-in WordPress editor.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/properties/{id}/validate": {
+      "post": {
+        "operationId": "validateProperty",
+        "summary": "Send {} to check saved values, property for a patch comparison or rollback true for a recovery comparison.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "property": {
+                    "$ref": "#/components/schemas/Property"
+                  },
+                  "rollback": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/properties/{id}/rollback": {
+      "post": {
+        "operationId": "rollback",
+        "summary": "Restore last verified snapshot with current version and rollback confirmation. Require approval for published changes.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authentication, conflict, capacity or recovery error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "confirmation": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "confirmed_property_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "version",
+                  "confirmation"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "PropertyToken": {
+        "type": "apiKey",
+        "name": "X-Pera-Property-Token",
+        "in": "header"
+      }
+    },
+    "schemas": {
+      "Property": {
+        "type": "object",
+        "properties": {
+          "project_name": {
+            "type": "string"
+          },
+          "land_size": {
+            "oneOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?:[0-9]+(?:\\.[0-9]+)?)?$"
+              }
+            ]
+          },
+          "number_of_units": {
+            "oneOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?:[0-9]+(?:\\.[0-9]+)?)?$"
+              }
+            ]
+          },
+          "completion_date": {
+            "type": "string"
+          },
+          "map": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "address": {
+                    "type": "string"
+                  },
+                  "place_id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": "string"
+                  },
+                  "country_short": {
+                    "type": "string"
+                  },
+                  "state_short": {
+                    "type": "string"
+                  },
+                  "post_code": {
+                    "type": "string"
+                  },
+                  "street_name": {
+                    "type": "string"
+                  },
+                  "street_number": {
+                    "type": "string"
+                  },
+                  "street_name_short": {
+                    "type": "string"
+                  },
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lng": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "zoom": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 22
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "lat",
+                  "lng"
+                ]
+              },
+              {
+                "const": ""
+              }
+            ]
+          },
+          "sold_out": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "custom_text": {
+            "type": "string"
+          },
+          "custom_text_link": {
+            "type": "string"
+          },
+          "project_summary_heading": {
+            "type": "string"
+          },
+          "project_summary": {
+            "type": "string"
+          },
+          "whats_special_heading": {
+            "type": "string"
+          },
+          "about_this_project": {
+            "type": "string"
+          },
+          "location_info_heading": {
+            "type": "string"
+          },
+          "distances": {
+            "type": "string"
+          },
+          "facilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "yt_heading": {
+            "type": "string"
+          },
+          "yt_video": {
+            "type": "string"
+          },
+          "custom_video_heading": {
+            "type": "string"
+          },
+          "custom_video_button": {
+            "type": "string"
+          },
+          "custom_video_text": {
+            "type": "string"
+          },
+          "video_file": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "main_image": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-z][a-z0-9_-]{0,47}$"
+              }
+            ]
+          },
+          "main_gallery": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-z][a-z0-9_-]{0,47}$"
+                }
+              ]
+            }
+          },
+          "fp_check_box": {
+            "type": "boolean"
+          },
+          "floor_plans_heading": {
+            "type": "string"
+          },
+          "floor_plans_custom_text": {
+            "type": "string"
+          },
+          "floor_plans": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-z][a-z0-9_-]{0,47}$"
+                }
+              ]
+            }
+          },
+          "further_reading_heading": {
+            "type": "string"
+          },
+          "further_reading_text": {
+            "type": "string"
+          },
+          "post_heading": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "seo_title": {
+            "type": "string"
+          },
+          "seo_meta_description": {
+            "type": "string"
+          },
+          "seo_social_image": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-z][a-z0-9_-]{0,47}$"
+              }
+            ]
+          },
+          "seo_faq_v2": {
+            "type": "string"
+          },
+          "v2_units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Unit"
+            }
+          },
+          "v2_custom_text": {
+            "type": "string"
+          },
+          "property_editorial_intro": {
+            "type": "string"
+          },
+          "property_highlights_text": {
+            "type": "string"
+          },
+          "property_district_analysis": {
+            "type": "string"
+          },
+          "property_investment_potential": {
+            "type": "string"
+          },
+          "estimated_rental_yield": {
+            "type": "string"
+          },
+          "property_buyer_suitability": {
+            "type": "string"
+          },
+          "target_buyer_type": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "property_key_advantages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "property_faq_text": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "special": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "district": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "property_type": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "region": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "property_tags": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "featured_image": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-z][a-z0-9_-]{0,47}$"
+              }
+            ]
+          },
+          "offers": {
+            "type": "object",
+            "patternProperties": {
+              "^[0-9]{1,2}$": {
+                "$ref": "#/components/schemas/Offer"
+              }
+            },
+            "additionalProperties": false,
+            "description": "Row index to patch. Append at current length."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Unit": {
+        "type": "object",
+        "properties": {
+          "v2_bedrooms": {
+            "oneOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?:[0-9]+(?:\\.[0-9]+)?)?$"
+              }
+            ]
+          },
+          "v2_gross_size_min": {
+            "oneOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?:[0-9]+(?:\\.[0-9]+)?)?$"
+              }
+            ]
+          },
+          "v2_gross_size_max": {
+            "oneOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?:[0-9]+(?:\\.[0-9]+)?)?$"
+              }
+            ]
+          },
+          "v2_price_usd_min": {
+            "oneOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?:[0-9]+(?:\\.[0-9]+)?)?$"
+              }
+            ]
+          },
+          "v2_price_usd_max": {
+            "oneOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?:[0-9]+(?:\\.[0-9]+)?)?$"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "v2_bedrooms",
+          "v2_gross_size_min",
+          "v2_price_usd_min"
+        ]
+      },
+      "Offer": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "floor": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "video_text": {
+            "type": "string"
+          },
+          "net_sqm": {
+            "oneOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?:[0-9]+(?:\\.[0-9]+)?)?$"
+              }
+            ]
+          },
+          "gross_sqm": {
+            "oneOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?:[0-9]+(?:\\.[0-9]+)?)?$"
+              }
+            ]
+          },
+          "cash_price": {
+            "oneOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?:[0-9]+(?:\\.[0-9]+)?)?$"
+              }
+            ]
+          },
+          "list_price": {
+            "oneOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?:[0-9]+(?:\\.[0-9]+)?)?$"
+              }
+            ]
+          },
+          "floor_plan_id": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-z][a-z0-9_-]{0,47}$"
+              }
+            ]
+          },
+          "video_id": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "show_in_gallery": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Result": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "changed_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "property_id": {
+            "type": "integer"
+          },
+          "import_id": {
+            "type": "string"
+          },
+          "edit_url": {
+            "type": "string"
+          },
+          "preview_url": {
+            "type": "string"
+          },
+          "verification_results": {},
+          "property": {
+            "type": "object"
+          },
+          "media": {},
+          "version": {
+            "type": "string"
+          },
+          "confirmation": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "changes": {},
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
+  }
+}

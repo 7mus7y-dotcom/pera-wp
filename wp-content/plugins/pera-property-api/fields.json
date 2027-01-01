@@ -1,0 +1,210 @@
+{
+  "project_name": [
+    "field_5ebd0e1cffe03",
+    "text"
+  ],
+  "land_size": [
+    "field_5ebd0ef694cd7",
+    "number"
+  ],
+  "number_of_units": [
+    "field_5ebd0f1894cd8",
+    "number"
+  ],
+  "completion_date": [
+    "field_5ebd0f4294cda",
+    "date_picker"
+  ],
+  "map": [
+    "field_5ebd0f8994cdd",
+    "google_map"
+  ],
+  "sold_out": [
+    "field_5f8f36436f5b5",
+    "checkbox"
+  ],
+  "custom_text": [
+    "field_5fd9ad2b0c44f",
+    "text"
+  ],
+  "custom_text_link": [
+    "field_67176025202b5",
+    "url"
+  ],
+  "project_summary_heading": [
+    "field_670d0bff86d60",
+    "text"
+  ],
+  "project_summary": [
+    "field_5ebd0f7094cdc",
+    "wysiwyg"
+  ],
+  "whats_special_heading": [
+    "field_66fe978d30e31",
+    "text"
+  ],
+  "about_this_project": [
+    "field_5ebd0f9794cde",
+    "wysiwyg"
+  ],
+  "location_info_heading": [
+    "field_670d0ba7764b6",
+    "text"
+  ],
+  "distances": [
+    "field_5ebd102694ce5",
+    "wysiwyg"
+  ],
+  "facilities": [
+    "field_5ebd397220348",
+    "checkbox"
+  ],
+  "yt_heading": [
+    "field_673ee827442a1",
+    "text"
+  ],
+  "yt_video": [
+    "field_5f21349ea2272",
+    "oembed"
+  ],
+  "custom_video_heading": [
+    "field_67175bdc93495",
+    "text"
+  ],
+  "custom_video_button": [
+    "field_671760ac70d09",
+    "text"
+  ],
+  "custom_video_text": [
+    "field_671760e270d0a",
+    "text"
+  ],
+  "video_file": [
+    "field_66ffc7da4d97b",
+    "file"
+  ],
+  "main_image": [
+    "field_5ebd265523532",
+    "image"
+  ],
+  "main_gallery": [
+    "field_5ebd0fb294ce0",
+    "gallery"
+  ],
+  "fp_check_box": [
+    "field_66fea218a88d2",
+    "true_false"
+  ],
+  "floor_plans_heading": [
+    "field_66fea1e8a88d0",
+    "text"
+  ],
+  "floor_plans_custom_text": [
+    "field_66fea39cc067a",
+    "text"
+  ],
+  "floor_plans": [
+    "field_5ebd0fc194ce1",
+    "gallery"
+  ],
+  "further_reading_heading": [
+    "field_6724d4c6c8388",
+    "text"
+  ],
+  "further_reading_text": [
+    "field_6724d4f1c8389",
+    "text"
+  ],
+  "post_heading": [
+    "field_670d1a669bee6",
+    "relationship"
+  ],
+  "seo_title": [
+    "field_69cb7838ccf28",
+    "text"
+  ],
+  "seo_meta_description": [
+    "field_69cb786accf29",
+    "textarea"
+  ],
+  "seo_social_image": [
+    "field_69cbaf8d8b168",
+    "image"
+  ],
+  "seo_faq_v2": [
+    "field_6a35018785dde",
+    "textarea"
+  ],
+  "v2_units": [
+    "field_695ce53e6547f",
+    "repeater"
+  ],
+  "v2_bedrooms": [
+    "field_695ce56365480",
+    "number"
+  ],
+  "v2_gross_size_min": [
+    "field_695ce59565482",
+    "number"
+  ],
+  "v2_gross_size_max": [
+    "field_695f9830776c4",
+    "number"
+  ],
+  "v2_price_usd_min": [
+    "field_695ce5aa65483",
+    "number"
+  ],
+  "v2_price_usd_max": [
+    "field_695f983c776c5",
+    "number"
+  ],
+  "v2_index_key": [
+    "field_695ce6b9c6448",
+    "text"
+  ],
+  "v2_custom_text": [
+    "field_6965feca39166",
+    "text"
+  ],
+  "property_editorial_intro": [
+    "field_property_editorial_intro",
+    "textarea"
+  ],
+  "property_highlights_text": [
+    "field_property_highlights_text",
+    "textarea"
+  ],
+  "property_district_analysis": [
+    "field_property_district_analysis",
+    "wysiwyg"
+  ],
+  "property_investment_potential": [
+    "field_property_investment_potential",
+    "wysiwyg"
+  ],
+  "estimated_rental_yield": [
+    "field_estimated_rental_yield",
+    "text"
+  ],
+  "property_buyer_suitability": [
+    "field_property_buyer_suitability",
+    "wysiwyg"
+  ],
+  "target_buyer_type": [
+    "field_target_buyer_type",
+    "checkbox"
+  ],
+  "property_key_advantages": [
+    "field_property_key_advantages",
+    "checkbox"
+  ],
+  "property_developer_profile": [
+    "field_property_developer_profile",
+    "wysiwyg"
+  ],
+  "property_faq_text": [
+    "field_property_faq_text",
+    "textarea"
+  ]
+}
