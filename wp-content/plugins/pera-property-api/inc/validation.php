@@ -222,6 +222,16 @@ function plan($id, $patch, $s = [])
         'Site dependencies unavailable',
         503,
     );
+    // Preserve omitted optional maxima on existing bedroom rows. An empty
+    // string explicitly clears a maximum after a reviewed comparison.
+    if($id && isset($patch['v2_units']) && is_array($d['v2_units'])){
+        $prior=array_column($old['v2_units'],null,'v2_bedrooms');
+        foreach($d['v2_units'] as $i=>$row){
+            if(is_array($row)&&is_scalar($row['v2_bedrooms']??null)){
+                $d['v2_units'][$i]+=array_intersect_key($prior[$row['v2_bedrooms']]??[],array_flip(['v2_price_usd_max','v2_gross_size_max']));
+            }
+        }
+    }
     $d['v2_units'] = units($d['v2_units'], geography($d));
     if (isset($patch['v2_units']) && $id) {
         check(

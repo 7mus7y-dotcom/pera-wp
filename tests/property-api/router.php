@@ -9,7 +9,7 @@ if (
 }
 require __DIR__ . '/fixture.php';
 update_option('ppa_hash', hash('sha256', getenv('PPA_TEST_TOKEN')));
-update_option('ppa_settings', ['enabled' => true, 'create' => true, 'media' => true]);
+update_option('ppa_settings', ['enabled' => true, 'create' => true, 'media' => true, 'update' => true]);
 if (isset($_SERVER['HTTP_X_TEST_MISMATCH'])) {
     add_filter('wp_insert_post_data', function ($d) {
         if ($d['post_type'] === 'property') {

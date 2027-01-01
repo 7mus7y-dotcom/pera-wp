@@ -100,6 +100,10 @@ function import_action($s, $action, $body, $files)
     if ($action === 'cancel') {
         only($body, []);
     }
+    if ($s['status']==='open' && time()>=$s['expires']) {
+        if (!$action) { $s['status']='expired'; return $s; }
+        throw new Problem('Import expired',409);
+    }
     if (!$action) {
         return $s;
     }
@@ -136,6 +140,7 @@ function import_action($s, $action, $body, $files)
             throw $e;
         }
         $s['validation'] = [
+            'changed_fields'=>$result['changed_fields'],
             'confirmation' => $result['confirmation'],
             'warnings' => $result['warnings'],
             'outstanding' => [],

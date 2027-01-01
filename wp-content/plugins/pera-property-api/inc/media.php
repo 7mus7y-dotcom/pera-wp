@@ -22,7 +22,8 @@ function staging()
 }
 function limit()
 {
-    return min(16777216, wp_max_upload_size(), (capabilities()['limit'] ?? 8) * 1048576);
+    $post_limit=wp_convert_hr_to_bytes(ini_get('post_max_size'));
+    return min(16777216, $post_limit>0?max(0,$post_limit-65536):PHP_INT_MAX, wp_max_upload_size(), (capabilities()['limit'] ?? 8) * 1048576);
 }
 function staged_file($s, $item)
 {
@@ -46,6 +47,7 @@ function upload(&$s, $body, $files)
     ]);
     check(count($files) === 1 && isset($files['file']), 'Send one file');
     $f = $files['file'];
+    check(is_array($f)&&is_string($f['tmp_name']??null)&&is_int($f['error']??null),'Expected a single file');
     $tmp = $f['tmp_name'];
     check(!$f['error'] && is_uploaded_file($tmp) && filesize($tmp) <= limit(), 'Invalid upload or size', 413);
     foreach (['reference', 'filename', 'title', 'alt', 'role'] as $k) {
@@ -302,8 +304,9 @@ function materialize($s, &$d, &$created)
         allowed('media');
         $path = staged_file($s, $item);
         $tmp = wp_tempnam($item['filename']);
-        check($tmp && copy($path, $tmp), 'Cannot copy staged file', 500);
+        check($tmp, 'Cannot allocate temporary file', 500);
         try {
+            check(copy($path,$tmp)&&hash_equals($item['checksum'],hash_file('sha256',$tmp)), 'Staged image changed',500);
             $id = media_handle_sideload(
                 ['name' => $item['filename'], 'tmp_name' => $tmp, 'error' => 0, 'size' => filesize($tmp)],
                 0,

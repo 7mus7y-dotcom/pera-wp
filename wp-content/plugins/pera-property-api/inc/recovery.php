@@ -48,6 +48,10 @@ function snapshot($id, $keys)
 }
 function refresh_record($id)
 {
+    // A rolled-back insert may no longer resolve to a WP_Post.
+    wp_cache_delete($id,'posts');
+    wp_cache_delete($id,'post_meta');
+    clean_object_term_cache($id,'property');
     clean_post_cache($id);
     if (function_exists('acf_flush_value_cache')) {
         foreach (fields() as $k => $_) {
@@ -287,6 +291,7 @@ function apply_change($id, $body, $s = [], $rollback = false)
             foreach (['ppa_snapshot_' . $id, 'ppa_session_' . ($s['import_id'] ?? '')] as $name) {
                 wp_cache_delete($name, 'options');
             }
+            wp_cache_delete('notoptions','options');
             if ($id) {
                 $ok =
                     $ok &&
@@ -315,6 +320,11 @@ function apply_change($id, $body, $s = [], $rollback = false)
             ],
         );
     }
+    // Readers may have repopulated the cache from pre-commit rows.
+    refresh_record($saved);
+    foreach($created as $aid) refresh_record($aid);
+    if($s)wp_cache_delete('ppa_session_'.$s['import_id'],'options');
+    if($id)wp_cache_delete('ppa_snapshot_'.$id,'options');
     if ($s && !cleanup($s)) {
         audit('cleanup deferred', $saved, $s['import_id']);
     }

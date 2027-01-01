@@ -20,7 +20,8 @@ function routes()
 }
 function respond($r, $op)
 {
-    $request = wp_generate_uuid4();
+    $correlation=(string)$r->get_header('X-Request-ID');
+    $request = wp_is_uuid($correlation,4)?$correlation:wp_generate_uuid4();
     $params = $r->get_url_params();
     $id = (int) ($params['id'] ?? 0);
     $key = $params['import_id'] ?? '';
