@@ -1,19 +1,84 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-/**
- * Experimental inventory only. No public readers or V2 writes in phase 1.
- * Identity is scoped to the master post and survives row reordering.
- */
-function pera_resale_inventory_assign_ids( $rows ) {
-	if ( ! is_array( $rows ) ) return $rows;
+function pera_resale_enabled() {
+	return defined( 'PERA_RESALE_INVENTORY_ENABLED' ) && true === PERA_RESALE_INVENTORY_ENABLED;
+}
+
+function pera_resale_development_enabled( $post_id ) {
+	return pera_resale_enabled() && 'property' === get_post_type( $post_id )
+		&& '1' === get_post_meta( $post_id, 'resale_inventory_enabled', true );
+}
+
+function pera_resale_valid_id( $id ) {
+	return is_string( $id ) && wp_is_uuid( $id, 4 ) && 36 === strlen( $id );
+}
+
+// Keep a signed copy separate from the readonly input. It travels with the row
+// during sorting and is never persisted by the repeater.
+add_action( 'acf/render_field/key=field_pera_resale_unit_id', static function ( $field ) {
+	$id = $field['value'] ?? '';
+	if ( ! pera_resale_valid_id( $id ) ) return;
+	$name = preg_replace( '/\[field_pera_resale_unit_id\]$/', '[pera_origin]', $field['name'] );
+	$origin = $id . '.' . wp_hash( get_the_ID() . ':' . $id );
+	printf( '<input type="hidden" class="pera-origin" name="%s" value="%s">', esc_attr( $name ), esc_attr( $origin ) );
+} );
+
+// ACF copies inputs on duplicate. Clear identity before the copy can be moved
+// above its source. Server-side de-duplication also covers non-JS updates.
+add_action( 'acf/input/admin_footer', static function () {
+	if ( ! pera_resale_enabled() || 'property' !== get_post_type() ) return;
+	?>
+	<script>
+	acf.addAction('duplicate', function ($source, $el) {
+		const identity = $el.find('[data-key="field_pera_resale_unit_id"]');
+		identity.find('input[type="text"], .pera-origin').val('');
+		identity.find('.pera-preview').remove();
+	});
+	</script>
+	<?php
+} );
+
+// The toggle precedes the repeater in ACF save order. Ignore even empty
+// submissions from hidden controls when disabling a development.
+add_filter( 'acf/pre_update_value', static function ( $check, $value, $post_id, $field ) {
+	if ( 'field_pera_resale_inventory' === ( $field['key'] ?? '' ) && ! pera_resale_development_enabled( $post_id ) ) {
+		return false;
+	}
+	return $check;
+}, 10, 4 );
+
+function pera_resale_inventory_assign_ids( $rows, $post_id, $field ) {
+	if ( 'field_pera_resale_inventory' !== ( $field['key'] ?? '' ) || ! is_array( $rows )
+		|| ! pera_resale_enabled() || 'property' !== get_post_type( $post_id ) ) return $rows;
+
+	$saved = array();
+	$count = (int) get_post_meta( $post_id, 'resale_inventory', true );
+	for ( $i = 0; $i < $count; $i++ ) {
+		$id = get_post_meta( $post_id, "resale_inventory_{$i}_unit_id", true );
+		if ( pera_resale_valid_id( $id ) ) $saved[$id] = true;
+	}
+
 	$seen = array();
 	foreach ( $rows as $key => &$row ) {
 		if ( 'acfcloneindex' === $key || ! is_array( $row ) ) continue;
-		$id_key = array_key_exists( 'field_pera_resale_unit_id', $row ) ? 'field_pera_resale_unit_id' : ( array_key_exists( 'unit_id', $row ) ? 'unit_id' : 'field_pera_resale_unit_id' );
-		$id = isset( $row[$id_key] ) && is_string( $row[$id_key] ) ? $row[$id_key] : '';
-		if ( ! preg_match( '/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $id ) || isset( $seen[$id] ) ) {
-			do { $id = wp_generate_uuid4(); } while ( isset( $seen[$id] ) );
+		$id_key = 'field_pera_resale_unit_id';
+		if ( isset( $row[$id_key] ) ) {
+			unset( $row['unit_id'] );
+		} elseif ( array_key_exists( 'unit_id', $row ) ) {
+			$id_key = 'unit_id';
+		}
+		$id = $row[$id_key] ?? '';
+		if ( isset( $row['pera_origin'] ) ) {
+			$origin = $row['pera_origin'];
+			$original = is_string( $origin ) ? substr( $origin, 0, 36 ) : '';
+			$id = $origin === $original . '.' . wp_hash( $post_id . ':' . $original ) ? $original : '';
+			unset( $row['pera_origin'] );
+		}
+		if ( ! pera_resale_valid_id( $id ) || ! isset( $saved[$id] ) || isset( $seen[$id] ) ) {
+			do {
+				$id = wp_generate_uuid4();
+			} while ( isset( $saved[$id] ) || isset( $seen[$id] ) );
 		}
 		$row[$id_key] = $id;
 		$seen[$id] = true;
@@ -21,10 +86,12 @@ function pera_resale_inventory_assign_ids( $rows ) {
 	unset( $row );
 	return $rows;
 }
-add_filter( 'acf/update_value/key=field_pera_resale_inventory', 'pera_resale_inventory_assign_ids', 5 );
+// ACF dispatches type variations before key variations. Run before the
+// repeater writes its children and replaces the submitted rows with a count.
+add_filter( 'acf/update_value', 'pera_resale_inventory_assign_ids', 5, 3 );
 
 add_action( 'acf/init', static function () {
-	if ( ! function_exists( 'acf_add_local_field_group' ) ) return;
+	if ( ! pera_resale_enabled() || ! function_exists( 'acf_add_local_field_group' ) ) return;
 	$field = static function ( $name, $label, $type = 'text', $extra = array() ) {
 		return array_merge( array( 'key' => 'field_pera_resale_' . $name, 'name' => $name, 'label' => $label, 'type' => $type ), $extra );
 	};
@@ -64,6 +131,14 @@ add_action( 'acf/init', static function () {
 		'key' => 'group_pera_resale_inventory',
 		'title' => 'Resale inventory — development preview',
 		'fields' => array( array(
+			'key' => 'field_pera_resale_enabled',
+			'name' => 'resale_inventory_enabled',
+			'label' => 'Enable private resale inventory for this development',
+			'type' => 'true_false',
+			'default_value' => 0,
+			'ui' => 1,
+		), array(
+			'conditional_logic' => array( array( array( 'field' => 'field_pera_resale_enabled', 'operator' => '==', 'value' => '1' ) ) ),
 			'key' => 'field_pera_resale_inventory',
 			'name' => 'resale_inventory',
 			'label' => 'Resale apartments',
